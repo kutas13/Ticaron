@@ -310,6 +310,7 @@ void main() {
     // Kasa az ise harcamaz.
     final f = Oyun.yeni('D', 0, o.sube.meslek, ilBul(34), 'Z', rastgele: Random(3))..para = 1000;
     f.merkezKadro.add(Kisi(1, 'pazarlama', maas: 36000, ayar: ayar));
+    f.sube.stok = 0;
     f.ilerle(gunSuresi * 1.5);
     expect(f.reklamSayisi, 0);
   });
