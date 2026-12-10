@@ -267,7 +267,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('katman_firsat')));
     await t.pump(const Duration(milliseconds: 200));
     expect(find.byKey(const ValueKey('sektor_0')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('sektor_9')));
+    await t.tap(find.byKey(const ValueKey('sektor_1')));
     await t.pump(const Duration(milliseconds: 200));
     await t.tap(find.byKey(const ValueKey('katman_depo')));
     await t.pump(const Duration(milliseconds: 200));
