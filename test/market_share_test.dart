@@ -358,7 +358,7 @@ void main() {
       expect(find.textContaining('Çevrimiçi rakip verisi yok'), findsOneWidget);
       await t.tap(find.text('İl'));
       await t.pump(const Duration(milliseconds: 300));
-      await t.tap(find.byKey(const ValueKey('pazar_sektor_2')));
+      await t.tap(find.byKey(const ValueKey('pazar_sektor_1')));
       await t.pump(const Duration(milliseconds: 300));
       expect(t.takeException(), isNull);
       await ac(t, ListView(children: [RakipIlKarti(o, ilBul(34))]));
