@@ -965,7 +965,7 @@ class Oyun extends ChangeNotifier {
       if (_r.nextDouble() < f.eksikRiski) oran = 0.7 + _r.nextDouble() * 0.25;
       iliski(f.id)
         ..alim += t.alisToplam / endeks
-        ..siparis++;
+        ..siparis += 1;
     }
     sevkiyatlar.add(Sevkiyat(m.ad, t.adet, t.birimMaliyet, t.tedarikci, t.nakliye.araclar, t.nakliye.sure + gecikme,
         hedefDepo: h.depo == null ? null : depolar.indexOf(h.depo!),
