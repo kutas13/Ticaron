@@ -9,6 +9,7 @@ import 'package:ticaron/game.dart';
 import 'package:ticaron/parts.dart';
 import 'package:ticaron/sound.dart';
 import 'package:ticaron/theme.dart';
+import 'package:ticaron/upcoming.dart';
 import 'package:ticaron/trade_intl_ui.dart';
 
 /// 12 Mn+ değerli, İstanbul'da depolu, dükkânı satış yapmayan (para akışı yalnız dış ticaretten gelsin) oyun.

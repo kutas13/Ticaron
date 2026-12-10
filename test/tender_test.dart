@@ -10,6 +10,7 @@ import 'package:ticaron/parts.dart';
 import 'package:ticaron/sound.dart';
 import 'package:ticaron/tender_ui.dart';
 import 'package:ticaron/theme.dart';
+import 'package:ticaron/upcoming.dart';
 
 Oyun zengin(String meslek, {int il = 34}) {
   final o = Oyun.yeni('Deneme', 0, meslekBul(meslek), ilBul(il), 'Deneme', rastgele: Random(7));
