@@ -38,7 +38,7 @@ class BekleyenIslem {
   final int? il;
   final double miktar;
 
-  /// Yatırmada malın çıktığı, çekmede gideceği yer: 'f<id>' fabrika, 'd<plaka>' depo.
+  /// Yatırmada malın çıktığı, çekmede gideceği yer: `f<id>` fabrika, `d<plaka>` depo.
   final String? yer;
 
   /// Yatırılan malın cihazdaki birim maliyeti (iade ve şirket değeri için).

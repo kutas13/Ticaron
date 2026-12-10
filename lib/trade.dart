@@ -467,7 +467,7 @@ class SupabaseTicaretArka implements TicaretArka {
   Future<dynamic> rpc(String ad, Map<String, dynamic> parametreler) => Online.rpc(ad, parametreler);
 }
 
-/// Sunucunun kesin reddi (tic:<kod>): yeniden denemek sonucu değiştirmez.
+/// Sunucunun kesin reddi (`tic:<kod>`): yeniden denemek sonucu değiştirmez.
 class TicaretHatasi implements Exception {
   final String kod;
   const TicaretHatasi(this.kod);

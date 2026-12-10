@@ -509,10 +509,9 @@ class IlanKarti extends StatelessWidget {
 class _Gonder extends StatefulWidget {
   final String yazi, basari;
   final Color renk;
-  final IconData? ikon;
   final Future<String?> Function()? islem;
   final bool kapat;
-  const _Gonder(this.yazi, this.islem, {this.basari = 'Tamam.', this.renk = yesil, this.ikon, this.kapat = true});
+  const _Gonder(this.yazi, this.islem, {this.basari = 'Tamam.', this.renk = yesil, this.kapat = true});
 
   @override
   State<_Gonder> createState() => _GonderState();
@@ -536,7 +535,6 @@ class _GonderState extends State<_Gonder> {
   Widget build(BuildContext context) => OyunButonu(
         renk: widget.renk,
         yukseklik: 46,
-        ikon: widget.ikon,
         onTap: widget.islem == null || _mesgul ? null : _calis,
         child: _mesgul ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : FittedBox(child: Text(widget.yazi)),
       );
