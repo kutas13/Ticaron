@@ -129,7 +129,11 @@ void main() {
     expect(d.ana, closeTo(0, 1e-6));
     expect(o.gunlukUretim.values.fold(0.0, (t, x) => t + x), greaterThan(0), reason: 'üretim piyasa arzına girer');
     o.girdiAl(s, 600, 20);
-    gunGecir(o);
+    expect(o.firinYukselt(s), isTrue);
+    o.uretimHedefi(s, 500);
+    expect(d.hedef, o.firinKapasitesi(s));
+    o.fiyatAyarla(s, 1.4);
+    gunGecir(o, 2);
     expect(d.dunFire, greaterThan(0), reason: 'dünkü ekmek bayatlar');
     final kalan = d.ana;
     o.para = 0;
@@ -385,7 +389,7 @@ void main() {
     expect(o.filoKapasitesi(s), 3, reason: 'ikinci araca şoför yok');
     expect(o.soforAl(s), isTrue);
     expect(o.filoKapasitesi(s), 6);
-    final t = Sozlesme(99, 0, 10, 5000, o.bugun + 30);
+    final t = Sozlesme(++d.sayac, 0, 10, 5000, o.bugun + 30);
     d.teklifler
       ..clear()
       ..add(t);

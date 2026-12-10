@@ -11,6 +11,7 @@ import 'data.dart';
 import 'factory_ui.dart';
 import 'finance_ui.dart';
 import 'game.dart';
+import 'jobs_ui.dart';
 import 'logistics_ui.dart';
 import 'map.dart';
 import 'market_ui.dart';
@@ -778,6 +779,8 @@ class _DukkanSayfasiState extends State<DukkanSayfasi> {
       ]),
       const SizedBox(height: 12),
       _StokKarti(o, s),
+      const SizedBox(height: 12),
+      MeslekKarti(o, s),
       const SizedBox(height: 12),
       _RafKarti(o, s),
       const SizedBox(height: 12),
