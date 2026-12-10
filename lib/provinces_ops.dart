@@ -18,7 +18,7 @@ extension IlEkonomisiOps on Oyun {
   double ilFirsatSkoru(Il il, Sektor sk) => il.firsatSkoru(sk, buyumeEndeksi: ilEndeksi(il.plaka));
 
   /// m² fiyatı: arsa ya da gayrimenkul (konut). Enflasyon ve il büyümesiyle artar. G11 (gayrimenkul) bunu kullanır.
-  double mulkFiyati(int plaka, {bool arsa = false}) {
+  double ilMulkFiyati(int plaka, {bool arsa = false}) {
     final v = ilBul(plaka).veri;
     return (arsa ? v.arsa : v.gayrimenkul) * endeks * pow(ilEndeksi(plaka), 1.5);
   }

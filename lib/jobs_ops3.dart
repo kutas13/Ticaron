@@ -278,7 +278,7 @@ extension MeslekMekanigi3 on Oyun {
   // --- Müteahhitlik ---
 
   /// Daire satış fiyatı (110 m² net, KDV dahil) ve m² fiyatı ilin talebine göre.
-  double daireM2Fiyati(int plaka) => mulkFiyati(plaka);
+  double daireM2Fiyati(int plaka) => ilMulkFiyati(plaka);
   double daireFiyati(int plaka) => (daireM2Fiyati(plaka) * 110).roundToDouble();
   double insaatM2Maliyeti(int plaka) => 18000 * (0.9 + 0.1 * ilBul(plaka).kira) * endeks;
   double daireKirasi(int plaka) => (daireFiyati(plaka) * 0.004).roundToDouble();
@@ -298,7 +298,7 @@ extension MeslekMekanigi3 on Oyun {
     for (var i = 0; i < 3; i++) {
       final plaka = i == 0 ? s.plaka : iller[_mkR.nextInt(iller.length)];
       final m2 = ((500 + _mkR.nextDouble() * 2500) / 50).round() * 50.0;
-      d.arsaTeklifleri.add(Arsa(0, plaka, m2, (m2 * mulkFiyati(plaka, arsa: true) * (0.85 + 0.3 * _mkR.nextDouble())).roundToDouble()));
+      d.arsaTeklifleri.add(Arsa(0, plaka, m2, (m2 * ilMulkFiyati(plaka, arsa: true) * (0.85 + 0.3 * _mkR.nextDouble())).roundToDouble()));
     }
   }
 

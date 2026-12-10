@@ -129,9 +129,9 @@ void main() {
     expect(ilFiyatFarki(ilBul(34), tarla), closeTo(ilBul(34).veri.fiyatSeviyesi, 1e-9));
     expect(ilFiyatFarki(ilBul(34), tarla), greaterThan(ilFiyatFarki(ilBul(30), tarla)));
     // Mülk
-    expect(a.mulkFiyati(34), greaterThan(a.mulkFiyati(30) * 1.8));
-    expect(a.mulkFiyati(34, arsa: true), lessThan(a.mulkFiyati(34)));
-    expect(a.daireM2Fiyati(34), a.mulkFiyati(34));
+    expect(a.ilMulkFiyati(34), greaterThan(a.ilMulkFiyati(30) * 1.8));
+    expect(a.ilMulkFiyati(34, arsa: true), lessThan(a.ilMulkFiyati(34)));
+    expect(a.daireM2Fiyati(34), a.ilMulkFiyati(34));
     // Fabrika
     expect(ilBul(41).fabrikaMaliyeti, lessThan(ilBul(30).fabrikaMaliyeti));
     final t = fabrikaTurleri.first;
@@ -178,9 +178,9 @@ void main() {
     o.ilEndeksiKaydir(35, -0.9);
     expect(o.ilEndeksi(35), 0.75);
     // Kira ve mülk endeksle kayar
-    final yuksek = o.mulkFiyati(7);
+    final yuksek = o.ilMulkFiyati(7);
     o.ilEndeksiKaydir(7, 0.1);
-    expect(o.mulkFiyati(7), greaterThan(yuksek));
+    expect(o.ilMulkFiyati(7), greaterThan(yuksek));
   });
 
   test('yeni yıla girince ekonomi bir kez güncellenir', () {
