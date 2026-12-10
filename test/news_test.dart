@@ -169,7 +169,8 @@ void main() {
       final t0 = o.talep(s), k0 = o.kiraBrut(s), e0 = o.ilEndeksi(7);
       ekle(o, 'turizm', il: 7);
       expect(o.talep(s), greaterThan(t0 * 1.1));
-      expect(o.kiraBrut(s), closeTo(k0 * 1.08, k0 * 0.01));
+      expect(o.kiraBrut(s), greaterThan(k0 * 1.08), reason: 'kira çarpanı + il endeksi');
+      expect(o.kiraBrut(s), lessThan(k0 * 1.12));
       expect(o.ilEndeksi(7), greaterThan(e0));
       expect(o.olaylar.first.baslik, 'Antalya: Turizm sezonu başladı');
     });
