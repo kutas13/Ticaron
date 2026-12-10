@@ -276,7 +276,7 @@ void main() {
 
   test('teklif kuralları: kapalı ihale, çift kazanç, teklif geri çekme', () {
     final o = zengin('Bakkal');
-    final f = unFabrikasi(o, 5000);
+    unFabrikasi(o, 5000);
     final i = ihaleBulSablon('un', 0);
     gunAyarla(o, i.kapanis + 3);
     expect(o.ihaleTeklifVer(i.id, 500), contains('açık değil'));
@@ -334,7 +334,7 @@ void main() {
 
   test('çevrimdışı ilerleme: bir saatlik ilerlemede teklif sonuçlanır ve sözleşme biter', () {
     final o = zengin('Bakkal');
-    final f = unFabrikasi(o, 5000);
+    unFabrikasi(o, 5000);
     final i = ihaleBulSablon('un', 0);
     gunAyarla(o, i.acilis);
     expect(o.ihaleTeklifVer(i.id, o.ihaleVarsayilanTeklif(i)), isNull);
@@ -361,7 +361,7 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final o = zengin('Bakkal');
-    final f = unFabrikasi(o, 5000);
+    unFabrikasi(o, 5000);
     final i = ihaleBulSablon('un', 0);
     gunAyarla(o, i.acilis);
     final yeni = Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(34), 'Deneme', rastgele: Random(7));
