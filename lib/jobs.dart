@@ -304,7 +304,7 @@ abstract class MeslekDurumu {
   /// Müdür varsa günlük kararları kendisi versin.
   bool oto = false;
 
-  /// Son günün mekanikten gelen net etkisi (gelir - gider), tahmini kâr için.
+  /// Mekaniğin günlük net etkisinin (gelir - gider) yumuşatılmış ortalaması; tahmini kâra girer.
   double gunNet = 0;
 
   Map<String, dynamic> _json();

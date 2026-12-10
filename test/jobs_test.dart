@@ -542,4 +542,23 @@ void main() {
     gidisDonus(o);
     saglam(o);
   });
+
+  test('yüz elli şubede günlük mekanik hesabı hızlı ve tutarlı', () {
+    final o = oyun('Bakkal', para: 1e12)..enYuksekDeger = 1e13;
+    for (var i = 1; i < 150; i++) {
+      final m = tumMeslekler[i % tumMeslekler.length];
+      o.subeler.add(Sube(meslekAdi: m.ad, plaka: iller[i % iller.length].plaka, zincir: 'Zincir ${m.ad}', no: i ~/ 99 + 1, ay: o.ay)..stok = 40);
+    }
+    for (final s in o.subeler) {
+      s.personel.add('mudur');
+      o.mkOtoAyarla(s, true);
+    }
+    final sw = Stopwatch()..start();
+    gunGecir(o, 3);
+    expect(sw.elapsed.inSeconds, lessThan(60));
+    saglam(o);
+    final (y, _) = Oyun.yukle(o.kaydet(DateTime(2027)));
+    expect(y.subeler.length, o.subeler.length);
+    expect(o.kaydet(DateTime(2027)).length, lessThan(1000000));
+  });
 }

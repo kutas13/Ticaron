@@ -226,7 +226,8 @@ extension MeslekMekanigi on Oyun {
         default:
           _mekanikGunu2(s, d);
       }
-      d.gunNet = s.buAy.net - once;
+      // Tek seferlik teslimler (sipariş, tur, daire) tahmini oynatmasın diye yumuşatılmış ortalama.
+      d.gunNet = d.gunNet * 0.8 + (s.buAy.net - once) * 0.2;
       mkEtkiHesapla(s);
     }
   }

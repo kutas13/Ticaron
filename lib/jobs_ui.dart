@@ -275,7 +275,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
           ),
           ...govde,
           const SizedBox(height: 8),
-          Text('Bu işletmenin günlük etkisi (dün): ${isaretli(d.gunNet, tl)}', style: bilgiStili.copyWith(fontSize: 12)),
+          Text('Bu mekaniğin günlük ortalama etkisi: ${isaretli(d.gunNet, tl)} (tahmini kâra dahil)', style: bilgiStili.copyWith(fontSize: 12)),
         ]),
       ),
     ]);
