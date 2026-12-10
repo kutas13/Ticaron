@@ -659,7 +659,7 @@ class Oyun extends ChangeNotifier {
   /// Bugün üretilen dükkân ürünleri ("Meslek:sıra" → adet): gün sonunda piyasa arzına eklenir.
   final Map<String, double> gunlukUretim = {};
 
-  /// Başka üreticilerin (ör. ileride yapay zekâ şirketleri) günlük üretimi; aynı biçimde arza eklenir.
+  /// Başka üreticilerin (ör. ileride gerçek oyuncu ticareti, G09) günlük üretimi; aynı biçimde arza eklenir. Yapay zekâ şirketi yok.
   final List<ArzKaynagi> ekArzKaynaklari = [];
   double _fabrikaOtoSayac = 0;
   final Random _r;
