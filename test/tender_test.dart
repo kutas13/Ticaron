@@ -383,7 +383,11 @@ void main() {
         home: Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => alttanAc(c, (_) => IhaleTeklifSayfasi(o, i)), child: const Text('AC'))))));
     await t.tap(find.text('AC'));
     await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
+    final hata = t.takeException();
+    if (hata != null) {
+      final l = hata.toString().split('\n').where((x) => x.contains('tender_ui') || x.contains('relevant')).join(' | ');
+      fail('Error ayrinti: $l');
+    }
     expect(find.text('TEKLİF VER'), findsOneWidget);
     await t.ensureVisible(find.text('TEKLİF VER'));
     await t.tap(find.text('TEKLİF VER'));
