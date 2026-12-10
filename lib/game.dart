@@ -42,6 +42,7 @@ part 'news_ops.dart';
 part 'provinces_ops.dart';
 part 'staff_ops.dart';
 part 'stock_ops.dart';
+part 'trade_ops.dart';
 
 /// Bir dükkanın (ya da merkezin) bir aylık gelir tablosu. Tutarlar KDV hariç.
 class AyHesabi {
@@ -659,6 +660,9 @@ class Oyun extends ChangeNotifier {
 
   /// Gerçek oyunculardan okunan il x sektör pazar payları (G07). Yapay zekâ rakip yok.
   final PazarOnbellegi pazar = PazarOnbellegi();
+
+  /// Oyuncular arası ticaret (G09): sunucudaki ticaret hesabının cihazdaki özeti ve bekleyen işlem kuyruğu.
+  final TicaretYerel ticaretYerel = TicaretYerel();
 
   /// Fabrikalar (G03), fabrikalara giden ve fabrikalar arası yoldaki mal.
   final List<Fabrika> fabrikalar = [];
@@ -1437,7 +1441,8 @@ class Oyun extends ChangeNotifier {
       mulkToplami +
       yatirimToplami +
       fabrikaYariMamul +
-      mekanikDegeri -
+      mekanikDegeri +
+      ticaretDegeri -
       banka.toplamBorc -
       ticariBorcToplam;
 
@@ -1901,6 +1906,7 @@ class Oyun extends ChangeNotifier {
         ..._ilKaydi(),
         ..._pazarKaydi(),
         ..._haberKaydi(),
+        ..._ticaretKaydi(),
       });
 
   /// Eski sürümün kayıtlarında olmayan alanlar varsayılan değer alır.
@@ -2011,6 +2017,7 @@ class Oyun extends ChangeNotifier {
     o._ilYukle(j);
     o._pazarYukle(j);
     o._haberYukle(j);
+    o._ticaretYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }

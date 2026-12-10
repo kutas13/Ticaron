@@ -13,6 +13,7 @@ import 'staff_ui.dart';
 import 'stock_ui.dart';
 import 'store_ui.dart';
 import 'theme.dart';
+import 'trade_ui.dart';
 
 /// Yol süresi (oyun saati) gerçek süre olarak.
 String _gun(double saat) => sureYazi(saat / 24 * gunSuresi);
@@ -565,6 +566,8 @@ class LojistikSayfasi extends StatelessWidget {
         onTap: () => alttanAc(context, (_) => PersonelMerkeziSayfasi(o)),
         child: FittedBox(child: Text('PERSONEL MERKEZİ • ${o.ikToplamKisi} KİŞİ')),
       ),
+      // G09: oyuncular arası ticaret pazarı (kademeli açılır; kilitliyken görünmez).
+      TicaretGirisi(o),
       if (o.ticariBorclar.isNotEmpty || o.anlasmalar.isNotEmpty) ...[
         const SizedBox(height: 10),
         GestureDetector(

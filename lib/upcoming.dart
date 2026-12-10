@@ -1,41 +1,14 @@
-// Güncellemeyle açılacak özelliklerin altyapısı: oyuncular arası ticaret,
-// ortaklıklar ve ihaleler. Kurallar hazır; bayraklar kapalı olduğu için
-// oyunda "yakında" olarak görünür ve hiçbir işlem yapılamaz.
+// Güncellemeyle açılacak özelliklerin altyapısı: ortaklıklar ve ihaleler. Kurallar hazır; bayraklar
+// kapalı olduğu için oyunda "yakında" olarak görünür ve hiçbir işlem yapılamaz.
 
 class Ozellikler {
-  static const ticaret = false;
+  /// Ticaret pazarı (G09) açık: Lojistik sekmesinde kademeli görünür (lib/trade_ui.dart, supabase/ticaret.sql).
+  static const ticaret = true;
   static const ortaklik = false;
   static const ihale = false;
 }
 
-// --- Oyuncular arası ticaret ---
-
-/// Kim kime ne satar: satıcı meslek → (ürün, alıcı meslekler).
-const tedarikZinciri = <String, (String, List<String>)>{
-  'Çiftçi': ('Buğday', ['Fırın', 'Simitçi', 'Pideci', 'Pastane']),
-  'Süt üreticisi': ('Süt', ['Pastane', 'Dondurmacı', 'Şarküteri', 'Kafe']),
-  'Besici': ('Et', ['Kasap', 'Dönerci', 'Kebapçı']),
-  'Tavukçu': ('Yumurta', ['Fırın', 'Pastane', 'Bakkal']),
-  'Seracı': ('Sebze', ['Manav', 'Bakkal', 'Çiğ köfteci']),
-  'Arıcı': ('Bal', ['Bakkal', 'Şarküteri', 'Pastane']),
-  'Marangoz': ('Mobilya', ['Kafe', 'Pansiyon', 'Kreş']),
-  'Tekstil atölyesi': ('Kumaş', ['Terzi', 'Butik']),
-  'Nakliyeci': ('Taşıma', ['Bakkal', 'Nalbur', 'Züccaciye']),
-};
-
-class TicaretTeklifi {
-  final String saticiId, urun;
-  final int adet;
-  final double birimFiyat;
-  const TicaretTeklifi({required this.saticiId, required this.urun, required this.adet, required this.birimFiyat});
-
-  double get toplam => adet * birimFiyat;
-
-  bool gecerliAlici(String saticiMeslek, String aliciMeslek) =>
-      tedarikZinciri[saticiMeslek]?.$2.contains(aliciMeslek) ?? false;
-
-  Map<String, dynamic> toJson() => {'seller_id': saticiId, 'item': urun, 'quantity': adet, 'unit_price': birimFiyat};
-}
+// Oyuncular arası ticaret G09'da açıldı: lib/trade.dart, lib/trade_ui.dart, supabase/ticaret.sql.
 
 // --- Ortaklık ---
 

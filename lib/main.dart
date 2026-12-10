@@ -15,6 +15,7 @@ import 'parts.dart';
 import 'sound.dart';
 import 'store.dart';
 import 'theme.dart';
+import 'trade.dart';
 
 const _anahtar = 'ticaron_kayit';
 // Bu cihazın en son hangi hesaba, ne zaman kayıt gönderdiği.
@@ -158,6 +159,8 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     await Online.gonder(o);
     // G07: pazar özeti ve gerçek oyuncu pazar payları (kendi aralığıyla; hata oyunu etkilemez).
     await PazarEsitleme.calis(o);
+    // G09: ticaret pazarı bekleyen işlem kuyruğu ve durum (yalnız pazar açıksa; hata oyunu etkilemez).
+    if (o.ticaretAcik) await TicaretServisi.calis(o);
     final p = await SharedPreferences.getInstance();
     await p.setString(_hesapAnahtari, Online.kullanici?.id ?? '');
     await p.setInt(_gonderimAnahtari, DateTime.now().millisecondsSinceEpoch);

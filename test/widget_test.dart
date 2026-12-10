@@ -268,7 +268,9 @@ void main() {
   });
 
   test('kapalı özelliklerin kuralları hazır', () {
-    expect(Ozellikler.ticaret || Ozellikler.ortaklik || Ozellikler.ihale, isFalse);
+    // G09: ticaret pazarı açıldı (kademeli, Lojistik sekmesinde); ortaklık ve ihale hâlâ kapalı.
+    expect(Ozellikler.ticaret, isTrue);
+    expect(Ozellikler.ortaklik || Ozellikler.ihale, isFalse);
     final p = Ortaklik('Köprü', 100)
       ..katkiYap('a', 75)
       ..katkiYap('b', 25);

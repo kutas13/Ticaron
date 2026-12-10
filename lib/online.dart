@@ -209,6 +209,11 @@ class Online {
     }
   }
 
+  // --- G09: ticaret pazarı (supabase/ticaret.sql). Karşı taraf = gerçek oyuncular. ---
+
+  /// Ticaret RPC'si; sunucu doğrular, hata 'tic:<kod>' biçiminde gelir.
+  static Future<dynamic> rpc(String ad, Map<String, dynamic> parametreler) => _db.rpc(ad, params: parametreler);
+
   // --- G07: pazar payları (supabase/pazar.sql). Rakip = gerçek oyuncular. ---
 
   /// Kendi il x sektör özetini gönderir; sunucu doğrular ve sınırlar. Dönüş: tamam/sinirlandi/ayni/cok_sik.

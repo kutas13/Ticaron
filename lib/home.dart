@@ -1940,8 +1940,6 @@ class HoldingSayfasi extends StatelessWidget {
       SizedBox(
         height: 190,
         child: ListView(scrollDirection: Axis.horizontal, children: [
-          if (!Ozellikler.ticaret) const _Yakinda(Icons.swap_horiz_rounded, 'Ticaret', 'Çiftçi fırına buğday, besici kasaba et satacak.', mavi),
-          const SizedBox(width: 10),
           if (!Ozellikler.ortaklik) const _Yakinda(Icons.handshake_rounded, 'Ortaklıklar', 'Diğer patronlarla dev projeler kur.', mor),
           const SizedBox(width: 10),
           if (!Ozellikler.ihale) const _Yakinda(Icons.gavel_rounded, 'İhaleler', 'Büyük işleri almak için teklif yarışı.', turuncu),
