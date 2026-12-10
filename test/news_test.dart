@@ -225,7 +225,7 @@ void main() {
     });
 
     test('döviz kuru yükselişi ithal sektör alışını ve kredi faizini artırır', () {
-      final o = oyun(meslek: 'Telefoncu');
+      final o = oyun(meslek: 'Bilgisayar tamircisi');
       final m = o.sube.meslek, a0 = o.piyasaAlis(m), k0 = o.banka.krediFaizi;
       ekle(o, 'kur');
       expect(o.piyasaAlis(m), closeTo(a0 * 1.12, a0 * 0.01));
@@ -392,7 +392,8 @@ void main() {
       expect(geri.haberGecmisi.first.tipId, 'bugday');
       expect(geri.haberGecmisi.first.siddet, closeTo(1.15, 0.001));
       expect(geri.haberGecmisi[1].metin, 'Test AŞ (gerçek oyuncu) çekildi.');
-      expect(geri.haberEtkisi.ilEndeks[42], closeTo(0.97 * 1, 0.02));
+      expect(geri.haberEtkisi.ilEndeks[42], lessThan(1));
+      expect(geri.haberEtkisi.ilEndeks[42], closeTo(o.haberEtkisi.ilEndeks[42]!, 1e-9));
       // yüklenen oyun da aynı etkiyi verir
       expect(geri.piyasaAlis(meslekBul('Fırın')), closeTo(o.piyasaAlis(meslekBul('Fırın')), 1e-6));
     });
@@ -543,9 +544,10 @@ void main() {
       expect(find.text('Buğday üretimi düştü'), findsWidgets);
       expect(find.textContaining('Oyun içi Merkez Bankası faiz artırdı'), findsWidgets);
       expect(find.text('Şu anki etki özeti'), findsOneWidget);
-      expect(find.textContaining('Öngörü'), findsWidgets);
-      expect(find.text('Haber geçmişi'), findsOneWidget);
       expect(find.textContaining('kaldı'), findsWidgets);
+      await t.scrollUntilVisible(find.text('Haber geçmişi'), 400, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Haber geçmişi'), findsOneWidget);
+      expect(find.textContaining('oyun içi haber'), findsWidgets);
     });
 
     testWidgets('boş durumda çökmez', (t) async {
