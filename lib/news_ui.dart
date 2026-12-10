@@ -50,7 +50,7 @@ class HaberlerSayfasi extends StatelessWidget {
             'Olasılıklar kesin değildir: güçlü sinyaller bazen gerçekleşmez, zayıf sinyaller bazen gerçekleşir. Kararlarını riskini dağıtarak ver.',
             style: bilgiStili.copyWith(fontSize: 11.5),
           ),
-          const Bolum('Haber geçmişi', alt: 'Son ${o.haberGecmisi.length} kayıt (en çok $haberGecmisSiniri)'),
+          Bolum('Haber geçmişi', alt: 'Son ${o.haberGecmisi.length} kayıt (en çok $haberGecmisSiniri)'),
           if (o.haberGecmisi.isEmpty)
             Kutu(child: Text('Henüz kayıtlı haber yok.', style: bilgiStili))
           else
