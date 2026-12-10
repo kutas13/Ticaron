@@ -144,7 +144,9 @@ void main() {
     expect(o.ay, 2);
     expect(ozet!.kira, kira);
     expect(ozet!.maas, maas);
-    expect(o.sube.hesaplar.first.maas, 32000);
+    // G08: o aya küresel bir haber (ör. asgari ücret) düşmüşse maaş gideri onunla çarpılır; taban 32000.
+    expect(o.sube.hesaplar.first.maas, maas);
+    expect(maas, closeTo(32000 * o.haberEtkisi.maas, 1));
     expect(o.banka.endeks, greaterThan(1), reason: 'enflasyon işler');
   });
 
