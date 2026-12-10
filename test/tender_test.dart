@@ -369,10 +369,13 @@ void main() {
     gunAyarla(o, i.acilis);
     final yeni = Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(34), 'Deneme', rastgele: Random(7));
     await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: Scaffold(body: ListView(children: [IhaleGirisi(yeni)]))));
+    expect(t.takeException(), isNull, reason: 'adim1');
     expect(find.text('İhaleler'), findsNothing, reason: 'yeni oyuncuya görünmez');
     await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: Scaffold(body: ListView(children: [IhaleGirisi(o)]))));
+    expect(t.takeException(), isNull, reason: 'adim2');
     expect(find.text('İhaleler'), findsOneWidget);
     await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: IhaleSayfasi(o)));
+    expect(t.takeException(), isNull, reason: 'adim3 sayfa');
     expect(find.text('Nasıl çalışır?'), findsOneWidget);
     expect(find.textContaining('ton un tedariki', skipOffstage: false), findsWidgets);
     await t.tap(find.text('Anladım'));
