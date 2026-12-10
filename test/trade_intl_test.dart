@@ -470,6 +470,7 @@ void main() {
     await t.tap(find.text('Anladım'));
     await t.pump();
     Future<void> ac(Widget Function(BuildContext) f) async {
+      await t.pumpWidget(const SizedBox.shrink());
       await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => alttanAc(c, f), child: const Text('AC'))))));
       await t.tap(find.text('AC'));
       await t.pumpAndSettle();

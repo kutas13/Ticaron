@@ -175,7 +175,7 @@ void main() {
     gunAyarla(o, 5);
     o.sube.stok = 0;
     o.ihaleDurumu.sozlesmeler.add(IhaleSozlesmesi(i.id, i.miktar.toDouble(), o.bugun, o.bugun + i.sure, 600));
-    final para0 = o.para;
+    final gelir0 = o.merkez.last.gelir, kdv0 = o.kdvHesaplanan;
     o.ilerle(gunSuresi);
     final d = o.ihaleDurumu;
     expect(d.sozlesmeler, isEmpty);
@@ -184,7 +184,8 @@ void main() {
     expect(o.banka.krediNotu, greaterThanOrEqualTo(1258));
     expect(d.gecmis.single.zamaninda, isTrue);
     expect(d.gecmis.single.net, closeTo(i.miktar * (600 - 380), 0.01));
-    expect(o.para - para0, greaterThanOrEqualTo(i.miktar * 600 * (1 + malKdv('un')) - 5), reason: 'gelir KDV dahil kasaya girer (başarım ödülü eklenebilir)');
+    expect(o.merkez.last.gelir - gelir0, closeTo(i.miktar * 600, 0.01), reason: 'gelir merkez hesaba tek yerden yazılır');
+    expect(o.kdvHesaplanan - kdv0, closeTo(i.miktar * 600 * malKdv('un'), 0.01), reason: 'satış KDV\'si hesaplanan KDV\'ye');
   });
 
   test('stok yetmeyen mal ihalesi süresinde bitmez: ceza, itibar ve kredi notu kaybı; para negatife düşmez', () {
@@ -373,7 +374,7 @@ void main() {
     expect(find.text('İhaleler'), findsOneWidget);
     await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: IhaleSayfasi(o)));
     expect(find.text('Nasıl çalışır?'), findsOneWidget);
-    expect(find.textContaining('ton un tedariki'), findsWidgets);
+    expect(find.textContaining('ton un tedariki', skipOffstage: false), findsWidgets);
     await t.tap(find.text('Anladım'));
     await t.pump();
     expect(find.text('Nasıl çalışır?'), findsNothing);
