@@ -116,7 +116,7 @@ double mevsimCarpani(Meslek m, int plaka, int mevsim) {
   var c = _mevsimsel[m.ad]?[mevsim] ?? (m.sektor.ad == 'Turizm' ? const [0.6, 1.0, 1.6, 0.9][mevsim] : 1.0);
   if (m.sektor.ad == 'Turizm') {
     // Turizm yoğunluğu yüksek ilde yaz çok hareketli, diğer mevsimler sönüktür (G06).
-    final t = ilBul(plaka).turizmOrani;
+    final t = plaka >= 1 && plaka <= 81 ? ilBul(plaka).turizmOrani : 0.3; // -1: ülke geneli
     c *= mevsim == 2 ? 0.9 + 0.6 * t : 1.0 - 0.18 * t;
   }
   return c;
