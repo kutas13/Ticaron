@@ -385,7 +385,7 @@ void main() {
     await t.pumpAndSettle();
     final hata = t.takeException();
     if (hata != null) {
-      final d = hata is FlutterError ? hata.diagnostics.map((x) => x.toDescription()).join(' ; ') : '$hata';
+      final d = hata is FlutterError ? hata.toStringDeep() : '$hata';
       fail('Error ayrinti: ${d.replaceAll('\n', ' ')}');
     }
     expect(find.text('TEKLİF VER'), findsOneWidget);
