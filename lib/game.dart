@@ -7,11 +7,13 @@ import 'package:flutter/foundation.dart';
 import 'data.dart';
 import 'economy.dart';
 import 'finance.dart';
+import 'market.dart';
 import 'products.dart';
 import 'sound.dart';
 
 export 'economy.dart';
 export 'finance.dart';
+export 'market.dart';
 export 'products.dart';
 
 /// Bir dükkanın (ya da merkezin) bir aylık gelir tablosu. Tutarlar KDV hariç.
@@ -66,6 +68,10 @@ class Sube {
   /// Tek tek fiyatı değiştirilen ürünler: sıra → piyasanın kaç katı.
   final Map<int, double> fiyatlar;
 
+  /// Dün ürün başına satılan adet (sıra → adet) ve bugün biriken satış.
+  Map<int, double> gunSatis;
+  final Map<int, double> _gunBirikim = {};
+
   /// Eskiden yeniye aylık hesaplar; sonuncusu içinde bulunulan ay.
   final List<AyHesabi> hesaplar;
   double _bekleyen = 0, _bosSure = 0, _otoSayac = 0;
@@ -90,10 +96,12 @@ class Sube {
     this.reklamBitis = 0,
     this.raf,
     Map<int, double>? fiyatlar,
+    Map<int, double>? gunSatis,
     Set<String>? personel,
     List<AyHesabi>? hesaplar,
     int ay = 1,
   })  : fiyatlar = fiyatlar ?? {},
+        gunSatis = gunSatis ?? {},
         personel = personel ?? {},
         hesaplar = hesaplar ?? [AyHesabi(ay)];
 
@@ -143,6 +151,7 @@ class Sube {
         'rb': reklamBitis,
         'rf': raf,
         'uf': {for (final e in fiyatlar.entries) '${e.key}': e.value},
+        'gs': {for (final e in gunSatis.entries) '${e.key}': (e.value * 10).round() / 10},
         'c': personel.toList(),
         'h': [for (final h in hesaplar) h.toJson()],
       };
@@ -164,6 +173,7 @@ class Sube {
         reklamBitis: j['rb'] ?? 0,
         raf: j['rf'] == null ? null : List<int>.from(j['rf']),
         fiyatlar: {for (final e in ((j['uf'] ?? {}) as Map).entries) int.parse(e.key as String): (e.value as num).toDouble()},
+        gunSatis: {for (final e in ((j['gs'] ?? {}) as Map).entries) int.parse(e.key as String): (e.value as num).toDouble()},
         personel: Set<String>.from(j['c']),
         hesaplar: j['h'] == null ? null : [for (final h in j['h']) AyHesabi.fromJson(h, k)],
       );
@@ -412,6 +422,9 @@ class Oyun extends ChangeNotifier {
   final Map<String, double> piyasa = {};
   final Map<String, List<double>> piyasaGecmisi = {};
 
+  /// Ürün bazlı piyasa (arz, talep, fiyat geçmişi). Anahtar: "Meslek:sıra".
+  final Map<String, UrunPiyasasi> urunPiyasalari = {};
+
   final List<Olay> olaylar = [];
   final List<Haber> haberler = [];
   final List<AyHesabi> merkez = [AyHesabi(1)];
@@ -515,7 +528,7 @@ class Oyun extends ChangeNotifier {
   double ortCarpan(Sube s) {
     var toplam = 0.0, agirlik = 0.0;
     for (final i in s.raftakiler) {
-      final c = s.carpan(i), a = istek(c);
+      final c = s.carpan(i), a = istek(c, fiyatHassasiyeti(s.meslek, i));
       toplam += c * a;
       agirlik += a;
     }
@@ -523,12 +536,99 @@ class Oyun extends ChangeNotifier {
   }
 
   /// Fiyatların satış hızına etkisi (hepsi piyasa fiyatındaysa 1).
-  double fiyatEtkisi(Sube s) => s.raftakiler.fold(0.0, (t, i) => t + istek(s.carpan(i))) / s.raftakiler.length;
+  double fiyatEtkisi(Sube s) =>
+      s.raftakiler.fold(0.0, (t, i) => t + istek(s.carpan(i), fiyatHassasiyeti(s.meslek, i))) / s.raftakiler.length;
 
   /// Rafın ortalama satış fiyatı (stoktaki bir birim).
-  double satisFiyati(Sube s) => s.meslek.sektor.fiyat * endeks * ortCarpan(s);
+  double satisFiyati(Sube s) => s.meslek.sektor.fiyat * endeks * ortCarpan(s) * pazarEtkisi(s);
   double piyasaSatisFiyati(Meslek m) => m.sektor.fiyat * endeks;
   double netFiyat(Sube s) => satisFiyati(s) / (1 + s.meslek.sektor.kdv);
+
+  // --- Ürün piyasası ---
+
+  /// Ürünün piyasa kaydı; ilk bakışta oluşur, sonra her gün işler.
+  UrunPiyasasi urunPazari(Meslek m, int urun) => urunPiyasalari.putIfAbsent(urunAnahtari(m.ad, urun), () => UrunPiyasasi.yeni(_r));
+
+  /// Arz-talep kaynaklı fiyat çarpanı (kayıt yoksa 1).
+  double pazarCarpani(Meslek m, int urun) => urunPiyasalari[urunAnahtari(m.ad, urun)]?.fiyat ?? 1.0;
+
+  /// Mesleğin ürünlerinde arzın toptan fiyata yansıması (arz azalınca mal pahalıya gelir).
+  double alisBaskisi(Meslek m) {
+    final n = urunleri(m).length;
+    var t = 0.0;
+    for (var i = 0; i < n; i++) {
+      t += urunPiyasalari[urunAnahtari(m.ad, i)]?.alisCarpani ?? 1.0;
+    }
+    return t / n;
+  }
+
+  /// Raftaki ürünlerin piyasa fiyatı ile bulunulan ilin fiyat farkı; satışa göre ağırlıklı.
+  double pazarEtkisi(Sube s) {
+    var t = 0.0, a = 0.0;
+    for (final i in s.raftakiler) {
+      final w = istek(s.carpan(i), fiyatHassasiyeti(s.meslek, i));
+      t += pazarCarpani(s.meslek, i) * w;
+      a += w;
+    }
+    return (a <= 0 ? 1.0 : t / a) * ilFiyatFarki(s.il, s.meslek);
+  }
+
+  /// Ürünün bir ildeki tedarikçiden toptan alış fiyatı (KDV hariç, birim).
+  double urunAlisFiyati(Meslek m, int urun, int plaka) {
+    final s = m.sektor;
+    return urunleri(m)[urun].fiyat /
+        (1 + s.kdv) *
+        s.maliyet *
+        endeks *
+        piyasa[s.ad]! *
+        _olayAlis(m) *
+        (urunPiyasalari[urunAnahtari(m.ad, urun)]?.alisCarpani ?? 1.0) *
+        bolgeCarpani(m, plaka);
+  }
+
+  /// Dükkanın ortalama birim maliyetinin ürünün fiyat ölçeğindeki karşılığı (KDV hariç).
+  double urunStokMaliyeti(Sube s, int urun) {
+    final m = s.meslek;
+    final taban = m.sektor.fiyat * endeks / (1 + m.sektor.kdv);
+    final oran = taban <= 0 ? m.sektor.maliyet : tahminiMaliyet(s) / taban;
+    return urunleri(m)[urun].fiyat * endeks / (1 + m.sektor.kdv) * oran;
+  }
+
+  /// Ürünün bir adedinden kalan kâr (KDV hariç).
+  double urunBirimKari(Sube s, int urun) => urunFiyati(s, urun) / (1 + s.meslek.sektor.kdv) - urunStokMaliyeti(s, urun);
+
+  /// Dün satılan adet.
+  double urunGunlukSatis(Sube s, int urun) => s.gunSatis[urun] ?? 0;
+
+  /// Satılan malı, rafın fiyat hassasiyetine göre ürünler arasında paylaştırır.
+  void _urunSatisiKaydet(Sube s, int adet) {
+    final raf = s.raftakiler;
+    final w = [for (final i in raf) istek(s.carpan(i), fiyatHassasiyeti(s.meslek, i))];
+    final toplam = w.fold(0.0, (t, x) => t + x);
+    if (toplam <= 0) return;
+    for (var k = 0; k < raf.length; k++) {
+      s._gunBirikim[raf[k]] = (s._gunBirikim[raf[k]] ?? 0) + adet * w[k] / toplam;
+    }
+  }
+
+  /// Her gün: şubesi olan mesleklerin ürünlerinde arz ve talep yeni dengeye gider.
+  void _urunPiyasalariniGuncelle() {
+    final mevsim = tarih.mevsim;
+    final nakliye = pow(_nakliyeUcretCarpani, 0.4).toDouble();
+    for (final ad in {for (final s in subeler) s.meslekAdi}) {
+      final m = meslekBul(ad);
+      final liste = urunleri(m);
+      var olayTalebi = 1.0;
+      for (final ol in olaylar) {
+        olayTalebi *= ol.talep(m, -1, null);
+      }
+      final genel = sqrt(mevsimCarpani(m, -1, mevsim) * olayTalebi);
+      final arzHedefi = (1 / (_olayAlis(m) * nakliye)).clamp(0.6, 1.4).toDouble();
+      for (var i = 0; i < liste.length; i++) {
+        urunPazari(m, i).gunGecti(_r, talepHedefi: (genel * urunMevsimTalebi(liste[i], mevsim)).clamp(0.6, 1.8).toDouble(), arzHedefi: arzHedefi);
+      }
+    }
+  }
 
   double _olayAlis(Meslek m) => olaylar.fold(1.0, (t, o) => t * o.alis(m));
   double get _nakliyeUcretCarpani => olaylar.fold(1.0, (t, o) => t * o.tip.nakliye);
@@ -537,7 +637,7 @@ class Oyun extends ChangeNotifier {
   /// Ülke geneli toptan alış fiyatı (KDV hariç, birim).
   double piyasaAlis(Meslek m) {
     final s = m.sektor;
-    return s.fiyat / (1 + s.kdv) * s.maliyet * endeks * piyasa[s.ad]! * _olayAlis(m);
+    return s.fiyat / (1 + s.kdv) * s.maliyet * endeks * piyasa[s.ad]! * _olayAlis(m) * alisBaskisi(m);
   }
 
   /// Bir ildeki tedarikçinin birim fiyatı (toplu indirim dahil).
@@ -598,7 +698,8 @@ class Oyun extends ChangeNotifier {
 
   /// Bir ürünün bu dükkandaki etiket fiyatı.
   double urunFiyati(Sube s, int urun) => urunPiyasaFiyati(s, urun) * s.carpan(urun);
-  double urunPiyasaFiyati(Sube s, int urun) => urunleri(s.meslek)[urun].fiyat * endeks;
+  double urunPiyasaFiyati(Sube s, int urun) =>
+      urunleri(s.meslek)[urun].fiyat * endeks * pazarCarpani(s.meslek, urun) * ilFiyatFarki(s.il, s.meslek);
   double urunTavanFiyati(Sube s, int urun) => urunPiyasaFiyati(s, urun) * tavanCarpan;
 
   void urunFiyatAyarla(Sube s, int urun, double carpan) {
@@ -640,6 +741,7 @@ class Oyun extends ChangeNotifier {
     final net = brut / (1 + s.meslek.sektor.kdv);
     kdvHesaplanan += brut - net;
     s.stok -= adet;
+    _urunSatisiKaydet(s, adet);
     s.buAy
       ..gelir += net
       ..smm += adet * s.birimMaliyet;
@@ -1242,6 +1344,8 @@ class Oyun extends ChangeNotifier {
     }
     // Memnuniyet yavaşça hedefe yaklaşır.
     for (final s in subeler) {
+      s.gunSatis = Map.of(s._gunBirikim);
+      s._gunBirikim.clear();
       s.bosOrani = (s._bosSure / gunSuresi).clamp(0.0, 1.0);
       s._bosSure = 0;
       final hedef = (3.3 +
@@ -1308,6 +1412,7 @@ class Oyun extends ChangeNotifier {
       }
       olayBasladi?.call(o);
     }
+    _urunPiyasalariniGuncelle();
     borsa.gun(_r, banka.politika, banka.enflasyon, piyasaSoku: piyasaSoku, sektorEtkisi: sektorEtkisi);
     banka.gunlukFaiz();
     degerGecmisi.add(deger);
@@ -1476,6 +1581,7 @@ class Oyun extends ChangeNotifier {
         'borsa': borsa.toJson(),
         'piyasa': piyasa,
         'piyasaG': piyasaGecmisi,
+        'urunP': {for (final e in urunPiyasalari.entries) e.key: e.value.toJson()},
         'olaylar': [for (final o in olaylar) o.toJson()],
         'haberler': [for (final h in haberler.take(15)) h.toJson()],
         'merkez': [for (final h in merkez) h.toJson()],
@@ -1532,6 +1638,13 @@ class Oyun extends ChangeNotifier {
       }
       for (final e in (j['piyasaG'] as Map? ?? const {}).entries) {
         if (o.piyasaGecmisi.containsKey(e.key)) o.piyasaGecmisi[e.key] = [for (final x in e.value) (x as num).toDouble()];
+      }
+    }
+    for (final e in (j['urunP'] as Map? ?? const {}).entries) {
+      try {
+        o.urunPiyasalari[e.key as String] = UrunPiyasasi.fromJson(e.value as List);
+      } catch (_) {
+        // Bozuk kayıt: bu ürünün piyasası sıfırdan başlar.
       }
     }
     for (final x in j['olaylar'] ?? const []) {

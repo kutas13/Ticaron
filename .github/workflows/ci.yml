@@ -12,7 +12,20 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter --version
       - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+      - name: Analiz
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos > analiz.txt 2>&1
+          kod=$?
+          cat analiz.txt
+          grep -E "^\s+(error|warning) •" analiz.txt | head -40 | while IFS= read -r satir; do echo "::error::${satir}"; done
+          exit $kod
+      - name: Test
+        run: |
+          set +e
+          flutter test > test.txt 2>&1
+          kod=$?
+          tail -80 test.txt
+          grep -E "Expected|Actual|Exception|Error|\.dart:[0-9]+|\[E\]" test.txt | head -40 | while IFS= read -r satir; do echo "::error::${satir}"; done
+          exit $kod

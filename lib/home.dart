@@ -12,6 +12,7 @@ import 'finance_ui.dart';
 import 'game.dart';
 import 'logistics_ui.dart';
 import 'map.dart';
+import 'market_ui.dart';
 import 'onboarding.dart';
 import 'online.dart';
 import 'parts.dart';
@@ -988,6 +989,13 @@ class _FiyatKarti extends StatelessWidget {
           Expanded(child: _MiniBilgi('Dakikada kâr', tl(dakikada), renk: dakikada >= 0 ? yesil : kirmizi)),
           Expanded(child: _MiniBilgi('Ürün başı marj', yuzde(kar / o.netFiyat(s), basamak: 0), renk: kar >= 0 ? yesil : kirmizi)),
         ]),
+        const SizedBox(height: 12),
+        OyunButonu(
+          renk: mavi,
+          ikon: Icons.query_stats_rounded,
+          onTap: () => alttanAc(context, (_) => UrunPiyasaSayfasi(o, s)),
+          child: const Text('PİYASA ANALİZİ'),
+        ),
         for (final i in s.raftakiler) _urun(i),
       ]),
     );
