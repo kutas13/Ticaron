@@ -94,7 +94,7 @@ class _SiparisFormuState extends State<SiparisFormu> {
           ],
           const Text('NEREYE', style: _etiket),
           const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          YatayCipler([
             for (final x in o.hedeflerFor(m))
               SecimCipi(x.ad,
                   alt: 'boş: ${_adet(o.bosYer(x, m))}',
@@ -102,13 +102,13 @@ class _SiparisFormuState extends State<SiparisFormu> {
                   renk: x.depo != null ? mavi : ana,
                   onTap: () => setState(() {
                         h = x;
-                        adet = _bos();
+                        adet = _firmayaUydur(_bos());
                       })),
           ]),
           const SizedBox(height: 16),
           const Text('ÜRÜN', style: _etiket),
           const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          YatayCipler([
             SecimCipi('Karışık', alt: 'rafa göre paylaşılır', secili: urun == null, onTap: () => setState(() {
                   urun = null;
                   adet = _bos();
@@ -119,7 +119,7 @@ class _SiparisFormuState extends State<SiparisFormu> {
                   secili: urun == i,
                   onTap: () => setState(() {
                         urun = i;
-                        adet = _bos();
+                        adet = _firmayaUydur(_bos());
                       })),
           ]),
           const SizedBox(height: 16),
@@ -135,14 +135,18 @@ class _SiparisFormuState extends State<SiparisFormu> {
               padding: EdgeInsets.only(bottom: 8),
               child: Text('Burada boş yer yok. Mal satıldıkça ya da yoldaki sevkiyat gelince yer açılır.', style: TextStyle(color: kirmizi, fontSize: 12.5)),
             ),
-          const Text('ÖDEME', style: _etiket),
+          Row(children: [
+            const Text('ÖDEME', style: _etiket),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text('vadeyi firmalar verir • 30 gün farkı ${yuzde(vadeFarkiOrani(30, o.banka.politika))}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11)),
+            ),
+          ]),
           const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          YatayCipler([
             for (final v in vadeler) SecimCipi(vadeAdi(v), secili: vade == v, renk: v == 0 ? yesil : turuncu, onTap: () => setState(() => vade = v)),
           ]),
-          const SizedBox(height: 4),
-          Text('Vadeli alımı yalnızca firmalar verir; vade farkı ${yuzde(vadeFarkiOrani(30, o.banka.politika))}/30 gün. 1 gün = 1 dakika.',
-              style: bilgiStili.copyWith(fontSize: 11.5)),
           const SizedBox(height: 16),
           const Text('TEDARİKÇİLER', style: _etiket),
           const SizedBox(height: 4),
@@ -234,6 +238,20 @@ class _SiparisFormuState extends State<SiparisFormu> {
       ),
     );
   }
+}
+
+/// Tek satırda yana kayan seçim çipleri (dar ekranda formu kısa tutar).
+class YatayCipler extends StatelessWidget {
+  final List<Widget> children;
+  const YatayCipler(this.children, {super.key});
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final (i, c) in children.indexed) Padding(padding: EdgeInsets.only(left: i == 0 ? 0 : 8), child: c),
+        ]),
+      );
 }
 
 const _etiket = TextStyle(color: soluk, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1);
