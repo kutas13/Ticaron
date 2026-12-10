@@ -176,7 +176,7 @@ extension MeslekMekanigi on Oyun {
         }
       case final RestoranDurumu d:
         s
-          ..mkKapasite = restoranKapasiteOrani(d)
+          ..mkKapasite = restoranKapasiteOrani(d) * ihaleRestoranCarpani(s)
           ..mkTalep = d.bol ? 1.06 : 1
           ..mkMemnuniyet = d.bol ? 0.35 : 0;
       default:

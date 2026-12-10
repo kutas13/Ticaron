@@ -18,6 +18,8 @@ import 'sound.dart';
 import 'staff.dart';
 import 'stock.dart';
 import 'suppliers.dart';
+import 'tender.dart';
+import 'trade_intl.dart';
 
 export 'economy.dart';
 export 'factory.dart';
@@ -31,6 +33,8 @@ export 'provinces.dart';
 export 'staff.dart';
 export 'stock.dart';
 export 'suppliers.dart';
+export 'tender.dart';
+export 'trade_intl.dart';
 
 part 'factory_ops.dart';
 part 'jobs_ops.dart';
@@ -42,7 +46,9 @@ part 'news_ops.dart';
 part 'provinces_ops.dart';
 part 'staff_ops.dart';
 part 'stock_ops.dart';
+part 'tender_ops.dart';
 part 'trade_ops.dart';
+part 'trade_intl_ops.dart';
 
 /// Bir dükkanın (ya da merkezin) bir aylık gelir tablosu. Tutarlar KDV hariç.
 class AyHesabi {
@@ -663,6 +669,12 @@ class Oyun extends ChangeNotifier {
 
   /// Oyuncular arası ticaret (G09): sunucudaki ticaret hesabının cihazdaki özeti ve bekleyen işlem kuyruğu.
   final TicaretYerel ticaretYerel = TicaretYerel();
+
+  /// İhaleler ve ticari sözleşmeler (G10): teklifler, sözleşmeler, itibar, geçmiş (lib/tender.dart).
+  final IhaleDurumu ihaleDurumu = IhaleDurumu();
+
+  /// İthalat ve ihracat (G13): yoldaki sevkiyatlar, ihracat sözleşmeleri, geçmiş (lib/trade_intl.dart).
+  final DisTicaretDurumu disTicaret = DisTicaretDurumu();
 
   /// Fabrikalar (G03), fabrikalara giden ve fabrikalar arası yoldaki mal.
   final List<Fabrika> fabrikalar = [];
@@ -1442,7 +1454,8 @@ class Oyun extends ChangeNotifier {
       yatirimToplami +
       fabrikaYariMamul +
       mekanikDegeri +
-      ticaretDegeri -
+      ticaretDegeri +
+      disTicaretDegeri -
       banka.toplamBorc -
       ticariBorcToplam;
 
@@ -1715,6 +1728,8 @@ class Oyun extends ChangeNotifier {
     if (degerGecmisi.length > 90) degerGecmisi.removeAt(0);
     _stokGunu();
     _mekanikGunu();
+    _ihaleGunu();
+    _disTicaretGunu();
     _ikGunu();
     if (!pazar.bos) rakipEtkileriniGuncelle();
     for (final d in depolar) {
@@ -1907,6 +1922,8 @@ class Oyun extends ChangeNotifier {
         ..._pazarKaydi(),
         ..._haberKaydi(),
         ..._ticaretKaydi(),
+        ..._ihaleKaydi(),
+        ..._disTicaretKaydi(),
       });
 
   /// Eski sürümün kayıtlarında olmayan alanlar varsayılan değer alır.
@@ -2018,6 +2035,8 @@ class Oyun extends ChangeNotifier {
     o._pazarYukle(j);
     o._haberYukle(j);
     o._ticaretYukle(j);
+    o._ihaleYukle(j);
+    o._disTicaretYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }

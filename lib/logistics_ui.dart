@@ -12,7 +12,9 @@ import 'parts.dart';
 import 'staff_ui.dart';
 import 'stock_ui.dart';
 import 'store_ui.dart';
+import 'tender_ui.dart';
 import 'theme.dart';
+import 'trade_intl_ui.dart';
 import 'trade_ui.dart';
 
 /// Yol süresi (oyun saati) gerçek süre olarak.
@@ -568,6 +570,9 @@ class LojistikSayfasi extends StatelessWidget {
       ),
       // G09: oyuncular arası ticaret pazarı (kademeli açılır; kilitliyken görünmez).
       TicaretGirisi(o),
+      // G10 ihaleler ve G13 ithalat/ihracat: kademeli açılır, kilitliyken görünmez.
+      IhaleGirisi(o),
+      DisTicaretGirisi(o),
       if (o.ticariBorclar.isNotEmpty || o.anlasmalar.isNotEmpty) ...[
         const SizedBox(height: 10),
         GestureDetector(

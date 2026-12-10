@@ -458,10 +458,13 @@ extension MeslekMekanigi3 on Oyun {
   }
 
   double filoKapasitesi(Sube s) => calisanAraclar(s).fold(0.0, (t, a) => t + aracTipi(s, a).seferGun);
-  double sozlesmeYuku(Sube s) {
+  double _g04SozlesmeYuku(Sube s) {
     final d = mekanik(s);
     return d is LojistikDurumu ? d.sozlesmeler.fold(0.0, (t, c) => t + c.sefer) : 0;
   }
+
+  /// Günlük sefer yükü: şubenin kendi taşıma sözleşmeleri + kazanılan filo ihalelerinden (G10) düşen pay.
+  double sozlesmeYuku(Sube s) => _g04SozlesmeYuku(s) + ihaleFiloPayi(s);
 
   bool sozlesmeKabul(Sube s, Sozlesme t, {bool otomatik = false}) {
     final d = mekanik(s);
