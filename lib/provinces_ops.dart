@@ -29,13 +29,13 @@ extension IlEkonomisiOps on Oyun {
   /// Olay etkisi (G08): ilin büyüme oranına geçici puan ekler (yıllık güncellemede yarıya iner).
   void ilBuyumeSoku(int plaka, double puan) {
     ilBuyumeSokulari[plaka] = ((ilBuyumeSokulari[plaka] ?? 0) + puan).clamp(-8.0, 8.0).toDouble();
-    notifyListeners();
+    _bildir();
   }
 
   /// Olay etkisi (G08): ilin ekonomi endeksini hemen kaydırır (ör. deprem -0,05, yatırım +0,02).
   void ilEndeksiKaydir(int plaka, double oran) {
     ilEkonomiEndeksi[plaka] = (ilEndeksi(plaka) * (1 + oran)).clamp(ilEndeksiAz, ilEndeksiEn).toDouble();
-    notifyListeners();
+    _bildir();
   }
 
   /// İki il arası nakliye ücret çarpanı: liman, havalimanı ve otoyolu iyi uçlar ucuz.
@@ -66,7 +66,7 @@ extension IlEkonomisiOps on Oyun {
       }
     }
     ilEkonomiYili = yil;
-    notifyListeners();
+    _bildir();
   }
 
   Map<String, dynamic> _ilKaydi() => {
