@@ -27,6 +27,6 @@ jobs:
           flutter test > test.txt 2>&1
           kod=$?
           tail -80 test.txt
-          grep -E "Expected|Actual|Exception|Error|_test\.dart|\[E\]| -[0-9]+: " test.txt | grep -v "✅" | head -40 | while IFS= read -r satir; do echo "::error::${satir}"; done
+          grep -E "Expected|Actual|Exception|Error|_test\.dart|\[E\]| -[0-9]+: " test.txt | grep -v "✅" | head -150 | while IFS= read -r satir; do echo "::error::${satir}"; done
           grep -B3 -A14 "\[E\]" test.txt | head -60 | while IFS= read -r satir; do echo "::error::${satir}"; done
           exit $kod

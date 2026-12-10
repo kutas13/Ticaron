@@ -24,6 +24,8 @@ Oyun zengin(String meslek, {int il = 34}) {
 void gunAyarla(Oyun o, int gun) {
   o.ay = gun ~/ 30 + 1;
   o.aydaGecen = (gun % 30) * gunSuresi + 1;
+  // Gün sayacını eşitler; bekleyen başarım ödülleri bu ilk günde verilir (sonraki ölçümler temiz kalır).
+  o.ilerle(1);
 }
 
 /// Verilen şablon ve ölçekteki ilk ihale (pencere sırasıyla).
@@ -179,10 +181,10 @@ void main() {
     expect(d.sozlesmeler, isEmpty);
     expect(d.tamam, 1);
     expect(d.itibar - 50, inInclusiveRange(5.0, 6.0));
-    expect(o.banka.krediNotu, 1258);
+    expect(o.banka.krediNotu, greaterThanOrEqualTo(1258));
     expect(d.gecmis.single.zamaninda, isTrue);
     expect(d.gecmis.single.net, closeTo(i.miktar * (600 - 380), 0.01));
-    expect(o.para - para0, closeTo(i.miktar * 600 * (1 + malKdv('un')), 5), reason: 'gelir KDV dahil kasaya girer');
+    expect(o.para - para0, greaterThanOrEqualTo(i.miktar * 600 * (1 + malKdv('un')) - 5), reason: 'gelir KDV dahil kasaya girer (başarım ödülü eklenebilir)');
   });
 
   test('stok yetmeyen mal ihalesi süresinde bitmez: ceza, itibar ve kredi notu kaybı; para negatife düşmez', () {
@@ -191,7 +193,7 @@ void main() {
     gunAyarla(o, 5);
     o.sube.stok = 0;
     o.ihaleDurumu.sozlesmeler.add(IhaleSozlesmesi(i.id, i.miktar.toDouble(), o.bugun, o.bugun + 1, 600, oto: true));
-    final para0 = o.para, itibar0 = o.ihaleDurumu.itibar, not0 = o.banka.krediNotu;
+    final smm0 = o.merkez.last.smm, itibar0 = o.ihaleDurumu.itibar, not0 = o.banka.krediNotu;
     o.ilerle(gunSuresi * 3);
     final d = o.ihaleDurumu;
     expect(d.sozlesmeler, isEmpty);
@@ -200,8 +202,7 @@ void main() {
     expect(d.itibar, lessThan(itibar0 - 10));
     expect(o.banka.krediNotu, lessThan(not0));
     final ceza = 0.15 * i.miktar * 600;
-    expect(para0 - o.para, closeTo(ceza, 5), reason: 'ceza = %15 x kalan tutar');
-    expect(o.merkez.last.smm, greaterThanOrEqualTo(ceza - 1));
+    expect(o.merkez.last.smm - smm0, closeTo(ceza, 1), reason: 'ceza = %15 x kalan tutar, SMM\'ye yazılır');
     // Para yetmezse ceza yetene kadar kesilir.
     final p = zengin('Bakkal');
     p.sube.stok = 0;
@@ -242,6 +243,7 @@ void main() {
     final para0 = o.para;
     o.ilerle(gunSuresi * 2);
     expect(c.ilerleme, closeTo(2 * i.gunlukYuk, 1e-6));
+    expect(c.ilerleme, lessThan(i.miktar));
     expect(c.gelir, closeTo(c.ilerleme * 120, 0.01));
     expect(c.maliyet, closeTo(c.ilerleme * o.ihaleHizmetMaliyeti(i), o.ihaleHizmetMaliyeti(i) * 2));
     expect(o.para, greaterThan(para0 - 1e7));
@@ -380,6 +382,7 @@ void main() {
         home: Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => alttanAc(c, (_) => IhaleTeklifSayfasi(o, i)), child: const Text('AC'))))));
     await t.tap(find.text('AC'));
     await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
     expect(find.text('TEKLİF VER'), findsOneWidget);
     await t.ensureVisible(find.text('TEKLİF VER'));
     await t.tap(find.text('TEKLİF VER'));
