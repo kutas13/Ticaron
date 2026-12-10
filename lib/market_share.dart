@@ -258,7 +258,7 @@ List<(String, double)> grafikDilimleri(List<(String, double)> paylar, {int enCok
   final toplam = l.fold(0.0, (t, p) => t + p.$2);
   final k = toplam > 100 ? 100 / toplam : 1.0;
   final ust = [for (final p in l.take(enCok)) (p.$1, p.$2 * k)];
-  final kalan = 100 - ust.fold(0.0, (t, p) => t + p.$2);
+  final kalan = 100.0 - ust.fold(0.0, (t, p) => t + p.$2);
   return [...ust, if (kalan > 0.05) ('Diğer', kalan)];
 }
 

@@ -15,7 +15,7 @@ Oyun oyun({int il = 34}) => Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(il
 int get perakende => sektorNo(meslekBul('Bakkal').sektor);
 
 /// Sunucu cevabı biçiminde pazar haritası (testte ağ yok; değerler sunucu çıktısını taklit eder).
-Map<String, dynamic> harita(List<List<Object?>> hucreler, [List<List<Object?>> turkiye = const []]) =>
+Map<String, dynamic> haritaJson(List<List<Object?>> hucreler, [List<List<Object?>> turkiye = const []]) =>
     {'hucreler': hucreler, 'turkiye': turkiye};
 
 /// [il, sk, oyuncu, sube, rakip_oyuncu, rakip_sube, rakip_fiyat, rakip_marka, ort_fiyat, benim_pay, lider, ben_lider]
@@ -25,7 +25,7 @@ List<Object?> hucre(int il, int sk, {int rakipSube = 0, double rakipFiyat = 1, d
 class SahteArka implements PazarArka {
   bool acikMi = true;
   Object? hata;
-  Map<String, dynamic> cevap = harita([]);
+  Map<String, dynamic> cevap = haritaJson([]);
   int gonderim = 0, okuma = 0;
   List<PazarSatiri>? son;
 
@@ -152,7 +152,7 @@ void main() {
     });
 
     test('grafik dilimleri her zaman ~%100 (yuvarlama ve kesilmiş liste)', () {
-      final eksik = grafikDilimleri([('A', 40), ('B', 20), ('C', 10)]);
+      final eksik = grafikDilimleri([('A', 40.0), ('B', 20.0), ('C', 10.0)]);
       expect(eksik.fold(0.0, (a, b) => a + b.$2), closeTo(100, 0.01));
       expect(eksik.last.$1, 'Diğer');
       final tasan = grafikDilimleri([('A', 60.1), ('B', 40.1), ('C', 0.1)]);
@@ -200,7 +200,7 @@ void main() {
       expect(s.rakipEtki, 1.0);
       expect(o.talep(s), closeTo(once, once * 1e-9));
       final simdi = DateTime.now();
-      o.pazarVerisiGeldi(harita([hucre(34, perakende, rakipSube: 30, rakipFiyat: 0.8, rakipMarka: 90, pay: 4)]), simdi);
+      o.pazarVerisiGeldi(haritaJson([hucre(34, perakende, rakipSube: 30, rakipFiyat: 0.8, rakipMarka: 90, pay: 4)]), simdi);
       expect(s.rakipEtki, lessThan(1));
       expect(s.rakipEtki, greaterThanOrEqualTo(0.75));
       expect(o.talep(s), closeTo(once * s.rakipEtki, once * 1e-6));
@@ -212,11 +212,11 @@ void main() {
     test('il ve Türkiye liderliği bonus verir ve haber olur', () {
       final o = oyun();
       final t = DateTime.now();
-      o.pazarVerisiGeldi(harita([hucre(34, perakende, rakipSube: 2, pay: 30)]), t);
+      o.pazarVerisiGeldi(haritaJson([hucre(34, perakende, rakipSube: 2, pay: 30)]), t);
       final takipci = o.sube.rakipEtki;
       expect(o.pazarIlLiderlikSayisi, 0);
       o.pazarVerisiGeldi(
-          harita([hucre(34, perakende, rakipSube: 2, pay: 70, lider: true)], [
+          haritaJson([hucre(34, perakende, rakipSube: 2, pay: 70, lider: true)], [
             [perakende, 3, 10, 55.0, 1, 'Deneme', true]
           ]),
           t);
@@ -228,7 +228,7 @@ void main() {
       expect(o.sube.rakipEtki, lessThanOrEqualTo(1.25));
       expect(o.haberler.where((h) => h.metin.contains('lider')), hasLength(2));
       // Tek oyunculu sektörde Türkiye liderliği sayılmaz.
-      o.pazarVerisiGeldi(harita([hucre(34, perakende, pay: 100, lider: true)], [
+      o.pazarVerisiGeldi(haritaJson([hucre(34, perakende, pay: 100, lider: true)], [
         [perakende, 1, 1, 100.0, 1, 'Deneme', true]
       ]));
       expect(o.pazarTurkiyeLiderlikSayisi, 0);
@@ -275,7 +275,7 @@ void main() {
     });
 
     test('özet aralıkla gönderilir, harita okunur ve etkiler uygulanır', () async {
-      final a = SahteArka()..cevap = harita([hucre(34, perakende, rakipSube: 10, pay: 20)]);
+      final a = SahteArka()..cevap = haritaJson([hucre(34, perakende, rakipSube: 10, pay: 20)]);
       PazarEsitleme.arka = a;
       final o = oyun();
       final t = DateTime.now();
@@ -301,7 +301,7 @@ void main() {
     test('kayıt-yükleme gidiş dönüşü: önbellek ve etki korunur, kayıt küçük', () {
       final o = oyun();
       o.subeAc(meslekBul('Manav'), ilBul(6), yeniZincir: 'Taze Bahçe');
-      o.pazarVerisiGeldi(harita([
+      o.pazarVerisiGeldi(haritaJson([
         hucre(34, perakende, rakipSube: 12, rakipFiyat: 0.9, pay: 25),
         hucre(6, perakende, rakipSube: 3, pay: 60, lider: true),
         for (var il = 1; il <= 81; il++)
@@ -376,7 +376,7 @@ void main() {
     });
 
     testWidgets('veriyle: il kartı lideri, pazar ekranı grafik ve oyuncuları, profil önizlemesi gösterir', (t) async {
-      final a = SahteArka()..cevap = harita([hucre(34, perakende, rakipSube: 5, pay: 30)]);
+      final a = SahteArka()..cevap = haritaJson([hucre(34, perakende, rakipSube: 5, pay: 30)]);
       PazarEsitleme.arka = a;
       final o = oyun();
       o.pazarVerisiGeldi(a.cevap);
