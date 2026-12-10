@@ -13,10 +13,9 @@ Oyun oyun({String meslek = 'Bakkal', int il = 34}) => Oyun.yeni('Deneme', 0, mes
 
 /// Olayı doğrudan tam güçte uygular (kademe testleri ayrı).
 Olay ekle(Oyun o, String id, {int? il, String? urun, double siddet = 1, int sure = 30}) {
-  final x = Olay(id, o.bugun, o.bugun + sure, il: il, urun: urun, siddet: siddet);
+  // Başlangıcı 20 gün öne alınır: kademeli yükselme bitmiş, tam güçte.
+  final x = Olay(id, o.bugun - 20, o.bugun + sure, il: il, urun: urun, siddet: siddet);
   o.olaylar.add(x);
-  o.haberEtkisiniYenile();
-  x.guc = 1; // tam güç
   o.haberEtkisiniYenile();
   return x;
 }
@@ -74,7 +73,11 @@ void main() {
     });
 
     test('aktifKuresel o gün süren olayları verir; kademe yükselir ve söner', () {
-      final x = kuresselOlay(10)!;
+      var d = 10;
+      while (kuresselOlay(d) == null || kuresselOlay(d)!.bitis - kuresselOlay(d)!.baslangic < 20) {
+        d++;
+      }
+      final x = kuresselOlay(d)!;
       final mid = (x.baslangic + x.bitis) ~/ 2;
       expect(aktifKuresel(mid).map(imza), contains(imza(x)));
       expect(aktifKuresel(x.bitis).map(imza), isNot(contains(imza(x))));
@@ -148,7 +151,6 @@ void main() {
       expect(olayli.olaylar.first.arz(meslekBul('Fırın'), 0), lessThan(1));
       // arz hedefi düşünce 25 günde mal pahalılaşır
       for (var i = 0; i < 25; i++) {
-        olayli.olaylar.firstWhere((x) => x.id == 'bugday').guc = 1;
         olayli.ilerle(gunSuresi);
         temel.ilerle(gunSuresi);
       }
@@ -249,12 +251,10 @@ void main() {
     test('yatırım teşviki teşvikli illerde fabrika kurulumunu ucuzlatır', () {
       final o = oyun();
       final tur = fabrikaTurleri.first;
-      final x = Olay('tesvik', o.bugun, o.bugun + 35);
+      final x = Olay('tesvik', o.bugun - 20, o.bugun + 35);
       final il = ilBul(tesvikIlleri(x.baslangic).first);
       final once = o.fabrikaKurulumUcreti(tur, il), kredi0 = o.banka.krediFaizi, e0 = o.ilEndeksi(il.plaka);
       o.olaylar.add(x);
-      o.haberEtkisiniYenile();
-      x.guc = 1;
       o.haberEtkisiniYenile();
       expect(o.fabrikaKurulumUcreti(tur, il), closeTo(once * 0.88, once * 0.01));
       expect(o.banka.krediFaizi, lessThan(kredi0));
