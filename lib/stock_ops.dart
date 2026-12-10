@@ -103,9 +103,9 @@ extension StokYonetimi on Oyun {
   bool bayatVar(Sube s) => s.raftakiler.any((i) => s.urunStok.miktar(i) >= 1 && urunOmru(s.meslek, i).bozulur && s.urunStok.tazelik(i) < 0.15);
 
   /// Satılan malı ürünlerden düşer, ürün istatistiğine yazar; satılan malın maliyetini döndürür.
-  double _urunSat(Sube s, double adet, double ciro) {
+  double _urunSat(Sube s, double adet, double ciro, {Set<int>? izinli}) {
     _stokEsitle(s);
-    final raf = s.raftakiler.toSet();
+    final raf = izinli ?? s.raftakiler.toSet();
     final w = <int, double>{
       for (final i in raf)
         if (s.urunStok.miktar(i) > 1e-9) i: urunIstek(s, i)

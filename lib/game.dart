@@ -8,6 +8,7 @@ import 'data.dart';
 import 'economy.dart';
 import 'factory.dart';
 import 'finance.dart';
+import 'jobs.dart';
 import 'market.dart';
 import 'products.dart';
 import 'sound.dart';
@@ -17,12 +18,15 @@ import 'suppliers.dart';
 export 'economy.dart';
 export 'factory.dart';
 export 'finance.dart';
+export 'jobs.dart';
 export 'market.dart';
 export 'products.dart';
 export 'stock.dart';
 export 'suppliers.dart';
 
 part 'factory_ops.dart';
+part 'jobs_ops.dart';
+part 'jobs_ops2.dart';
 part 'stock_ops.dart';
 
 /// Bir dükkanın (ya da merkezin) bir aylık gelir tablosu. Tutarlar KDV hariç.
@@ -100,6 +104,12 @@ class Sube {
   /// Müdür otomatik sipariş versin mi.
   bool otoSiparis;
 
+  /// Mesleğe özel oynanışın durumu (G04, kayıtta 'mk'); ilk kullanımda oluşur.
+  MeslekDurumu? mk;
+
+  /// Arketipin satış akışına günlük hesaplanan etkileri (kaydedilmez).
+  double mkTalep = 1, mkKapasite = 1, mkFiyat = 1, mkStokKapasite = 1, mkMemnuniyet = 0;
+
   Sube({
     required this.meslekAdi,
     required this.plaka,
@@ -125,6 +135,7 @@ class Sube {
     Map<int, StokAyari>? stokAyarlari,
     Map<int, UrunIstatistik>? istatistik,
     this.otoSiparis = true,
+    this.mk,
   })  : fiyatlar = fiyatlar ?? {},
         gunSatis = gunSatis ?? {},
         personel = personel ?? {},
@@ -155,10 +166,10 @@ class Sube {
   }
 
   /// Dükkanın kendi deposuna (raf ve arka oda) sığan ürün: yaklaşık 6 günlük satış.
-  int get kapasite => max(20, (temelAdet * gunSuresi * 6 * (1 + 0.4 * (seviye - 1))).round());
+  int get kapasite => max(20, (temelAdet * gunSuresi * 6 * (1 + 0.4 * (seviye - 1)) * mkStokKapasite).round());
 
   /// Dükkanın saniyede en fazla hizmet verebileceği müşteri.
-  double get hizmetKapasitesi => temelAdet * (1 + 0.3 * (seviye - 1)) * (var_('kasiyer') ? 1.45 : 1);
+  double get hizmetKapasitesi => temelAdet * (1 + 0.3 * (seviye - 1)) * (var_('kasiyer') ? 1.45 : 1) * mkKapasite;
 
   double get paletBasi => meslek.sektor.paletBasi;
 
@@ -186,6 +197,7 @@ class Sube {
         if (stokAyarlari.isNotEmpty) 'sa': {for (final e in stokAyarlari.entries) '${e.key}': e.value.toJson()},
         if (istatistik.isNotEmpty) 'ui': {for (final e in istatistik.entries) '${e.key}': e.value.toJson()},
         if (!otoSiparis) 'os': false,
+        if (mk != null && mk!.toJson().isNotEmpty) 'mk': mk!.toJson(),
       };
 
   factory Sube.fromJson(Map<String, dynamic> j, [double k = 1]) => Sube(
@@ -212,6 +224,7 @@ class Sube {
         stokAyarlari: {for (final e in ((j['sa'] ?? {}) as Map).entries) int.parse(e.key as String): StokAyari.fromJson(e.value as List)},
         istatistik: {for (final e in ((j['ui'] ?? {}) as Map).entries) int.parse(e.key as String): UrunIstatistik.fromJson(e.value as List)},
         otoSiparis: j['os'] ?? true,
+        mk: j['mk'] == null ? null : MeslekDurumu.fromJson(meslekBul(j['m']), j['mk']),
       );
 }
 
@@ -596,6 +609,9 @@ class Oyun extends ChangeNotifier {
   double _fabrikaOtoSayac = 0;
   final Random _r;
 
+  /// Meslek mekaniklerinin rastgeleliği (ana diziyi değiştirmesin diye ayrı).
+  final Random _mkR;
+
   void _bildir() => notifyListeners();
 
   /// Satış olduğunda arayüzün animasyon göstermesi için (tutar).
@@ -613,7 +629,8 @@ class Oyun extends ChangeNotifier {
     this.toplamSatis = 0,
     required this.subeler,
     Random? rastgele,
-  }) : _r = rastgele ?? Random() {
+  })  : _r = rastgele ?? Random(),
+        _mkR = rastgele == null ? Random() : Random(4242) {
     for (final s in sektorler) {
       piyasa[s.ad] = 0.92 + _r.nextDouble() * 0.16;
       piyasaGecmisi[s.ad] = [piyasa[s.ad]!];
@@ -702,7 +719,7 @@ class Oyun extends ChangeNotifier {
   double fiyatEtkisi(Sube s) => s.raftakiler.fold(0.0, (t, i) => t + urunIstek(s, i) * (stokta(s, i) ? 1 : 0.3)) / s.raftakiler.length;
 
   /// Rafın ortalama satış fiyatı (stoktaki bir birim).
-  double satisFiyati(Sube s) => s.meslek.sektor.fiyat * endeks * ortCarpan(s) * pazarEtkisi(s);
+  double satisFiyati(Sube s) => s.meslek.sektor.fiyat * endeks * ortCarpan(s) * pazarEtkisi(s) * s.mkFiyat;
   double piyasaSatisFiyati(Meslek m) => m.sektor.fiyat * endeks;
   double netFiyat(Sube s) => satisFiyati(s) / (1 + s.meslek.sektor.kdv);
 
@@ -745,7 +762,8 @@ class Oyun extends ChangeNotifier {
         piyasa[s.ad]! *
         _olayAlis(m) *
         (urunPiyasalari[urunAnahtari(m.ad, urun)]?.alisCarpani ?? 1.0) *
-        bolgeCarpani(m, plaka);
+        bolgeCarpani(m, plaka) *
+        mekanikAlisCarpani(m);
   }
 
   /// Dükkanın ortalama birim maliyetinin ürünün fiyat ölçeğindeki karşılığı (KDV hariç).
@@ -798,7 +816,7 @@ class Oyun extends ChangeNotifier {
   /// Ülke geneli toptan alış fiyatı (KDV hariç, birim).
   double piyasaAlis(Meslek m) {
     final s = m.sektor;
-    return s.fiyat / (1 + s.kdv) * s.maliyet * endeks * piyasa[s.ad]! * _olayAlis(m) * alisBaskisi(m);
+    return s.fiyat / (1 + s.kdv) * s.maliyet * endeks * piyasa[s.ad]! * _olayAlis(m) * alisBaskisi(m) * mekanikAlisCarpani(m);
   }
 
   /// Bir ildeki tedarikçinin birim fiyatı (toplu indirim dahil).
@@ -870,7 +888,7 @@ class Oyun extends ChangeNotifier {
   }
 
   /// Bir ürünün bu dükkandaki etiket fiyatı.
-  double urunFiyati(Sube s, int urun) => urunPiyasaFiyati(s, urun) * s.carpan(urun);
+  double urunFiyati(Sube s, int urun) => urunPiyasaFiyati(s, urun) * s.carpan(urun) * s.mkFiyat;
   double urunPiyasaFiyati(Sube s, int urun) =>
       urunleri(s.meslek)[urun].fiyat * endeks * pazarCarpani(s.meslek, urun) * ilFiyatFarki(s.il, s.meslek);
   double urunTavanFiyati(Sube s, int urun) => urunPiyasaFiyati(s, urun) * tavanCarpan;
@@ -896,7 +914,8 @@ class Oyun extends ChangeNotifier {
         mevsimCarpani(s.meslek, s.plaka, tarih.mevsim) *
         _olayTalebi(s) *
         (1 + reklamEtkisi(s)) *
-        rafEtkisi(s);
+        rafEtkisi(s) *
+        s.mkTalep;
   }
 
   /// Saniyede satılan ürün (stok varken): talep ya da kapasite, hangisi azsa.
@@ -1021,7 +1040,7 @@ class Oyun extends ChangeNotifier {
   /// Müdürü olan dükkan, stoğu azalınca önce depodan ister, yoksa en ucuz tedarikçiden alır.
   /// Ürün kuralları (şube ya da zincir) varsa her ürünü kendi en az / en çok stoğuna göre yönetir.
   void _mudurCalisir(Sube s) {
-    if (!s.otoSiparis) return;
+    if (!s.otoSiparis || mkTedarikGerekmez(s)) return;
     if (_kuralVar(s)) {
       _kuralliSiparis(s);
       return;
@@ -1334,7 +1353,8 @@ class Oyun extends ChangeNotifier {
       stokDegeri +
       mulkToplami +
       yatirimToplami +
-      fabrikaYariMamul -
+      fabrikaYariMamul +
+      mekanikDegeri -
       banka.toplamBorc -
       ticariBorcToplam;
 
@@ -1353,7 +1373,7 @@ class Oyun extends ChangeNotifier {
   double subeAylikKar(Sube s) {
     final aktifMi = s.stok >= 1 || s.var_('mudur') || yoldaSube(s) > 0;
     final satis = aktifMi ? satisHizi(s) * (netFiyat(s) - tahminiMaliyet(s)) * aySuresi : 0.0;
-    return satis - aylikKira(s) - aylikMaas(s) - aylikFatura(s);
+    return satis - aylikKira(s) - aylikMaas(s) - aylikFatura(s) + (s.mk?.gunNet ?? 0) * 30;
   }
 
   /// Tahmini aylık kâr (vergi öncesi): dükkanlar, depolar, kredi faizi ve mevduat.
@@ -1555,7 +1575,8 @@ class Oyun extends ChangeNotifier {
               2.4 * (ortCarpan(s) - 1) -
               2.5 * s.bosOrani -
               (kapasiteDolu(s) ? 0.4 : 0) +
-              kaliteMemnuniyetEtkisi(s) -
+              kaliteMemnuniyetEtkisi(s) +
+              s.mkMemnuniyet -
               (bayatVar(s) ? 0.15 : 0))
           .clamp(1.0, 5.0);
       s.memnuniyet = (s.memnuniyet + (hedef - s.memnuniyet) * 0.15).clamp(1.0, 5.0);
@@ -1621,6 +1642,7 @@ class Oyun extends ChangeNotifier {
     degerGecmisi.add(deger);
     if (degerGecmisi.length > 90) degerGecmisi.removeAt(0);
     _stokGunu();
+    _mekanikGunu();
     for (final d in depolar) {
       if (d.otomatik) _depoCalisir(d);
     }
@@ -1722,6 +1744,7 @@ class Oyun extends ChangeNotifier {
     }
     _stokAyi();
     _fabrikaAyi();
+    _mekanikAyi();
     ay++;
     for (final h in [...subeler.map((s) => s.hesaplar), merkez]) {
       h.add(AyHesabi(ay));
@@ -1902,6 +1925,7 @@ class Oyun extends ChangeNotifier {
     }
     o._stokYukle(j);
     o._fabrikaYukle(j);
+    o._mekanikYukle();
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }
