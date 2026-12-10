@@ -360,7 +360,7 @@ void main() {
   });
 
   testWidgets('ihale ekranı çizilir: giriş kartı kademeli, sayfa tanıtım ve teklif', (t) async {
-    t.view.physicalSize = const Size(360, 900);
+    t.view.physicalSize = const Size(360, 3000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final o = zengin('Bakkal');
