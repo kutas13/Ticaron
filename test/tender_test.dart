@@ -385,8 +385,8 @@ void main() {
     await t.pumpAndSettle();
     final hata = t.takeException();
     if (hata != null) {
-      final l = hata.toString().split('\n').where((x) => x.contains('tender_ui') || x.contains('relevant')).join(' | ');
-      fail('Error ayrinti: $l');
+      final d = hata is FlutterError ? hata.diagnostics.map((x) => x.toDescription()).join(' ; ') : '$hata';
+      fail('Error ayrinti: ${d.replaceAll('\n', ' ')}');
     }
     expect(find.text('TEKLİF VER'), findsOneWidget);
     await t.ensureVisible(find.text('TEKLİF VER'));
