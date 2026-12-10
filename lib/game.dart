@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'data.dart';
 import 'economy.dart';
+import 'factory.dart';
 import 'finance.dart';
 import 'market.dart';
 import 'products.dart';
@@ -14,12 +15,14 @@ import 'stock.dart';
 import 'suppliers.dart';
 
 export 'economy.dart';
+export 'factory.dart';
 export 'finance.dart';
 export 'market.dart';
 export 'products.dart';
 export 'stock.dart';
 export 'suppliers.dart';
 
+part 'factory_ops.dart';
 part 'stock_ops.dart';
 
 /// Bir dükkanın (ya da merkezin) bir aylık gelir tablosu. Tutarlar KDV hariç.
@@ -453,6 +456,8 @@ final basarimlar = <Basarim>[
   Basarim('gece', '🦉', 'Gece kuşu', 'Gece saatlerinde 5.000 ürün sat.', 4000, (o) => o.geceSatis >= 5000),
   Basarim('viral', '🔥', 'Viral', 'Bir dükkanın sosyal medyada patlasın.', 5000, (o) => o.viralOldu),
   Basarim('deger10', '🏆', 'On milyonluk şirket', 'Şirket değerini ₺10 milyona çıkar.', 25000, (o) => o.deger >= 1e7),
+  Basarim('fabrika', '🏭', 'Fabrikatör', 'İlk fabrikanı kur.', 30000, (o) => o.fabrikalar.isNotEmpty),
+  Basarim('sanayi', '⚙️', 'Sanayici', '5 fabrikan olsun.', 150000, (o) => o.fabrikalar.length >= 5),
 ];
 
 /// Her ay yenilenen hedefler.
@@ -578,6 +583,17 @@ class Oyun extends ChangeNotifier {
   final List<Anlasma> anlasmalar = [];
   final Map<String, ZincirAyari> zincirAyarlari = {};
   int _kimlikSayaci = 0;
+
+  /// Fabrikalar (G03), fabrikalara giden ve fabrikalar arası yoldaki mal.
+  final List<Fabrika> fabrikalar = [];
+  final List<FabrikaSevki> fabrikaSevkleri = [];
+
+  /// Bugün üretilen dükkân ürünleri ("Meslek:sıra" → adet): gün sonunda piyasa arzına eklenir.
+  final Map<String, double> gunlukUretim = {};
+
+  /// Başka üreticilerin (ör. ileride yapay zekâ şirketleri) günlük üretimi; aynı biçimde arza eklenir.
+  final List<ArzKaynagi> ekArzKaynaklari = [];
+  double _fabrikaOtoSayac = 0;
   final Random _r;
 
   void _bildir() => notifyListeners();
@@ -752,7 +768,13 @@ class Oyun extends ChangeNotifier {
   void _urunPiyasalariniGuncelle() {
     final mevsim = tarih.mevsim;
     final nakliye = pow(_nakliyeUcretCarpani, 0.4).toDouble();
-    for (final ad in {for (final s in subeler) s.meslekAdi}) {
+    final uretim = gunlukUretimArzi(gunlukUretim, ekArzKaynaklari);
+    gunlukUretim.clear();
+    final uretilen = {
+      for (final k in uretim.keys)
+        if (k.lastIndexOf(':') > 0) k.substring(0, k.lastIndexOf(':')),
+    };
+    for (final ad in {for (final s in subeler) s.meslekAdi, ...uretilen}) {
       final m = meslekBul(ad);
       final liste = urunleri(m);
       var olayTalebi = 1.0;
@@ -762,7 +784,9 @@ class Oyun extends ChangeNotifier {
       final genel = sqrt(mevsimCarpani(m, -1, mevsim) * olayTalebi);
       final arzHedefi = (1 / (_olayAlis(m) * nakliye)).clamp(0.6, 1.4).toDouble();
       for (var i = 0; i < liste.length; i++) {
-        urunPazari(m, i).gunGecti(_r, talepHedefi: (genel * urunMevsimTalebi(liste[i], mevsim)).clamp(0.6, 1.8).toDouble(), arzHedefi: arzHedefi);
+        final katki = uretimArzKatkisi((uretim[urunAnahtari(m.ad, i)] ?? 0) / m.sektor.paletBasi);
+        urunPazari(m, i).gunGecti(_r,
+            talepHedefi: (genel * urunMevsimTalebi(liste[i], mevsim)).clamp(0.6, 1.8).toDouble(), arzHedefi: (arzHedefi + katki).clamp(0.6, 1.8).toDouble());
       }
     }
   }
@@ -1296,14 +1320,23 @@ class Oyun extends ChangeNotifier {
   double get stokDegeri =>
       subeler.fold(0.0, (t, s) => t + s.stok * s.birimMaliyet) +
       depolar.fold(0.0, (t, d) => t + d.stok.entries.fold(0.0, (u, e) => u + e.value * (d.maliyet[e.key] ?? 0))) +
-      sevkiyatlar.fold(0.0, (t, v) => t + v.adet * v.birimMaliyet);
+      sevkiyatlar.fold(0.0, (t, v) => t + v.adet * v.birimMaliyet) +
+      fabrikaStokDegeri;
 
-  double get mulkToplami => subeler.fold(0.0, (t, s) => t + (s.mulk ? s.mulkDegeri : 0));
-  double get yatirimToplami => subeler.fold(0.0, (t, s) => t + s.yatirim) + depolar.fold(0.0, (t, d) => t + d.yatirim);
+  double get mulkToplami => subeler.fold(0.0, (t, s) => t + (s.mulk ? s.mulkDegeri : 0)) + fabrikaArsalari;
+  double get yatirimToplami => subeler.fold(0.0, (t, s) => t + s.yatirim) + depolar.fold(0.0, (t, d) => t + d.yatirim) + fabrikaYatirimi;
 
-  /// Net varlık: nakit, mevduat, yatırımlar, stok, dükkan ve mülkler eksi borçlar.
+  /// Net varlık: nakit, mevduat, yatırımlar, stok, dükkan, fabrika ve mülkler eksi borçlar.
   double get deger =>
-      para + banka.mevduat + borsa.toplam + stokDegeri + mulkToplami + yatirimToplami - banka.toplamBorc - ticariBorcToplam;
+      para +
+      banka.mevduat +
+      borsa.toplam +
+      stokDegeri +
+      mulkToplami +
+      yatirimToplami +
+      fabrikaYariMamul -
+      banka.toplamBorc -
+      ticariBorcToplam;
 
   int get ilSayisi => subeler.map((s) => s.plaka).toSet().length;
 
@@ -1327,6 +1360,7 @@ class Oyun extends ChangeNotifier {
   double get aylikKar {
     var t = subeler.fold(0.0, (u, s) => u + subeAylikKar(s));
     t -= depolar.fold(0.0, (u, d) => u + depoGideri(d));
+    t += fabrikalar.fold(0.0, (u, f) => u + fabrikaAylikKar(f));
     t -= banka.krediler.fold(0.0, (u, k) => u + k.kalan * k.faiz / 12);
     t += banka.mevduat * banka.mevduatFaizi / 12 * (1 - Banka.mevduatStopaji);
     return t;
@@ -1431,11 +1465,14 @@ class Oyun extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Yoldaki bütün sevkiyatları hemen teslim eder.
+  /// Yoldaki bütün sevkiyatları (fabrikalara gelenler dahil) hemen teslim eder.
   void sevkiyatlariGetir() {
     final yolda = [...sevkiyatlar];
     sevkiyatlar.clear();
     yolda.forEach(_teslimEt);
+    final fabrikaya = [...fabrikaSevkleri];
+    fabrikaSevkleri.clear();
+    fabrikaya.forEach(_fabrikaTeslim);
     notifyListeners();
   }
 
@@ -1484,6 +1521,7 @@ class Oyun extends ChangeNotifier {
         s._bosSure += sn;
       }
     }
+    _fabrikaAdim(sn);
     aydaGecen += sn;
     if (aydaGecen >= aySuresi - 1e-9) {
       aydaGecen = max(0, aydaGecen - aySuresi);
@@ -1577,6 +1615,7 @@ class Oyun extends ChangeNotifier {
       olayBasladi?.call(o);
     }
     _urunPiyasalariniGuncelle();
+    _fabrikaGunu();
     borsa.gun(_r, banka.politika, banka.enflasyon, piyasaSoku: piyasaSoku, sektorEtkisi: sektorEtkisi);
     banka.gunlukFaiz();
     degerGecmisi.add(deger);
@@ -1682,6 +1721,7 @@ class Oyun extends ChangeNotifier {
       if (s.mulk) s.mulkDegeri *= 1 + banka.enflasyon / 12 + 0.004;
     }
     _stokAyi();
+    _fabrikaAyi();
     ay++;
     for (final h in [...subeler.map((s) => s.hesaplar), merkez]) {
       h.add(AyHesabi(ay));
@@ -1757,6 +1797,7 @@ class Oyun extends ChangeNotifier {
         'kdv': [kdvHesaplanan, kdvIndirilecek, kdvDevreden],
         'zarar': zararDevri,
         ..._stokKaydi(),
+        ..._fabrikaKaydi(),
       });
 
   /// Eski sürümün kayıtlarında olmayan alanlar varsayılan değer alır.
@@ -1860,6 +1901,7 @@ class Oyun extends ChangeNotifier {
       o._hedefleriYenile();
     }
     o._stokYukle(j);
+    o._fabrikaYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'charts.dart';
 import 'data.dart';
+import 'factory_ui.dart';
 import 'game.dart';
 import 'onboarding.dart';
 import 'parts.dart';
@@ -479,7 +480,7 @@ class LojistikSayfasi extends StatelessWidget {
         const Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Lojistik', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-            Text('Tedarikçiden depoya, depodan dükkana', style: bilgiStili),
+            Text('Tedarikçi, fabrika, depo ve dükkân arasında', style: bilgiStili),
           ]),
         ),
         Cip('${o.sevkiyatlar.length} sevkiyat yolda', renk: mavi, ikon: Icons.local_shipping_rounded),
@@ -646,6 +647,7 @@ class LojistikSayfasi extends StatelessWidget {
           ]),
         ),
       for (final d in o.depolar) Padding(padding: const EdgeInsets.only(bottom: 12), child: _DepoKarti(o, d)),
+      FabrikalarBolumu(o),
       const Bolum('Tedarik fiyatları', alt: 'Dükkanına teslim birim maliyetiyle en iyi tedarikçiler.'),
       for (final z in o.zincirler) Padding(padding: const EdgeInsets.only(bottom: 10), child: _TedarikKarti(o, z)),
       const Bolum('Toptan piyasa', alt: 'Sektörlerin toptan fiyat seviyesi (son 30 dakika).'),

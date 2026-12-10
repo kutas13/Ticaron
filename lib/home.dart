@@ -8,6 +8,7 @@ import 'art.dart';
 import 'charts.dart';
 import 'chat_ui.dart';
 import 'data.dart';
+import 'factory_ui.dart';
 import 'finance_ui.dart';
 import 'game.dart';
 import 'logistics_ui.dart';
@@ -1389,13 +1390,17 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Türkiye', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-            Text('${o.ilSayisi} ilde ${o.subeler.length} şube • ${o.depolar.length} depo', style: bilgiStili),
+            Text('${o.ilSayisi} ilde ${o.subeler.length} şube • ${o.depolar.length} depo • ${o.fabrikalar.length} fabrika', style: bilgiStili),
           ]),
         ),
         Cip('${81 - o.ilSayisi} il seni bekliyor', renk: ana, ikon: Icons.explore_rounded),
       ]),
       const SizedBox(height: 12),
-      TurkiyeHaritasi(secili: secili, subeli: o.subeler.map((s) => s.plaka).toSet(), onSec: (x) => setState(() => secili = x.plaka)),
+      TurkiyeHaritasi(
+          secili: secili,
+          subeli: o.subeler.map((s) => s.plaka).toSet(),
+          fabrikali: o.fabrikalar.map((f) => f.plaka).toSet(),
+          onSec: (x) => setState(() => secili = x.plaka)),
       const SizedBox(height: 12),
       Kutu(
         child: Column(children: [
@@ -1426,6 +1431,8 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
           ),
         ]),
       ),
+      const SizedBox(height: 10),
+      FabrikaIlKarti(o, il),
       const Bolum('Şubelerim', alt: 'Basınca Dükkan sekmesinde açılır.'),
       for (var i = 0; i < o.subeler.length; i++)
         Padding(

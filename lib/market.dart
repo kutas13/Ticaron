@@ -6,6 +6,25 @@ import 'data.dart';
 import 'economy.dart';
 import 'products.dart';
 
+/// Bir üreticinin günlük üretimi: "Meslek:sıra" → adet. Oyuncunun fabrikaları ve ileride
+/// yapay zekâ şirketleri aynı biçimle piyasa arzına bağlanır.
+typedef ArzKaynagi = Map<String, double> Function();
+
+/// Oyuncunun bugünkü üretimi ile ek kaynakların üretimini toplar.
+Map<String, double> gunlukUretimArzi(Map<String, double> oyuncu, List<ArzKaynagi> ekler) {
+  final t = Map<String, double>.of(oyuncu);
+  for (final k in ekler) {
+    for (final e in k().entries) {
+      if (e.value > 0) t[e.key] = (t[e.key] ?? 0) + e.value;
+    }
+  }
+  return t;
+}
+
+/// Günlük üretimin (palet) arz dengesine katkısı: hafif ve azalan getirili, en çok +0,25.
+/// 10 palet/gün ≈ +0,04; 100 palet/gün ≈ +0,12.
+double uretimArzKatkisi(double gunlukPalet) => gunlukPalet <= 0 ? 0 : min(0.25, 0.04 * log(1 + gunlukPalet / 5) / log(3));
+
 /// Bir ürünün piyasa kaydının anahtarı: "Meslek:sıra".
 String urunAnahtari(String meslekAdi, int urun) => '$meslekAdi:$urun';
 
