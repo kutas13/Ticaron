@@ -69,7 +69,7 @@ extension MeslekMekanigi4 on Oyun {
     return tabanGunluk(s) * min(0.4 * d.makine, 0.3 * (d.isci + 1));
   }
 
-  double isciMaasi() => (34000 * endeks).roundToDouble();
+  double atolyeIsciMaasi() => (34000 * endeks).roundToDouble();
   int enFazlaMakine(Sube s) => 1 + 2 * s.seviye;
   int enFazlaIsci(Sube s) {
     final d = mekanik(s);
@@ -91,7 +91,7 @@ extension MeslekMekanigi4 on Oyun {
 
   bool atolyeIsciAl(Sube s) {
     final d = mekanik(s);
-    if (d is! AtolyeDurumu || d.isci >= enFazlaIsci(s) || para < isciMaasi()) return false;
+    if (d is! AtolyeDurumu || d.isci >= enFazlaIsci(s) || para < atolyeIsciMaasi()) return false;
     d.isci++;
     _bildir();
     return true;
@@ -173,7 +173,7 @@ extension MeslekMekanigi4 on Oyun {
       }
     }
     for (var i = 0; i < d.isci; i++) {
-      if (!_mkOde(s, isciMaasi() / 30, MkKalem.maas)) {
+      if (!_mkOde(s, atolyeIsciMaasi() / 30, MkKalem.maas)) {
         d.isci = i;
         _haber('🧵', '${s.ad}: maaşı ödenemeyen işçi ayrıldı.');
         break;
