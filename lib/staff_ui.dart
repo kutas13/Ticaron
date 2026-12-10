@@ -378,10 +378,10 @@ class KisiKarti extends StatelessWidget {
               Ses.al();
             }
           }),
-          _Islem('EĞİTİM • ${tl(o.egitimUcreti(k))}', Icons.school_rounded, mavi, o.egitimSorunu(k) != null
+          _Islem('EĞİTİM • ${tl(o.kisiEgitimUcreti(k))}', Icons.school_rounded, mavi, o.egitimSorunu(k) != null
               ? null
               : () {
-                  if (!o.egitimVer(y, k)) _hata(context, 'Eğitim için ${tl(o.egitimUcreti(k))} gerekiyor.');
+                  if (!o.egitimVer(y, k)) _hata(context, 'Eğitim için ${tl(o.kisiEgitimUcreti(k))} gerekiyor.');
                 }),
           _Islem('PRİM', Icons.card_giftcard_rounded, altin, () async {
             final v = await _sec(context, 'Prim (aylık maaş katı)', [

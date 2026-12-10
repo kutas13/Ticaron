@@ -199,7 +199,7 @@ extension PersonelYonetimi on Oyun {
     return true;
   }
 
-  double egitimUcreti(Kisi k) => (kisiMaasi(k) * 1.2 / 100).round() * 100.0;
+  double kisiEgitimUcreti(Kisi k) => (kisiMaasi(k) * 1.2 / 100).round() * 100.0;
 
   String? egitimSorunu(Kisi k) {
     if (k.egitimde) return 'Bu ay zaten eğitimde';
@@ -210,7 +210,7 @@ extension PersonelYonetimi on Oyun {
   /// Eğitim: asıl yetenek (doluysa en düşük) +1, verim +0,02, her 3 eğitimde bir eğitim seviyesi; ay sonuna kadar yarı verimle çalışır.
   bool egitimVer(KadroYeri y, Kisi k) {
     if (!kadroListesi(y).contains(k) || egitimSorunu(k) != null) return false;
-    final u = egitimUcreti(k);
+    final u = kisiEgitimUcreti(k);
     if (!_ode(u)) return false;
     _ikGider(y, u);
     var i = k.rolu.yetenek.clamp(0, 2);
