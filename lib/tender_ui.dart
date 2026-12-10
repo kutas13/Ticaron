@@ -299,7 +299,7 @@ class _IhaleTeklifSayfasiState extends State<IhaleTeklifSayfasi> {
   Widget _puan(String ad, double v, double agirlik) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(children: [
-          SizedBox(width: 110, child: Text('$ad (%${(agirlik * 100).round()})', style: bilgiStili.copyWith(fontSize: 11.5))),
+          SizedBox(width: 150, child: Text('$ad (%${(agirlik * 100).round()})', maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11.5))),
           Expanded(child: Ilerleme(v / 100, renk: v >= 60 ? yesil : (v >= 35 ? altin : kirmizi), kalinlik: 6)),
           SizedBox(width: 38, child: Text('${v.round()}', textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
         ]),
