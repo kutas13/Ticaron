@@ -102,7 +102,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Market ve raf yönetimi'), findsWidgets);
     final dugme = find.text('BAŞLAT');
-    await t.scrollUntilVisible(dugme, 300, scrollable: find.byType(Scrollable).last);
+    await t.ensureVisible(dugme);
+    await t.pumpAndSettle();
     await t.tap(dugme);
     await t.pump();
     expect((o.mekanik(o.sube) as MarketDurumu).kampanyaVar(o.bugun), isTrue);
