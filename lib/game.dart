@@ -7,10 +7,12 @@ import 'package:flutter/foundation.dart';
 import 'data.dart';
 import 'economy.dart';
 import 'finance.dart';
+import 'products.dart';
 import 'sound.dart';
 
 export 'economy.dart';
 export 'finance.dart';
+export 'products.dart';
 
 /// Bir dükkanın (ya da merkezin) bir aylık gelir tablosu. Tutarlar KDV hariç.
 class AyHesabi {
@@ -58,6 +60,12 @@ class Sube {
   int reklamBitis;
   final Set<String> personel;
 
+  /// Oyuncunun rafa koyduğu ürünler (urunleri listesindeki sıra); null: ilk ürünler.
+  List<int>? raf;
+
+  /// Tek tek fiyatı değiştirilen ürünler: sıra → piyasanın kaç katı.
+  final Map<int, double> fiyatlar;
+
   /// Eskiden yeniye aylık hesaplar; sonuncusu içinde bulunulan ay.
   final List<AyHesabi> hesaplar;
   double _bekleyen = 0, _bosSure = 0, _otoSayac = 0;
@@ -80,10 +88,13 @@ class Sube {
     this.mulkDegeri = 0,
     this.reklam,
     this.reklamBitis = 0,
+    this.raf,
+    Map<int, double>? fiyatlar,
     Set<String>? personel,
     List<AyHesabi>? hesaplar,
     int ay = 1,
-  })  : personel = personel ?? {},
+  })  : fiyatlar = fiyatlar ?? {},
+        personel = personel ?? {},
         hesaplar = hesaplar ?? [AyHesabi(ay)];
 
   /// Tabelada yazan ad: ilk şube zincirin adı, sonrakiler "Ad 2", "Ad 3".
@@ -92,6 +103,12 @@ class Sube {
   Meslek get meslek => meslekBul(meslekAdi);
   Il get il => ilBul(plaka);
   bool var_(String id) => personel.contains(id);
+
+  /// Bir ürünün fiyatı piyasanın kaç katı.
+  double carpan(int urun) => fiyatlar[urun] ?? fiyatCarpani;
+
+  /// Rafta duran ürünlerin sıra numaraları.
+  List<int> get raftakiler => raf ?? [for (var i = 0; i < rafSayisi(seviye); i++) i];
   AyHesabi get buAy => hesaplar.last;
 
   /// Normal talepte saniyede satılan ürün (fiyat ve enflasyondan bağımsız).
@@ -124,6 +141,8 @@ class Sube {
         'md': mulkDegeri,
         'r': reklam,
         'rb': reklamBitis,
+        'rf': raf,
+        'uf': {for (final e in fiyatlar.entries) '${e.key}': e.value},
         'c': personel.toList(),
         'h': [for (final h in hesaplar) h.toJson()],
       };
@@ -143,6 +162,8 @@ class Sube {
         mulkDegeri: (j['md'] as num?)?.toDouble() ?? 0,
         reklam: j['r'],
         reklamBitis: j['rb'] ?? 0,
+        raf: j['rf'] == null ? null : List<int>.from(j['rf']),
+        fiyatlar: {for (final e in ((j['uf'] ?? {}) as Map).entries) int.parse(e.key as String): (e.value as num).toDouble()},
         personel: Set<String>.from(j['c']),
         hesaplar: j['h'] == null ? null : [for (final h in j['h']) AyHesabi.fromJson(h, k)],
       );
@@ -245,21 +266,21 @@ double _personelVar(Oyun o, String id) => o.subeler.any((s) => s.var_(id)) ? 1 :
 
 /// Sırayla verilen görevler; oyuna yeni başlayana ne yapacağını anlatır.
 final gorevler = <Gorev>[
-  Gorev('📦', 'İlk siparişini ver', 'Dükkan sekmesinde SİPARİŞ VER. Tedarikçiyi sen seç.', 1, 15000, (o) => o.siparisSayisi.toDouble()),
-  Gorev('🏷️', 'Satış fiyatını ayarla', 'Birim maliyetine bak, kârlı bir fiyat seç.', 1, 10000, (o) => o.fiyatDegisti ? 1 : 0),
-  Gorev('🧑‍💼', 'Bir kasiyer işe al', 'Kapasite artar, müşteri memnun olur.', 1, 20000, (o) => _personelVar(o, 'kasiyer')),
+  Gorev('📦', 'İlk siparişini ver', 'Dükkan sekmesinde SİPARİŞ VER. Tedarikçiyi sen seç.', 1, 4000, (o) => o.siparisSayisi.toDouble()),
+  Gorev('🏷️', 'Satış fiyatını ayarla', 'Birim maliyetine bak, kârlı bir fiyat seç.', 1, 2500, (o) => o.fiyatDegisti ? 1 : 0),
+  Gorev('🧑‍💼', 'Bir kasiyer işe al', 'Kapasite artar, müşteri memnun olur.', 1, 5000, (o) => _personelVar(o, 'kasiyer')),
   Gorev('⬆️', 'Dükkanını 2. seviyeye büyüt', '"Dükkanı büyüt" butonuna bas.', 2, 40000, _enYuksekSeviye),
-  Gorev('💰', 'Toplam ₺1 milyon ciro yap', 'Raflar boş kalmasın.', 1000000, 60000, (o) => o.toplamSatis),
-  Gorev('👔', 'Bir müdür işe al', 'Müdür stok azalınca siparişi kendisi verir.', 1, 50000, (o) => _personelVar(o, 'mudur')),
-  Gorev('🏭', 'İlk deponu aç', 'Lojistik sekmesinden. Tırla toplu alım daha ucuz.', 1, 80000, (o) => o.depolar.length.toDouble()),
-  Gorev('🚚', 'Depodan dükkana sevkiyat yap', 'Depo kartındaki SEVK ET ile.', 1, 30000, (o) => o.sevkSayisi.toDouble()),
-  Gorev('🗺️', 'İkinci şubeni aç', 'Harita sekmesinden bir il seç.', 2, 150000, (o) => o.subeler.length.toDouble()),
-  Gorev('🏦', 'Mevduat aç ya da fon al', 'Finans sekmesinde. Boşta duran para eriyor.', 1, 20000,
+  Gorev('💰', 'Toplam ₺1 milyon ciro yap', 'Raflar boş kalmasın.', 1000000, 15000, (o) => o.toplamSatis),
+  Gorev('👔', 'Bir müdür işe al', 'Müdür stok azalınca siparişi kendisi verir.', 1, 12500, (o) => _personelVar(o, 'mudur')),
+  Gorev('🏭', 'İlk deponu aç', 'Lojistik sekmesinden. Tırla toplu alım daha ucuz.', 1, 20000, (o) => o.depolar.length.toDouble()),
+  Gorev('🚚', 'Depodan dükkana sevkiyat yap', 'Depo kartındaki SEVK ET ile.', 1, 7500, (o) => o.sevkSayisi.toDouble()),
+  Gorev('🗺️', 'İkinci şubeni aç', 'Harita sekmesinden bir il seç.', 2, 37500, (o) => o.subeler.length.toDouble()),
+  Gorev('🏦', 'Mevduat aç ya da fon al', 'Finans sekmesinde. Boşta duran para eriyor.', 1, 5000,
       (o) => o.banka.mevduat > 0 || o.borsa.toplam > 0 ? 1 : 0),
-  Gorev('🔓', 'Şirket değerini ₺1,5 milyon yap', 'Yeni meslekler açılacak.', 1500000, 200000, (o) => o.deger),
-  Gorev('🏬', '3 şubeye ulaş', 'Zincir işletme ol.', 3, 300000, (o) => o.subeler.length.toDouble()),
-  Gorev('🌍', '3 farklı ilde şube aç', 'Türkiye\'ye yayıl.', 3, 400000, (o) => o.ilSayisi.toDouble()),
-  Gorev('💎', 'Şirket değerini ₺5 milyon yap', 'Usta işletmeler açılacak.', 5000000, 750000, (o) => o.deger),
+  Gorev('🔓', 'Şirket değerini ₺1,5 milyon yap', 'Yeni meslekler açılacak.', 1500000, 50000, (o) => o.deger),
+  Gorev('🏬', '3 şubeye ulaş', 'Zincir işletme ol.', 3, 75000, (o) => o.subeler.length.toDouble()),
+  Gorev('🌍', '3 farklı ilde şube aç', 'Türkiye\'ye yayıl.', 3, 100000, (o) => o.ilSayisi.toDouble()),
+  Gorev('💎', 'Şirket değerini ₺5 milyon yap', 'Usta işletmeler açılacak.', 5000000, 187500, (o) => o.deger),
 ];
 
 class Basarim {
@@ -270,24 +291,24 @@ class Basarim {
 }
 
 final basarimlar = <Basarim>[
-  Basarim('siparis', '📦', 'İlk sipariş', 'Tedarikçiden ilk malını al.', 10000, (o) => o.siparisSayisi > 0),
-  Basarim('depo', '🏭', 'Depo sahibi', 'İlk deponu aç.', 25000, (o) => o.depolar.isNotEmpty),
-  Basarim('ag', '🕸️', 'Lojistik ağı', '3 ilde depon olsun.', 150000, (o) => o.depolar.length >= 3),
-  Basarim('ciro1', '💰', 'İlk milyon', '₺1 milyon ciroya ulaş.', 20000, (o) => o.toplamSatis >= 1e6),
-  Basarim('ciro100', '💎', 'Dev ciro', '₺100 milyon ciroya ulaş.', 500000, (o) => o.toplamSatis >= 1e8),
-  Basarim('yildiz', '⭐', 'Beş yıldız', 'Bir dükkanda memnuniyet 4,8 olsun.', 30000, (o) => o.subeler.any((s) => s.memnuniyet >= 4.8)),
-  Basarim('mulk', '🏠', 'Mülk sahibi', 'Bir dükkanın binasını satın al.', 50000, (o) => o.subeler.any((s) => s.mulk)),
-  Basarim('kadro', '👥', 'Tam kadro', 'Bir dükkanda dört çalışan da olsun.', 40000,
+  Basarim('siparis', '📦', 'İlk sipariş', 'Tedarikçiden ilk malını al.', 2500, (o) => o.siparisSayisi > 0),
+  Basarim('depo', '🏭', 'Depo sahibi', 'İlk deponu aç.', 6000, (o) => o.depolar.isNotEmpty),
+  Basarim('ag', '🕸️', 'Lojistik ağı', '3 ilde depon olsun.', 37500, (o) => o.depolar.length >= 3),
+  Basarim('ciro1', '💰', 'İlk milyon', '₺1 milyon ciroya ulaş.', 5000, (o) => o.toplamSatis >= 1e6),
+  Basarim('ciro100', '💎', 'Dev ciro', '₺100 milyon ciroya ulaş.', 125000, (o) => o.toplamSatis >= 1e8),
+  Basarim('yildiz', '⭐', 'Beş yıldız', 'Bir dükkanda memnuniyet 4,8 olsun.', 7500, (o) => o.subeler.any((s) => s.memnuniyet >= 4.8)),
+  Basarim('mulk', '🏠', 'Mülk sahibi', 'Bir dükkanın binasını satın al.', 12500, (o) => o.subeler.any((s) => s.mulk)),
+  Basarim('kadro', '👥', 'Tam kadro', 'Bir dükkanda dört çalışan da olsun.', 10000,
       (o) => o.subeler.any((s) => calisanlar.every((c) => s.var_(c.id)))),
-  Basarim('yil', '📅', 'Bir yılı devirdin', '12 ayı geride bırak.', 60000, (o) => o.ay > 12),
-  Basarim('borsa', '📈', 'Borsacı', 'İlk hisseni al.', 10000, (o) => o.borsa.hisseler.any((h) => h.adet > 0)),
-  Basarim('borc', '✅', 'Borcunu kapattın', 'Bir krediyi tamamen öde.', 25000, (o) => o.banka.kapatilanKredi > 0),
-  Basarim('il5', '🗺️', 'Beş il', '5 farklı ilde şuben olsun.', 100000, (o) => o.ilSayisi >= 5),
-  Basarim('bolge7', '🇹🇷', 'Yedi bölge', 'Türkiye\'nin 7 bölgesinde de şuben olsun.', 1000000,
+  Basarim('yil', '📅', 'Eski toprak', '6 saat oyna.', 15000, (o) => o.ay > 12),
+  Basarim('borsa', '📈', 'Borsacı', 'İlk hisseni al.', 2500, (o) => o.borsa.hisseler.any((h) => h.adet > 0)),
+  Basarim('borc', '✅', 'Borcunu kapattın', 'Bir krediyi tamamen öde.', 6000, (o) => o.banka.kapatilanKredi > 0),
+  Basarim('il5', '🗺️', 'Beş il', '5 farklı ilde şuben olsun.', 25000, (o) => o.ilSayisi >= 5),
+  Basarim('bolge7', '🇹🇷', 'Yedi bölge', 'Türkiye\'nin 7 bölgesinde de şuben olsun.', 250000,
       (o) => o.subeler.map((s) => s.il.bolge).toSet().length >= 7),
-  Basarim('gece', '🦉', 'Gece kuşu', 'Gece saatlerinde 5.000 ürün sat.', 15000, (o) => o.geceSatis >= 5000),
-  Basarim('viral', '🔥', 'Viral', 'Bir dükkanın sosyal medyada patlasın.', 20000, (o) => o.viralOldu),
-  Basarim('deger10', '🏆', 'On milyonluk şirket', 'Şirket değerini ₺10 milyona çıkar.', 100000, (o) => o.deger >= 1e7),
+  Basarim('gece', '🦉', 'Gece kuşu', 'Gece saatlerinde 5.000 ürün sat.', 4000, (o) => o.geceSatis >= 5000),
+  Basarim('viral', '🔥', 'Viral', 'Bir dükkanın sosyal medyada patlasın.', 5000, (o) => o.viralOldu),
+  Basarim('deger10', '🏆', 'On milyonluk şirket', 'Şirket değerini ₺10 milyona çıkar.', 25000, (o) => o.deger >= 1e7),
 ];
 
 /// Her ay yenilenen hedefler.
@@ -300,9 +321,9 @@ class AylikHedef {
   String get ikon => const {'ciro': '💰', 'kar': '📊', 'islem': '🚚', 'memnuniyet': '⭐', 'reklam': '📣', 'yatirim': '🏦'}[tip]!;
 
   String get ad => switch (tip) {
-        'ciro' => 'Bu ay ${tl(hedef)} ciro yap',
-        'kar' => 'Bu ay ${tl(hedef)} faaliyet kârı et',
-        'islem' => 'Bu ay ${hedef.round()} sipariş ya da sevkiyat yap',
+        'ciro' => '30 dakikada ${tl(hedef)} ciro yap',
+        'kar' => '30 dakikada ${tl(hedef)} kâr et',
+        'islem' => '30 dakikada ${hedef.round()} sipariş ya da sevkiyat yap',
         'memnuniyet' => 'Bir dükkanda ${hedef.toStringAsFixed(1).replaceAll('.', ',')} yıldıza çık',
         'reklam' => 'Bir reklam kampanyası başlat',
         _ => 'Borsada ya da fonda işlem yap',
@@ -349,7 +370,7 @@ class CevrimdisiRapor {
 }
 
 /// Üst üste girilen günlere göre günlük ödül.
-const gunlukOduller = <double>[10000, 15000, 20000, 30000, 40000, 50000, 100000];
+const gunlukOduller = <double>[2000, 3000, 4000, 6000, 8000, 10000, 20000];
 
 int _gunNo(DateTime d) => DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
 
@@ -490,7 +511,22 @@ class Oyun extends ChangeNotifier {
 
   // --- Fiyatlar ---
 
-  double satisFiyati(Sube s) => s.meslek.sektor.fiyat * endeks * s.fiyatCarpani;
+  /// Raftaki ürünlerin satışa göre ağırlıklı fiyat çarpanı (ucuz ürün daha çok satar).
+  double ortCarpan(Sube s) {
+    var toplam = 0.0, agirlik = 0.0;
+    for (final i in s.raftakiler) {
+      final c = s.carpan(i), a = istek(c);
+      toplam += c * a;
+      agirlik += a;
+    }
+    return toplam / agirlik;
+  }
+
+  /// Fiyatların satış hızına etkisi (hepsi piyasa fiyatındaysa 1).
+  double fiyatEtkisi(Sube s) => s.raftakiler.fold(0.0, (t, i) => t + istek(s.carpan(i))) / s.raftakiler.length;
+
+  /// Rafın ortalama satış fiyatı (stoktaki bir birim).
+  double satisFiyati(Sube s) => s.meslek.sektor.fiyat * endeks * ortCarpan(s);
   double piyasaSatisFiyati(Meslek m) => m.sektor.fiyat * endeks;
   double netFiyat(Sube s) => satisFiyati(s) / (1 + s.meslek.sektor.kdv);
 
@@ -533,23 +569,66 @@ class Oyun extends ChangeNotifier {
 
   double reklamEtkisi(Sube s) => s.reklam != null && s.reklamBitis > bugun ? reklamlar.firstWhere((r) => r.ad == s.reklam).etki : 0;
 
-  /// Saniyede gelen müşteri (kapasite sınırı olmadan).
+  /// Raftaki çeşidin müşteri sayısına etkisi (1 = üç sıradan ürün).
+  /// Her fazla çeşit +%5; mevsimindeki ürün +%8, mevsimi dışındaki -%4.
+  double rafEtkisi(Sube s) {
+    final l = urunleri(s.meslek);
+    var e = 1 + 0.05 * (s.raftakiler.length - enAzRaf);
+    for (final i in s.raftakiler) {
+      final m = l[i].mevsim;
+      if (m != null) e += m == tarih.mevsim ? 0.08 : -0.04;
+    }
+    return e;
+  }
+
+  /// Ürünü rafa koyar ya da kaldırır. Raf doluysa ya da son ürünse false.
+  bool rafDegistir(Sube s, int urun) {
+    final l = [...s.raftakiler];
+    if (l.contains(urun)) {
+      if (l.length <= 1) return false;
+      l.remove(urun);
+    } else {
+      if (l.length >= rafSayisi(s.seviye)) return false;
+      l.add(urun);
+    }
+    s.raf = l;
+    notifyListeners();
+    return true;
+  }
+
+  /// Bir ürünün bu dükkandaki etiket fiyatı.
+  double urunFiyati(Sube s, int urun) => urunPiyasaFiyati(s, urun) * s.carpan(urun);
+  double urunPiyasaFiyati(Sube s, int urun) => urunleri(s.meslek)[urun].fiyat * endeks;
+  double urunTavanFiyati(Sube s, int urun) => urunPiyasaFiyati(s, urun) * tavanCarpan;
+
+  void urunFiyatAyarla(Sube s, int urun, double carpan) {
+    final yeni = carpan.clamp(enDusukCarpan, tavanCarpan);
+    if ((yeni - s.carpan(urun)).abs() > 0.001) fiyatDegisti = true;
+    s.fiyatlar[urun] = yeni;
+    notifyListeners();
+  }
+
+  /// Eldeki mal bu hızla kaç saniyede biter.
+  double stokSuresi(Sube s) => s.stok < 1 ? 0 : s.stok / max(1e-9, satisHizi(s));
+
+  /// Saniyede gelen talep (ürün adedi, kapasite sınırı olmadan).
   double talep(Sube s) {
-    final fiyatEtkisi = pow(2 - s.fiyatCarpani, 2).toDouble().clamp(0.1, 2.0);
     return s.temelAdet *
         s.il.talep *
         (1 + 0.2 * (s.seviye - 1)) *
-        fiyatEtkisi *
+        fiyatEtkisi(s) *
         (s.var_('pazarlamaci') ? 1.2 : 1) *
         (0.75 + 0.1 * s.memnuniyet) *
         mevsimCarpani(s.meslek, s.plaka, tarih.mevsim) *
         _olayTalebi(s) *
-        (1 + reklamEtkisi(s));
+        (1 + reklamEtkisi(s)) *
+        rafEtkisi(s);
   }
 
   /// Saniyede satılan ürün (stok varken): talep ya da kapasite, hangisi azsa.
-  double satisHizi(Sube s) => min(talep(s), s.hizmetKapasitesi);
-  bool kapasiteDolu(Sube s) => talep(s) > s.hizmetKapasitesi;
+  /// Pahalı fiyat dolu dükkanda da satışı yavaşlatır.
+  double satisHizi(Sube s) => min(talep(s), s.hizmetKapasitesi * min(1.0, fiyatEtkisi(s)));
+  bool kapasiteDolu(Sube s) => talep(s) > satisHizi(s) + 1e-9;
 
   /// Satılan ürünün tahmini birim maliyeti; raf boşsa yerel tedarikçi fiyatı.
   double tahminiMaliyet(Sube s) => s.birimMaliyet > 0
@@ -704,7 +783,7 @@ class Oyun extends ChangeNotifier {
 
   double _bin(double v) => (v / 1000).roundToDouble() * 1000;
 
-  double yukseltmeUcreti(Sube s) => _bin(temelBuyutme * s.meslek.kademeBilgisi.maliyet * pow(1.55, s.seviye - 1) * endeks);
+  double yukseltmeUcreti(Sube s) => _bin(temelBuyutme * s.meslek.kademeBilgisi.maliyet * pow(1.8, s.seviye - 1) * endeks);
 
   bool yukselt(Sube s) {
     final u = yukseltmeUcreti(s);
@@ -731,6 +810,7 @@ class Oyun extends ChangeNotifier {
     final yeni = carpan.clamp(0.7, 1.5);
     if ((yeni - s.fiyatCarpani).abs() > 0.001) fiyatDegisti = true;
     s.fiyatCarpani = yeni;
+    s.fiyatlar.clear();
     notifyListeners();
   }
 
@@ -787,9 +867,9 @@ class Oyun extends ChangeNotifier {
   List<(String, bool)> yorumlar(Sube s) {
     final l = <(String, bool)>[];
     if (s.bosOrani > 0.3) l.add(('Raflar hep boş, aradığımı bulamıyorum.', false));
-    if (s.fiyatCarpani > 1.2) {
+    if (ortCarpan(s) > 1.2) {
       l.add(('Fiyatlar biraz pahalı.', false));
-    } else if (s.fiyatCarpani < 0.92) {
+    } else if (ortCarpan(s) < 0.92) {
       l.add(('Fiyatlar çok uygun, herkese tavsiye ederim.', true));
     }
     if (kapasiteDolu(s)) l.add(('Kuyruk çok uzun, beklemekten sıkıldım.', false));
@@ -833,7 +913,11 @@ class Oyun extends ChangeNotifier {
 
   bool meslekAcik(Meslek m) => enYuksekDeger >= m.kademeBilgisi.gerekenDeger;
 
-  double subeUcreti(Il il, Meslek m) => _bin(temelSubeAcilis * m.kademeBilgisi.maliyet * (0.7 + 0.3 * il.kira) * endeks);
+  double subeUcreti(Il il, Meslek m) => _bin(temelSubeAcilis *
+      m.kademeBilgisi.maliyet *
+      (0.7 + 0.3 * il.kira) *
+      pow(subeZamKatsayisi, max(0, subeler.length - 1)) *
+      endeks);
 
   /// Zinciri olmayan meslekte yeni zincirin adı verilmelidir.
   bool subeAc(Meslek m, Il il, {String? yeniZincir}) {
@@ -862,7 +946,7 @@ class Oyun extends ChangeNotifier {
     if (tutar < 1000 || tutar > krediLimiti) return false;
     banka.krediAc(tutar, vade);
     para += tutar;
-    _haber('🏦', '${tl(tutar)} kredi çekildi. $vade ay, yıllık faiz ${yuzde(banka.krediler.last.faiz)}.');
+    _haber('🏦', '${tl(tutar)} kredi çekildi. $vade taksit, yıllık faiz ${yuzde(banka.krediler.last.faiz)}.');
     notifyListeners();
     return true;
   }
@@ -1024,7 +1108,7 @@ class Oyun extends ChangeNotifier {
     hedefler.clear();
     final tipler = ['ciro', 'kar', 'islem', 'memnuniyet', 'reklam', 'yatirim']..shuffle(_r);
     final ciro = subeler.fold(0.0, (t, s) => t + satisHizi(s) * netFiyat(s) * aySuresi);
-    final odul = _bin(max(15000.0, aylikKar.abs() * 0.15) * (0.8 + subeler.length * 0.2));
+    final odul = _bin(max(4000.0, aylikKar.abs() * 0.06) * (0.8 + subeler.length * 0.2));
     double yuvarla(double v) {
       final b = pow(10, max(0, v.abs().toStringAsFixed(0).length - 2)).toDouble();
       return (v / b).roundToDouble() * b;
@@ -1079,7 +1163,7 @@ class Oyun extends ChangeNotifier {
   // --- Satın alma ve ödüllü reklam ---
 
   /// Bir ödüllü reklamın kazandırdığı para (enflasyonla artar).
-  double get reklamOdulu => (25 * endeks).round() * 1000.0;
+  double get reklamOdulu => (5 * endeks).round() * 1000.0;
 
   void paraEkle(double tutar) {
     para += tutar;
@@ -1164,7 +1248,7 @@ class Oyun extends ChangeNotifier {
               (s.var_('kasiyer') ? 0.5 : 0) +
               (s.var_('mudur') ? 0.2 : 0) +
               min(0.6, 0.12 * (s.seviye - 1)) -
-              2.4 * (s.fiyatCarpani - 1) -
+              2.4 * (ortCarpan(s) - 1) -
               2.5 * s.bosOrani -
               (kapasiteDolu(s) ? 0.4 : 0))
           .clamp(1.0, 5.0);

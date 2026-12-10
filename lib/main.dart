@@ -210,7 +210,7 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
         title: const Text('Hoş geldin patron! 👋', textAlign: TextAlign.center),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(
-            r.ay > 0 ? 'Sen yokken ${r.ay} ay geçti.' : 'Sen yokken ${r.gun.round()} gün geçti.',
+            'Sen yokken ${sureYazi(r.gun * gunSuresi)} çalıştı.',
             style: const TextStyle(color: soluk),
           ),
           const SizedBox(height: 12),

@@ -4,23 +4,35 @@ import 'dart:math';
 
 import 'data.dart';
 
-/// Oyunda bir ay ve bir gün kaç gerçek saniye sürer.
-const aySuresi = 300.0;
-const gunSuresi = 10.0;
+/// Oyun gerçek dakikayla ilerler: içerideki "gün" 1 dakika, ödemelerin yapıldığı
+/// "ay" (dönem) 30 dakikadır.
+const aySuresi = 1800.0;
+const gunSuresi = 60.0;
+
+/// Saniyeyi oyuncuya gösterilecek süreye çevirir: "40 sn", "12 dk", "2 sa 5 dk".
+String sureYazi(double saniye) {
+  if (saniye < 60) return '${max(1, saniye.round())} sn';
+  final dk = (saniye / 60).round();
+  if (dk < 60) return '$dk dk';
+  return dk % 60 == 0 ? '${dk ~/ 60} sa' : '${dk ~/ 60} sa ${dk % 60} dk';
+}
 
 /// Oyunun başladığı yıl. Ayın ilk günü 1, son günü 30 sayılır.
 const baslangicYili = 2027;
 
 // --- Para (oyunun başındaki fiyatlarla; enflasyonla birlikte artar) ---
 
-const baslangicParasi = 300000.0;
+const baslangicParasi = 150000.0;
 
 /// Başlangıç kademesinde, normal talepte bir dükkanın aylık brüt kârı.
 const temelBrutKar = 180000.0;
 const temelKira = 22000.0;
 const temelFatura = 4500.0;
-const temelSubeAcilis = 350000.0;
-const temelBuyutme = 180000.0;
+const temelSubeAcilis = 400000.0;
+
+/// Her yeni şube bir öncekinden bu kat pahalıdır; arka arkaya şube açılamasın.
+const subeZamKatsayisi = 1.7;
+const temelBuyutme = 220000.0;
 
 const depoAcilisUcreti = 250000.0;
 const depoKirasi = 24000.0;

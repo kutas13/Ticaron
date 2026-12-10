@@ -66,7 +66,7 @@ class _AnaEkranState extends State<AnaEkran> with SingleTickerProviderStateMixin
         if (x.ayrilan > 0) 'Maaşı ödenemeyen ${x.ayrilan} çalışan ayrıldı.',
         if (x.geciken > 0) '${x.geciken} kredi taksiti gecikti!',
       ].join(' ');
-      bildir(context, 'Ay kapandı. Kira, maaş, fatura, vergi ve taksitler: ${tl(x.toplam)}. $ek',
+      bildir(context, '30 dakikalık ödemeler yapıldı. Kira, maaş, fatura, vergi ve taksitler: ${tl(x.toplam)}. $ek',
           ikon: Icons.event_available_rounded, renk: x.ayrilan > 0 || x.geciken > 0 ? kirmizi : altin);
     };
     o.olayBasladi = (x) {
@@ -220,7 +220,7 @@ class _UstBar extends StatelessWidget {
                 Icon(o.gece ? Icons.nightlight_round : Icons.wb_sunny_rounded, size: 12, color: soluk),
                 const SizedBox(width: 4),
                 Flexible(
-                  child: Text('$t • ${t.mevsimAdi}',
+                  child: Text('${t.mevsimAdi} • ödeme ${sureYazi(aySuresi - o.aydaGecen)}',
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: soluk, fontSize: 11.5, fontWeight: FontWeight.w600)),
                 ),
               ]),
@@ -244,7 +244,7 @@ class _UstBar extends StatelessWidget {
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 SayanYazi(o.para,
                     bicim: tl, stil: TextStyle(color: o.para < 0 ? kirmizi : Colors.white, fontWeight: FontWeight.w800, fontSize: 17)),
-                Text('${_isaretli(kar)}/ay',
+                Text('${_isaretli(kar)}/30 dk',
                     style: TextStyle(color: kar >= 0 ? yesil : kirmizi, fontSize: 10.5, fontWeight: FontWeight.w700, fontFeatures: rakam)),
               ]),
             ]),
@@ -311,23 +311,36 @@ class DukkanSahnesi extends StatefulWidget {
 class _DukkanSahnesiState extends State<DukkanSahnesi> with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final _zaman = ValueNotifier<double>(0);
-  final List<({double zaman, double tutar, double x})> _yazilar = [];
+  final List<({double zaman, String yazi, double x})> _yazilar = [];
   final _r = Random();
-  double _son = 0;
+  double _son = -10;
+
+  /// Bir müşterinin sepeti: raftan bir iki ürün.
+  String _sepet() {
+    final o = widget.o;
+    final s = o.sube;
+    final raf = [...s.raftakiler]..shuffle(_r);
+    final kac = s.meslek.sektor.ad == 'Perakende' ? 1 + _r.nextInt(min(3, raf.length)) : 1;
+    final secilen = raf.take(kac).toList();
+    final alinan = [for (final i in secilen) urunleri(s.meslek)[i]];
+    final tutar = secilen.fold(0.0, (t, i) => t + o.urunFiyati(s, i));
+    final ne = alinan.length == 1 ? '${alinan.first.ikon} ${alinan.first.ad}' : alinan.map((u) => u.ikon).join();
+    return '$ne  +${tl(tutar)}';
+  }
 
   @override
   void initState() {
     super.initState();
     _ticker = createTicker((d) {
       _zaman.value = d.inMicroseconds / 1e6;
-      _yazilar.removeWhere((y) => _zaman.value - y.zaman > 1.4);
+      _yazilar.removeWhere((y) => _zaman.value - y.zaman > 2.4);
     })
       ..start();
-    widget.o.satisOldu = (tutar) {
-      // Çok sık satışta ekran dolmasın: en fazla saniyede iki yazı.
-      if (_zaman.value - _son < 0.5 || _yazilar.length >= 4) return;
+    widget.o.satisOldu = (_) {
+      // Müşteriler tek tek görünsün: birkaç saniyede bir sepet.
+      if (_zaman.value - _son < 3) return;
       _son = _zaman.value;
-      _yazilar.add((zaman: _zaman.value, tutar: tutar, x: _r.nextDouble() * 1.0 - 0.5));
+      _yazilar.add((zaman: _zaman.value, yazi: _sepet(), x: _r.nextDouble() * 0.8 - 0.4));
     };
   }
 
@@ -373,9 +386,9 @@ class _DukkanSahnesiState extends State<DukkanSahnesi> with SingleTickerProvider
                 ),
                 for (final y in _yazilar)
                   Align(
-                    alignment: Alignment(y.x, 0.15 - (t - y.zaman) * 0.7),
+                    alignment: Alignment(y.x, 0.15 - (t - y.zaman) * 0.25),
                     child: Opacity(
-                      opacity: (1.4 - (t - y.zaman)).clamp(0.0, 1.0),
+                      opacity: (2.4 - (t - y.zaman)).clamp(0.0, 1.0),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
@@ -383,7 +396,7 @@ class _DukkanSahnesiState extends State<DukkanSahnesi> with SingleTickerProvider
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: yesil.withValues(alpha: 0.6)),
                         ),
-                        child: Text('+${tl(y.tutar)}', style: const TextStyle(color: yesil, fontSize: 14, fontWeight: FontWeight.w800, fontFeatures: rakam)),
+                        child: Text(y.yazi, style: const TextStyle(color: yesil, fontSize: 14, fontWeight: FontWeight.w800, fontFeatures: rakam)),
                       ),
                     ),
                   ),
@@ -417,7 +430,7 @@ class _SahneAlti extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(s.ad,
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3, shadows: [Shadow(blurRadius: 8)])),
-            Text('Sv. ${s.seviye} • günde ~${(o.satisHizi(s) * gunSuresi).round()} ${s.meslek.sektor.urun}',
+            Text(s.stok < 1 ? 'Sv. ${s.seviye} • mal bekliyor' : 'Sv. ${s.seviye} • mal ${sureYazi(o.stokSuresi(s))} sonra biter',
                 style: const TextStyle(color: Color(0xFFC9D0EC), fontSize: 12, fontWeight: FontWeight.w600)),
           ]),
         ),
@@ -608,9 +621,9 @@ class _ZincirKarti extends StatelessWidget {
                 const SizedBox(width: 8),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(tl(ciro), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, fontFeatures: rakam)),
-                  const Text('bu ay ciro', style: TextStyle(color: soluk, fontSize: 10.5)),
+                  const Text('ciro (30 dk)', style: TextStyle(color: soluk, fontSize: 10.5)),
                   const SizedBox(height: 2),
-                  Text('${_isaretli(kar)}/ay', style: TextStyle(color: kar >= 0 ? yesil : kirmizi, fontSize: 11.5, fontWeight: FontWeight.w700, fontFeatures: rakam)),
+                  Text('${_isaretli(kar)}/30 dk', style: TextStyle(color: kar >= 0 ? yesil : kirmizi, fontSize: 11.5, fontWeight: FontWeight.w700, fontFeatures: rakam)),
                 ]),
                 const SizedBox(width: 4),
                 AnimatedRotation(
@@ -748,20 +761,22 @@ class _DukkanSayfasiState extends State<DukkanSayfasi> {
                   Text(x.tip.aciklama, style: bilgiStili.copyWith(fontSize: 12)),
                 ]),
               ),
-              Cip('${max(0, x.bitis - o.bugun)} gün', renk: turuncu),
+              Cip('${max(0, x.bitis - o.bugun)} dk', renk: turuncu),
             ]),
           ),
         ),
       const SizedBox(height: 12),
       Row(children: [
-        Expanded(child: Gosterge('Bu ay ciro', tl(h.gelir), Icons.trending_up_rounded, yesil, alt: 'KDV hariç')),
+        Expanded(child: Gosterge('Ciro', tl(h.gelir), Icons.trending_up_rounded, yesil, alt: 'bu 30 dk')),
         const SizedBox(width: 10),
         Expanded(child: Gosterge('Brüt kâr', tl(h.brutKar), Icons.account_balance_wallet_rounded, h.brutKar >= 0 ? yesil : kirmizi, alt: 'satış - mal')),
         const SizedBox(width: 10),
-        Expanded(child: Gosterge('Tahmini net', '${_isaretli(o.subeAylikKar(s))}/ay', Icons.insights_rounded, o.subeAylikKar(s) >= 0 ? altin : kirmizi, alt: 'kira, maaş dahil')),
+        Expanded(child: Gosterge('Tahmini net', _isaretli(o.subeAylikKar(s)), Icons.insights_rounded, o.subeAylikKar(s) >= 0 ? altin : kirmizi, alt: '30 dakikada')),
       ]),
       const SizedBox(height: 12),
       _StokKarti(o, s),
+      const SizedBox(height: 12),
+      _RafKarti(o, s),
       const SizedBox(height: 12),
       _FiyatKarti(o, s),
       const SizedBox(height: 12),
@@ -789,14 +804,14 @@ class _DukkanSayfasiState extends State<DukkanSayfasi> {
           Satir('Net satış (KDV hariç)', tl(h.gelir), renk: yesil),
           Satir('Satılan malın maliyeti', '-${tl(h.smm)}', renk: kirmizi, alt: 'Alış + nakliye'),
           Satir('Reklam', '-${tl(h.reklam)}', renk: kirmizi),
-          Satir('Kira (ay sonunda)', '-${tl(o.aylikKira(s))}', renk: kirmizi, alt: s.mulk ? 'Bina senin, kira yok' : null),
-          Satir('Fatura (ay sonunda)', '-${tl(o.aylikFatura(s))}', renk: kirmizi, alt: 'Elektrik, su, doğalgaz, internet'),
-          Satir('Maaşlar (ay sonunda)', '-${tl(o.aylikMaas(s))}', renk: kirmizi),
+          Satir('Kira', '-${tl(o.aylikKira(s))}', renk: kirmizi, alt: s.mulk ? 'Bina senin, kira yok' : null),
+          Satir('Fatura', '-${tl(o.aylikFatura(s))}', renk: kirmizi, alt: 'Elektrik, su, doğalgaz, internet'),
+          Satir('Maaşlar', '-${tl(o.aylikMaas(s))}', renk: kirmizi),
           const Divider(height: 18),
-          Satir('Tahmini aylık net', _isaretli(o.subeAylikKar(s)), renk: o.subeAylikKar(s) >= 0 ? yesil : kirmizi, kalin: true, alt: 'Vergi öncesi'),
+          Satir('30 dakikada tahmini net', _isaretli(o.subeAylikKar(s)), renk: o.subeAylikKar(s) >= 0 ? yesil : kirmizi, kalin: true, alt: 'Vergi öncesi'),
         ]),
       ),
-      const Bolum('Çalışanlar', alt: 'İşe alım ücretsiz. Maaşlar ay sonunda ödenir; SGK dahil işverene maliyet.'),
+      const Bolum('Çalışanlar', alt: 'İşe alım ücretsiz. Maaşlar 30 dakikada bir ödenir.'),
       GridView.count(
         padding: EdgeInsets.zero,
         crossAxisCount: 2,
@@ -820,14 +835,12 @@ class _StokKarti extends StatelessWidget {
   Widget build(BuildContext context) {
     final doluluk = s.stok / s.kapasite;
     final yolda = o.yoldaSube(s);
-    final gunluk = o.satisHizi(s) * gunSuresi;
-    final kacGun = gunluk <= 0 ? 0 : s.stok / gunluk;
     final depoda = o.depolar.any((d) => d.adet(s.meslekAdi) >= 1);
     return Kutu(
       child: Column(children: [
         Baslik(Icons.inventory_2_rounded, 'Raf ve arka depo',
             renk: mavi,
-            alt: 'Tedarik: ${tedarikciAdi(s.meslek)} • ${kacGun.toStringAsFixed(1).replaceAll('.', ',')} günlük mal',
+            alt: 'Tedarik: ${tedarikciAdi(s.meslek)} • ${s.stok < 1 ? 'raf boş' : '${sureYazi(o.stokSuresi(s))} sonra biter'}',
             sag: Text('${s.stok.floor()} / ${s.kapasite}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, fontFeatures: rakam))),
         const SizedBox(height: 14),
         Ilerleme(doluluk, renk: doluluk > 0.25 ? mavi : kirmizi, kalinlik: 10),
@@ -881,6 +894,82 @@ class _StokKarti extends StatelessWidget {
   }
 }
 
+/// Rafta (menüde) hangi ürünlerin duracağı seçilir.
+class _RafKarti extends StatelessWidget {
+  final Oyun o;
+  final Sube s;
+  const _RafKarti(this.o, this.s);
+
+  @override
+  Widget build(BuildContext context) {
+    final (baslik, tekil) = rafSozu(s.meslek.sektor);
+    final urunListesi = urunleri(s.meslek);
+    final dolu = s.raftakiler.length;
+    final yer = rafSayisi(s.seviye);
+    final etki = ((o.rafEtkisi(s) - 1) * 100).round();
+    return Kutu(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Baslik(Icons.grid_view_rounded, baslik,
+            renk: mor,
+            alt: '$dolu / $yer $tekil dolu${yer < urunSayisi ? ' • Büyüttükçe yeni $tekil açılır' : ''}',
+            sag: etki == 0 ? null : Cip('${etki > 0 ? '+' : '-'}%${etki.abs()} müşteri', renk: etki > 0 ? yesil : kirmizi)),
+        const SizedBox(height: 12),
+        for (var i = 0; i < urunListesi.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              Expanded(child: _urun(context, i, tekil)),
+              const SizedBox(width: 8),
+              Expanded(child: _urun(context, i + 1, tekil)),
+            ]),
+          ),
+        Text(dolu < yer ? 'Boş yerin var: bir ürüne dokunup ekle.' : 'Değiştirmek için seçili birine dokunup çıkar, yenisini ekle.',
+            style: bilgiStili.copyWith(fontSize: 11.5)),
+      ]),
+    );
+  }
+
+  Widget _urun(BuildContext context, int i, String tekil) {
+    final u = urunleri(s.meslek)[i];
+    final secili = s.raftakiler.contains(i);
+    final mevsimi = u.mevsim == null ? null : const ['Kışın', 'İlkbaharda', 'Yazın', 'Sonbaharda'][u.mevsim!];
+    final simdi = u.mevsim == o.tarih.mevsim;
+    return Material(
+      color: secili ? mor.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.03),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: secili ? mor : cizgi)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          if (!o.rafDegistir(s, i)) {
+            bildir(context, secili ? 'En az bir ürün kalmalı.' : 'Yer kalmadı. Önce birini çıkar ya da dükkanı büyüt.');
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Row(children: [
+            Text(u.ikon, style: const TextStyle(fontSize: 20)),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(u.ad,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: secili ? Colors.white : soluk)),
+                Text(mevsimi == null ? tl(o.urunFiyati(s, i)) : '${tl(o.urunFiyati(s, i))} • $mevsimi',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: simdi ? yesil : soluk, fontWeight: simdi ? FontWeight.w700 : FontWeight.w500)),
+              ]),
+            ),
+            Icon(secili ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded, size: 16, color: secili ? mor : soluk),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Raftaki her ürünün fiyatı ayrı ayarlanır; pahalı ürün yavaş satar.
 class _FiyatKarti extends StatelessWidget {
   final Oyun o;
   final Sube s;
@@ -888,47 +977,59 @@ class _FiyatKarti extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fiyat = o.satisFiyati(s);
-    final net = o.netFiyat(s);
-    final maliyet = o.tahminiMaliyet(s);
-    final kar = net - maliyet;
-    final dolu = o.kapasiteDolu(s);
+    final kar = o.netFiyat(s) - o.tahminiMaliyet(s);
+    final dakikada = o.satisHizi(s) * 60 * kar;
     return Kutu(
-      child: Column(children: [
-        Baslik(Icons.sell_rounded, 'Satış fiyatı',
-            renk: altin,
-            alt: 'Piyasa fiyatı ${tlKurus(o.piyasaSatisFiyati(s.meslek))} • KDV %${(s.meslek.sektor.kdv * 100).round()} dahil',
-            sag: Text(tlKurus(fiyat), style: const TextStyle(color: altin, fontWeight: FontWeight.w800, fontSize: 19, fontFeatures: rakam))),
-        const SizedBox(height: 6),
-        Slider(value: s.fiyatCarpani, min: 0.7, max: 1.5, divisions: 32, onChanged: (v) => o.fiyatAyarla(s, v)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Baslik(Icons.sell_rounded, 'Fiyatlar', renk: altin, alt: 'Pahalı satarsan mal geç biter, ucuz satarsan çabuk'),
+        const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: _MiniBilgi('Net fiyat', tlKurus(net))),
-          Expanded(child: _MiniBilgi('Birim maliyet', tlKurus(maliyet))),
-          Expanded(child: _MiniBilgi('Birim kâr', '${tlKurus(kar)}\n${yuzde(kar / net, basamak: 0)} marj', renk: kar >= 0 ? yesil : kirmizi)),
+          Expanded(child: _MiniBilgi('Mal biter', s.stok < 1 ? 'Raf boş' : sureYazi(o.stokSuresi(s)), renk: s.stok < 1 ? kirmizi : Colors.white)),
+          Expanded(child: _MiniBilgi('Dakikada kâr', tl(dakikada), renk: dakikada >= 0 ? yesil : kirmizi)),
+          Expanded(child: _MiniBilgi('Ürün başı marj', yuzde(kar / o.netFiyat(s), basamak: 0), renk: kar >= 0 ? yesil : kirmizi)),
         ]),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: (dolu ? turuncu : mavi).withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: (dolu ? turuncu : mavi).withValues(alpha: 0.25)),
-          ),
-          child: Row(children: [
-            Icon(dolu ? Icons.groups_rounded : Icons.person_search_rounded, size: 18, color: dolu ? turuncu : mavi),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                dolu
-                    ? 'Kapasite dolu: gelen müşteriye yetişemiyorsun. Fiyatı artırabilir, kasiyer alabilir ya da büyütebilirsin.'
-                    : 'Günde ~${(o.talep(s) * gunSuresi).round()} müşteri geliyor, kapasite ${(s.hizmetKapasitesi * gunSuresi).round()}. Ucuz fiyat müşteri, pahalı fiyat kâr getirir.',
-                style: const TextStyle(fontSize: 12, height: 1.35, color: Color(0xFFC9D0EC)),
-              ),
-            ),
-          ]),
-        ),
+        for (final i in s.raftakiler) _urun(i),
       ]),
     );
+  }
+
+  Widget _urun(int i) {
+    final u = urunleri(s.meslek)[i];
+    final c = s.carpan(i);
+    final (hiz, renk) = c <= 0.9
+        ? ('Çok hızlı satar', yesil)
+        : c <= 1.04
+            ? ('Normal satar', mavi)
+            : c <= 1.2
+                ? ('Yavaş satar', altin)
+                : c <= 1.35
+                    ? ('Çok yavaş satar', turuncu)
+                    : ('Neredeyse satmaz', kirmizi);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Divider(height: 22),
+      Row(children: [
+        Text(u.ikon, style: const TextStyle(fontSize: 20)),
+        const SizedBox(width: 8),
+        Expanded(child: Text(u.ad, maxLines: 1, overflow: TextOverflow.ellipsis, style: baslikStili)),
+        Text(tl(o.urunFiyati(s, i)), style: const TextStyle(color: altin, fontWeight: FontWeight.w800, fontSize: 17, fontFeatures: rakam)),
+      ]),
+      Slider(
+        key: ValueKey('fiyat$i'),
+        value: c.clamp(enDusukCarpan, tavanCarpan),
+        min: enDusukCarpan,
+        max: tavanCarpan,
+        divisions: 16,
+        onChanged: (v) => o.urunFiyatAyarla(s, i, v),
+      ),
+      Row(children: [
+        Expanded(
+          child: Text('Piyasa ${tl(o.urunPiyasaFiyati(s, i))} • Tavan ${tl(o.urunTavanFiyati(s, i))}',
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11.5)),
+        ),
+        const SizedBox(width: 8),
+        Text(hiz, style: TextStyle(color: renk, fontSize: 11.5, fontWeight: FontWeight.w800)),
+      ]),
+    ]);
   }
 }
 
@@ -986,7 +1087,7 @@ class _ReklamKarti extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Baslik(Icons.campaign_rounded, 'Reklam',
             renk: turuncu,
-            alt: etki > 0 ? '${s.reklam} yayında • ${s.reklamBitis - o.bugun} gün kaldı' : 'Kampanya süresince müşteri artar',
+            alt: etki > 0 ? '${s.reklam} yayında • ${s.reklamBitis - o.bugun} dk kaldı' : 'Kampanya süresince müşteri artar',
             sag: etki > 0 ? Cip('+${(etki * 100).round()}% müşteri', renk: yesil) : null),
         if (etki <= 0) ...[
           const SizedBox(height: 10),
@@ -999,7 +1100,7 @@ class _ReklamKarti extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(r.ad, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                    Text('${r.gun} gün • +%${(r.etki * 100).round()} müşteri', style: bilgiStili.copyWith(fontSize: 11.5)),
+                    Text('${r.gun} dk • +%${(r.etki * 100).round()} müşteri', style: bilgiStili.copyWith(fontSize: 11.5)),
                   ]),
                 ),
                 SizedBox(
@@ -1036,7 +1137,7 @@ class _BuyutKarti extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Dükkanı büyüt', style: baslikStili.copyWith(fontSize: 15.5)),
-              Text('Seviye ${s.seviye} → ${s.seviye + 1} • +%30 kapasite, +%40 raf, +%20 müşteri. Kira ve fatura biraz artar.', style: bilgiStili),
+              Text('Seviye ${s.seviye} → ${s.seviye + 1} • +%30 kapasite, +%40 depo, +%20 müşteri${s.seviye < urunSayisi - enAzRaf + 1 ? ', +1 ${rafSozu(s.meslek.sektor).$2}' : ''}. Kira ve fatura biraz artar.', style: bilgiStili),
             ]),
           ),
         ]),
@@ -1091,7 +1192,7 @@ class _MulkKarti extends StatelessWidget {
             renk: yesil,
             alt: s.mulk
                 ? 'Değeri ${tl(s.mulkDegeri)} • enflasyonla birlikte artıyor'
-                : 'Aylık ${tl(kira)} kira biter • fiyat yıllık kiranın ${mulkKiraCarpani.round()} katı'),
+                : '30 dakikada bir ödediğin ${tl(kira)} kira biter • fiyat yıllık kiranın ${mulkKiraCarpani.round()} katı'),
         const SizedBox(height: 12),
         if (s.mulk)
           OyunButonu(
@@ -1101,7 +1202,7 @@ class _MulkKarti extends StatelessWidget {
                 context: context,
                 builder: (c) => AlertDialog(
                   title: const Text('Binayı sat?'),
-                  content: Text('${tl(o.mulkSatisTutari(s))} eline geçer (%3 masraf). Sonrasında her ay ${tl(kira)} kira ödersin.',
+                  content: Text('${tl(o.mulkSatisTutari(s))} eline geçer (%3 masraf). Sonrasında 30 dakikada bir ${tl(kira)} kira ödersin.',
                       style: const TextStyle(color: soluk)),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
@@ -1678,7 +1779,7 @@ class HoldingSayfasi extends StatelessWidget {
         childAspectRatio: 1.9,
         children: [
           _Istatistik('Kasadaki para', tl(o.para), Icons.account_balance_wallet_rounded, altin),
-          _Istatistik('Aylık kâr', _isaretli(o.aylikKar), o.aylikKar >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, o.aylikKar >= 0 ? yesil : kirmizi),
+          _Istatistik('Kâr / 30 dk', _isaretli(o.aylikKar), o.aylikKar >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, o.aylikKar >= 0 ? yesil : kirmizi),
           _Istatistik('Şubeler', '${o.subeler.length} şube • ${o.ilSayisi} il', Icons.storefront_rounded, ana),
           _Istatistik('Toplam ciro', tl(o.toplamSatis), Icons.receipt_long_rounded, mavi),
         ],
@@ -1702,7 +1803,7 @@ class HoldingSayfasi extends StatelessWidget {
           ]),
         ),
       ),
-      const Bolum('Bu ayın hedefleri', alt: 'Her ay yenilenir; tamamlayınca ödülünü al.'),
+      const Bolum('Hedefler', alt: '30 dakikada bir yenilenir; tamamlayınca ödülünü al.'),
       Kutu(
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
         child: Column(children: [

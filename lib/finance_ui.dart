@@ -59,8 +59,8 @@ class FinansSayfasi extends StatelessWidget {
               sag: Text(tl(b.mevduat), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, fontFeatures: rakam))),
           const SizedBox(height: 8),
           Text(
-            'Bu bakiyeyle ayda net ${tl(b.mevduat * b.mevduatFaizi / 12 * (1 - Banka.mevduatStopaji))} faiz. '
-            'Faiz her gün işler, ay sonunda hesabına geçer.',
+            'Bu bakiyeyle 30 dakikada net ${tl(b.mevduat * b.mevduatFaizi / 12 * (1 - Banka.mevduatStopaji))} faiz. '
+            'Faiz her dakika işler, 30 dakikada bir hesabına geçer.',
             style: bilgiStili,
           ),
           const SizedBox(height: 12),
@@ -99,7 +99,7 @@ class FinansSayfasi extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Kalan ${tl(k.kalan)}', style: baslikStili),
-                  Text('${k.kalanAy}/${k.vade} ay • taksit ${tl(k.taksit)} • ${yuzde(k.faiz)}', style: bilgiStili.copyWith(fontSize: 11.5)),
+                  Text('${k.kalanAy}/${k.vade} taksit kaldı • ${tl(k.taksit)} • ${yuzde(k.faiz)}', style: bilgiStili.copyWith(fontSize: 11.5)),
                   const SizedBox(height: 6),
                   Ilerleme(1 - k.kalanAy / k.vade, renk: mor, kalinlik: 5),
                 ]),
@@ -198,7 +198,7 @@ class FinansSayfasi extends StatelessWidget {
                   width: 64,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Text(_yuzdeIsaretli(f.aylikGetiri), style: TextStyle(color: f.aylikGetiri >= 0 ? yesil : kirmizi, fontWeight: FontWeight.w800, fontSize: 13, fontFeatures: rakam)),
-                    const Text('30 gün', style: TextStyle(color: soluk, fontSize: 10.5)),
+                    const Text('30 dk', style: TextStyle(color: soluk, fontSize: 10.5)),
                   ]),
                 ),
               ]),
@@ -218,7 +218,7 @@ class FinansSayfasi extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(child: Text(h.metin, style: const TextStyle(fontSize: 12.5, height: 1.35))),
                   const SizedBox(width: 8),
-                  Text(Tarih.gunden(h.gun).toString().split(' ').take(2).join(' '), style: const TextStyle(color: soluk, fontSize: 10.5)),
+                  Text(o.bugun <= h.gun ? 'şimdi' : '${sureYazi((o.bugun - h.gun) * gunSuresi)} önce', style: const TextStyle(color: soluk, fontSize: 10.5)),
                 ]),
               ),
           ]),
@@ -269,7 +269,7 @@ class _MevduatFormuState extends State<_MevduatFormu> {
           MiktarSecici(deger: t, enCok: enCok, onChanged: (v) => setState(() => tutar = v), etiket: tl),
           Kutu(
             child: Column(children: [
-              Satir(widget.yatir ? 'Aylık net faiz (tahmini)' : 'Vazgeçeceğin aylık faiz', tl(aylik), renk: widget.yatir ? yesil : turuncu),
+              Satir(widget.yatir ? '30 dakikada net faiz (tahmini)' : '30 dakikada vazgeçeceğin faiz', tl(aylik), renk: widget.yatir ? yesil : turuncu),
               Satir('Stopaj', '%15'),
             ]),
           ),
@@ -323,20 +323,20 @@ class _KrediFormuState extends State<_KrediFormu> {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: SecimCipi('$v ay', secili: v == vade, renk: mor, onTap: () => setState(() => vade = v)),
+                  child: SecimCipi('$v taksit', secili: v == vade, renk: mor, onTap: () => setState(() => vade = v)),
                 ),
               ),
           ]),
           const SizedBox(height: 14),
           Kutu(
             child: Column(children: [
-              Satir('Aylık taksit', tl(taksit), kalin: true),
+              Satir('Taksit', tl(taksit), kalin: true),
               Satir('Toplam geri ödeme', tl(toplam)),
               Satir('Toplam faiz', tl(toplam - t), renk: kirmizi),
             ]),
           ),
           const SizedBox(height: 8),
-          Text('Taksitler her ay sonunda kasadan otomatik ödenir. Oyunda bir ay 5 dakika sürer.', style: bilgiStili.copyWith(fontSize: 11.5)),
+          Text('Taksitler 30 dakikada bir kasadan otomatik ödenir.', style: bilgiStili.copyWith(fontSize: 11.5)),
           const SizedBox(height: 14),
           OyunButonu(
             renk: mor,
@@ -376,7 +376,7 @@ class _HisseFormuState extends State<_HisseFormu> {
     final enCokAl = max(0, (o.para / (h.fiyat * (1 + Borsa.komisyon))).floor());
     final tutar = adet * h.fiyat;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      SayfaBasligi(h.ad, alt: '${h.sektor} • günlük ${_yuzdeIsaretli(h.degisim)}', sol: Text(h.ikon, style: const TextStyle(fontSize: 32))),
+      SayfaBasligi(h.ad, alt: '${h.sektor} • son dakika ${_yuzdeIsaretli(h.degisim)}', sol: Text(h.ikon, style: const TextStyle(fontSize: 32))),
       Flexible(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           Text(tlKurus(h.fiyat), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, fontFeatures: rakam)),
@@ -415,7 +415,7 @@ class _HisseFormuState extends State<_HisseFormu> {
             Expanded(child: OyunButonu(renk: kirmizi, onTap: adet <= h.adet ? () => o.hisseSat(h, adet) : null, child: const Text('SAT'))),
           ]),
           const SizedBox(height: 10),
-          const Text('Bu şirketler hayalidir. Fiyatlar her oyun günü değişir; olaylar ve faiz kararları borsayı etkiler.', style: bilgiStili),
+          const Text('Bu şirketler hayalidir. Fiyatlar her dakika değişir; olaylar ve faiz kararları borsayı etkiler.', style: bilgiStili),
         ]),
       ),
     ]);
@@ -452,7 +452,7 @@ class _FonFormuState extends State<_FonFormu> {
           Kutu(
             child: Column(children: [
               Satir('Pay fiyatı', f.fiyat.toStringAsFixed(4).replaceAll('.', ',')),
-              Satir('Son 30 gün', _yuzdeIsaretli(f.aylikGetiri), renk: f.aylikGetiri >= 0 ? yesil : kirmizi),
+              Satir('Son 30 dakika', _yuzdeIsaretli(f.aylikGetiri), renk: f.aylikGetiri >= 0 ? yesil : kirmizi),
               if (f.pay > 0) ...[
                 Satir('Elindeki', tl(f.deger)),
                 Satir('Kâr / zarar', isaretli(f.karZarar, tl), renk: f.karZarar >= 0 ? yesil : kirmizi, kalin: true),
@@ -508,7 +508,7 @@ class GelirTablosu extends StatelessWidget {
     final h = o.buAyToplam;
     return Kutu(
       child: Column(children: [
-        Baslik(Icons.receipt_long_rounded, 'Bu ayın gelir tablosu', renk: yesil, alt: '${ayAdlari[o.tarih.ay - 1]} ${o.tarih.yil} • KDV hariç'),
+        Baslik(Icons.receipt_long_rounded, 'Gelir tablosu', renk: yesil, alt: 'Bu 30 dakika • KDV hariç'),
         const SizedBox(height: 10),
         Satir('Net satış', tl(h.gelir), renk: yesil),
         Satir('Satılan malın maliyeti', '-${tl(h.smm)}', renk: kirmizi, alt: 'Alış + nakliye'),
@@ -522,7 +522,7 @@ class GelirTablosu extends StatelessWidget {
         Satir('Vergi ve cezalar', '-${tl(h.vergi)}', renk: kirmizi),
         const Divider(height: 14),
         Satir('Net kâr', isaretli(h.net, tl), kalin: true, renk: h.net >= 0 ? yesil : kirmizi),
-        Satir('Ay sonu ödenecek KDV (tahmini)', tl(o.kdvTahmini), renk: turuncu, alt: 'Satıştaki KDV eksi alışlarda ödenen KDV'),
+        Satir('Ödenecek KDV (tahmini)', tl(o.kdvTahmini), renk: turuncu, alt: 'Satıştaki KDV eksi alışlarda ödenen KDV'),
       ]),
     );
   }

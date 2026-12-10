@@ -332,13 +332,13 @@ class DukkanPainter extends CustomPainter {
 
     // Müşteriler: kaldırımdan gelip kapıya yürür.
     if (stokVar) {
-      final adet = (1 + yogunluk * 3).round().clamp(1, 6);
+      final adet = (1 + yogunluk * 1.5).round().clamp(1, 3);
       const renkler = [Color(0xFF3B82F6), Color(0xFFF97316), Color(0xFF8B5CF6), Color(0xFF10B981), Color(0xFFEC4899), Color(0xFFEAB308)];
       for (var i = 0; i < adet; i++) {
-        final f = (t * 0.17 + i / adet) % 1.0;
+        final f = (t * 0.07 + i / adet) % 1.0;
         final soldan = i.isEven;
         final x = soldan ? -20 + f * 200 : 380 - f * 200;
-        _insan(c, Offset(x, 262 + (i % 3) * 3.0), renkler[i % renkler.length], t * 9 + i, 1);
+        _insan(c, Offset(x, 262 + (i % 3) * 3.0), renkler[i % renkler.length], t * 5 + i, 1);
       }
     }
     c.restore();

@@ -11,10 +11,8 @@ import 'parts.dart';
 import 'store_ui.dart';
 import 'theme.dart';
 
-String _gun(double saat) {
-  final g = saat / 24;
-  return g < 1 ? '${max(1, saat.round())} saat' : '${g.toStringAsFixed(1).replaceAll('.', ',')} gün';
-}
+/// Yol süresi (oyun saati) gerçek süre olarak.
+String _gun(double saat) => sureYazi(saat / 24 * gunSuresi);
 
 String _adet(double a) => tl(a).substring(1);
 
@@ -136,7 +134,7 @@ class _SiparisFormuState extends State<SiparisFormu> {
             child: Column(children: [
               Satir('Mal bedeli', tl(t.alisToplam), alt: t.indirim > 0 ? 'Toplu alım indirimi ${yuzde(t.indirim, basamak: 0)} uygulandı' : '8 palet ve üstünde indirim başlar'),
               Satir('Nakliye', tl(t.nakliye.ucret), alt: t.nakliye.araclar.isEmpty ? null : '${t.nakliye.araclar}, ${t.nakliye.km.round()} km'),
-              Satir('KDV', tl(t.odenecek - t.alisToplam - t.nakliye.ucret), alt: 'Ay sonunda ödeyeceğin KDV\'den düşülür'),
+              Satir('KDV', tl(t.odenecek - t.alisToplam - t.nakliye.ucret), alt: 'Ödeyeceğin KDV\'den düşülür'),
               const Divider(height: 16),
               Satir('Toplam ödenecek', tl(t.odenecek), kalin: true, renk: yeter ? Colors.white : kirmizi),
               Satir('Birim maliyet', tlKurus(t.birimMaliyet), renk: altin),
@@ -326,7 +324,7 @@ class _DepoAcFormuState extends State<DepoAcFormu> {
                     context: context,
                     builder: (c) => AlertDialog(
                       title: Text('${il.ad} deposu'),
-                      content: Text('Açılış ${tl(ucret)}. Her ay ${tl(gider)} kira ve depocu maaşı ödenir. ${depoPaleti.round()} palet alır.',
+                      content: Text('Açılış ${tl(ucret)}. 30 dakikada bir ${tl(gider)} kira ve depocu maaşı ödenir. ${depoPaleti.round()} palet alır.',
                           style: const TextStyle(color: soluk)),
                       actions: [
                         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
@@ -350,7 +348,7 @@ class _DepoAcFormuState extends State<DepoAcFormu> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(il.ad, style: baslikStili),
-                        Text('Aylık ${tl(gider)} • ${il.bolge}', style: bilgiStili),
+                        Text('${tl(gider)} / 30 dk • ${il.bolge}', style: bilgiStili),
                       ]),
                     ),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -401,7 +399,7 @@ class LojistikSayfasi extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(child: Gosterge('Stok değeri', tl(o.stokDegeri), Icons.inventory_2_rounded, altin, alt: 'raf + depo + yol')),
         const SizedBox(width: 10),
-        Expanded(child: Gosterge('Depo gideri', tl(o.depolar.fold(0.0, (t, d) => t + o.depoGideri(d))), Icons.receipt_long_rounded, turuncu, alt: 'aylık')),
+        Expanded(child: Gosterge('Depo gideri', tl(o.depolar.fold(0.0, (t, d) => t + o.depoGideri(d))), Icons.receipt_long_rounded, turuncu, alt: '30 dakikada')),
       ]),
       const SizedBox(height: 12),
       Row(children: [
@@ -470,7 +468,7 @@ class LojistikSayfasi extends StatelessWidget {
             const Baslik(Icons.warehouse_rounded, 'Neden depo?', renk: mavi),
             const SizedBox(height: 10),
             const Text(
-              'Dükkanın rafı yaklaşık 6 günlük mal alır; her seferinde kamyonetle az az almak pahalıdır. '
+              'Dükkanın rafı yaklaşık 6 dakikalık mal alır; her seferinde kamyonetle az az almak pahalıdır. '
               'Depoda 60 palet saklarsın: tırla toplu alım %5-8 indirim getirir, üretim bölgesinden (ör. Antalya hali, Konya un fabrikası) '
               'ucuza alıp şubelerine dağıtırsın.',
               style: TextStyle(color: Color(0xFFC9D0EC), fontSize: 13, height: 1.4),
@@ -482,7 +480,7 @@ class LojistikSayfasi extends StatelessWidget {
       for (final d in o.depolar) Padding(padding: const EdgeInsets.only(bottom: 12), child: _DepoKarti(o, d)),
       const Bolum('Tedarik fiyatları', alt: 'Dükkanına teslim birim maliyetiyle en iyi tedarikçiler.'),
       for (final z in o.zincirler) Padding(padding: const EdgeInsets.only(bottom: 10), child: _TedarikKarti(o, z)),
-      const Bolum('Toptan piyasa', alt: 'Sektörlerin toptan fiyat seviyesi (son 30 gün).'),
+      const Bolum('Toptan piyasa', alt: 'Sektörlerin toptan fiyat seviyesi (son 30 dakika).'),
       Kutu(
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
         child: Column(children: [
@@ -527,7 +525,7 @@ class _DepoKarti extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(d.ad, style: baslikStili.copyWith(fontSize: 16)),
-              Text('Sv. ${d.seviye} • ${d.kapasitePalet.round()} palet • aylık ${tl(o.depoGideri(d))}', style: bilgiStili),
+              Text('Sv. ${d.seviye} • ${d.kapasitePalet.round()} palet • ${tl(o.depoGideri(d))} / 30 dk', style: bilgiStili),
             ]),
           ),
         ]),
@@ -559,7 +557,7 @@ class _DepoKarti extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Lojistik uzmanı', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-              Text('Azalan malı en ucuz tedarikçiden sipariş eder • ${tl(lojistikUzmaniMaasi * o.endeks)}/ay', style: bilgiStili.copyWith(fontSize: 11.5)),
+              Text('Azalan malı en ucuz tedarikçiden sipariş eder • ${tl(lojistikUzmaniMaasi * o.endeks)} / 30 dk', style: bilgiStili.copyWith(fontSize: 11.5)),
             ]),
           ),
           Switch(value: d.otomatik, onChanged: (v) => o.depoOtomatik(d, v)),

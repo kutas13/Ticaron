@@ -24,10 +24,12 @@ Birini sohbetten engellemek için: `update public.profiles set banned = true whe
 
 | Ürün kodu | Tür | Oyunda verdiği |
 |---|---|---|
-| `ticaron_reklamsiz` | Non-Consumable | Reklamları kaldırır |
-| `ticaron_para_1` | Consumable | ₺500.000 |
-| `ticaron_para_2` | Consumable | ₺2.500.000 |
-| `ticaron_para_3` | Consumable | ₺10.000.000 |
+| `ticaron_reklamsiz` | Non-Consumable | Reklamları kaldırır — **₺149,99** |
+| `ticaron_para_1` | Consumable | Oyunda ₺100.000 — **₺39,99** |
+| `ticaron_para_2` | Consumable | Oyunda ₺350.000 — **₺99,99** |
+| `ticaron_para_3` | Consumable | Oyunda ₺1.000.000 — **₺229,99** |
+
+Fiyatı App Store Connect'te her ürünün **Price** bölümünden, ülke Türkiye seçiliyken bu tutara en yakın basamağa ayarla.
 
 ## 4. Reklam (AdMob) — kimlikler koda eklendi
 

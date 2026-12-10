@@ -36,7 +36,7 @@ void main() {
     final once = o.para;
     expect(await Magaza.teslimEt('ticaron_para_1', 'odeme-1'), isTrue);
     expect(await Magaza.teslimEt('ticaron_para_1', 'odeme-1'), isTrue);
-    expect(o.para, once + 500000);
+    expect(o.para, once + 100000);
   });
 
   test('reklamsız paketi geçiş reklamını kalıcı kapatır', () async {

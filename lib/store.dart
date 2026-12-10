@@ -21,9 +21,9 @@ class Urun {
 
 const urunler = [
   Urun('ticaron_reklamsiz', '🚫', 'Reklamsız Ticaron', '3 dakikada bir çıkan reklamlar kalıcı olarak kalkar. Ödüllü reklamlar isteğe bağlı kalır.', 0),
-  Urun('ticaron_para_1', '💵', 'Küçük sermaye', 'Kasana ₺500.000 eklenir.', 500000),
-  Urun('ticaron_para_2', '💰', 'Orta sermaye', 'Kasana ₺2.500.000 eklenir.', 2500000),
-  Urun('ticaron_para_3', '🏦', 'Büyük sermaye', 'Kasana ₺10.000.000 eklenir.', 10000000),
+  Urun('ticaron_para_1', '💵', 'Küçük sermaye', 'Kasana ₺100.000 eklenir.', 100000),
+  Urun('ticaron_para_2', '💰', 'Orta sermaye', 'Kasana ₺350.000 eklenir.', 350000),
+  Urun('ticaron_para_3', '🏦', 'Büyük sermaye', 'Kasana ₺1.000.000 eklenir.', 1000000),
 ];
 
 class Magaza {

@@ -127,7 +127,7 @@ void main() {
     o.iseAl(o.sube, calisanlar.firstWhere((c) => c.id == 'mudur'));
     o.ilerle(2);
     expect(o.siparisSayisi, 1);
-    o.ilerle(20);
+    o.ilerle(150); // yol süresi gerçek dakikayla
     expect(o.sube.buAy.gelir, greaterThan(0));
   });
 
@@ -214,24 +214,24 @@ void main() {
     expect(o.siparisVer(o.teklifler(o.sube.meslek, 34, 100).first, Hedef.sube(o.sube)), isTrue);
     final para = o.para;
     expect(o.gorevOdulunuAl(), isTrue);
-    expect(o.para, para + 15000);
+    expect(o.para, para + 4000);
     expect(o.gorevNo, 1);
     expect(o.gorevOdulunuAl(), isFalse);
   });
 
   test('günlük ödül günde bir kez, üst üste gelince büyür', () {
     final o = yeni();
-    expect(o.gunlukOdulAl(DateTime(2026, 12, 10, 9)), 10000);
+    expect(o.gunlukOdulAl(DateTime(2026, 12, 10, 9)), 2000);
     expect(o.gunlukOdulAl(DateTime(2026, 12, 10, 23)), 0);
-    expect(o.gunlukOdulAl(DateTime(2026, 12, 11, 1)), 15000);
-    expect(o.gunlukOdulAl(DateTime(2026, 12, 14)), 10000);
+    expect(o.gunlukOdulAl(DateTime(2026, 12, 11, 1)), 3000);
+    expect(o.gunlukOdulAl(DateTime(2026, 12, 14)), 2000);
   });
 
   test('müdür yoksa sen yokken eldeki stok kadar satılır', () {
     final o = yeni();
     final enFazla = o.sube.stok * o.netFiyat(o.sube) * 1.5;
     final r = o.cevrimdisi(const Duration(hours: 20));
-    expect(r.ay, 12);
+    expect(r.ay, 2); // en fazla 1 saat sayılır
     expect(r.ciro, greaterThan(0));
     expect(r.ciro, lessThanOrEqualTo(enFazla));
     expect(o.sube.stok, 0);
@@ -288,6 +288,64 @@ void main() {
         expect(t.takeException(), isNull, reason: m.ad);
       }
     }
+  });
+
+  test('her mesleğin altı ürünü var, ilk üçü her mevsim satılır', () {
+    for (final m in tumMeslekler) {
+      final l = urunleri(m);
+      expect(l.length, urunSayisi, reason: m.ad);
+      expect(l.take(enAzRaf).every((u) => u.mevsim == null), isTrue, reason: m.ad);
+      expect(l.every((u) => u.fiyat > 0), isTrue, reason: m.ad);
+      expect(l.map((u) => u.ad).toSet().length, urunSayisi, reason: m.ad);
+    }
+  });
+
+  test('raf sayısı seviyeyle artar, seçim müşteriyi etkiler ve kaydedilir', () {
+    final o = Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(34), 'Deneme Market', rastgele: Random(1));
+    final s = o.sube;
+    expect(s.raftakiler, [0, 1, 2]);
+    expect(o.rafEtkisi(s), 1);
+    expect(o.rafDegistir(s, 3), isFalse, reason: 'raf dolu');
+    s.seviye = 2;
+    expect(s.raftakiler, [0, 1, 2, 3], reason: 'oyuncu seçmediyse yeni raf kendiliğinden dolar');
+    expect(o.rafEtkisi(s), closeTo(1.05, 1e-9));
+    expect(o.rafDegistir(s, 3), isTrue);
+    expect(o.rafEtkisi(s), closeTo(1, 1e-9));
+    expect(o.rafDegistir(s, 3), isTrue);
+    final (yuklenen, _) = Oyun.yukle(o.kaydet(DateTime(2027)));
+    expect(yuklenen.sube.raftakiler, s.raftakiler);
+    for (final i in [...s.raftakiler].skip(1)) {
+      expect(o.rafDegistir(s, i), isTrue);
+    }
+    expect(o.rafDegistir(s, s.raftakiler.single), isFalse, reason: 'son ürün kalmalı');
+  });
+
+  test('her ürünün fiyatı ayrı; pahalı satınca mal geç biter ve kaydedilir', () {
+    final o = Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(34), 'Deneme Market', rastgele: Random(1));
+    final s = o.sube;
+    final sure = o.stokSuresi(s), hiz = o.satisHizi(s);
+    expect(o.urunFiyati(s, 0), closeTo(o.urunPiyasaFiyati(s, 0), 1e-9));
+    o.urunFiyatAyarla(s, 0, 9);
+    expect(o.urunFiyati(s, 0), closeTo(o.urunTavanFiyati(s, 0), 1e-9), reason: 'tavanın üstüne çıkılamaz');
+    expect(o.urunFiyati(s, 1), closeTo(o.urunPiyasaFiyati(s, 1), 1e-9), reason: 'diğer ürün değişmez');
+    expect(o.satisHizi(s), lessThan(hiz));
+    expect(o.stokSuresi(s), greaterThan(sure));
+    final yavas = o.stokSuresi(s);
+    for (final i in s.raftakiler) {
+      o.urunFiyatAyarla(s, i, tavanCarpan);
+    }
+    expect(o.stokSuresi(s), greaterThan(yavas * 5), reason: 'her şey tavandaysa neredeyse satmaz');
+    final (yuklenen, _) = Oyun.yukle(o.kaydet(DateTime(2027)));
+    expect(yuklenen.sube.fiyatlar, s.fiyatlar);
+  });
+
+  test('ekonomi: yeni şube pahalı ve her biri bir öncekinden zor', () {
+    final o = Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(34), 'Deneme Market', rastgele: Random(1));
+    final ikinci = o.subeUcreti(ilBul(34), meslekBul('Bakkal'));
+    expect(o.para, lessThan(ikinci));
+    o.para = 1e9;
+    expect(o.subeAc(meslekBul('Bakkal'), ilBul(34)), isTrue);
+    expect(o.subeUcreti(ilBul(34), meslekBul('Bakkal')), closeTo(ikinci * subeZamKatsayisi, 2000));
   });
 
   testWidgets('giriş yapmadan oyuna girilemez', (t) async {

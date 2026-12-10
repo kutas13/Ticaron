@@ -41,7 +41,7 @@ class GelirGiderGrafigi extends StatelessWidget {
   Widget build(BuildContext context) {
     final son = hesaplar.length > 6 ? hesaplar.sublist(hesaplar.length - 6) : hesaplar;
     return Semantics(
-      label: 'Aylık gelir gider grafiği. Bu ay gelir ${tl(son.last.gelir)}, gider ${tl(son.last.gider)}.',
+      label: 'Gelir gider grafiği. Bu dönem gelir ${tl(son.last.gelir)}, gider ${tl(son.last.gider)}.',
       child: _Buyuyen((v) => SizedBox(height: 170, width: double.infinity, child: CustomPaint(painter: _CubukPainter(son, v)))),
     );
   }
@@ -119,7 +119,7 @@ class _CubukPainter extends CustomPainter {
         tp.paint(c, kutu.center - Offset(tp.width / 2, tp.height / 2));
         tp.dispose();
       }
-      yazi(c, buAy ? 'Bu ay' : '${a.ay}. ay', Offset(x, s.height - 8), 10,
+      yazi(c, buAy ? 'Şimdi' : '${a.ay}. dönem', Offset(x, s.height - 8), 10,
           renk: buAy ? Colors.white : soluk, kalinlik: buAy ? FontWeight.w800 : FontWeight.w600);
     }
   }
