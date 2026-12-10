@@ -380,12 +380,15 @@ void main() {
     expect(find.textContaining('ton un tedariki', skipOffstage: false), findsWidgets);
     await t.tap(find.text('Anladım'));
     await t.pump();
+    expect(t.takeException(), isNull, reason: 'adim4 anladim');
     expect(find.text('Nasıl çalışır?'), findsNothing);
     await t.pumpWidget(MaterialApp(
         theme: ticaronTemasi(),
         home: Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => alttanAc(c, (_) => IhaleTeklifSayfasi(o, i)), child: const Text('AC'))))));
+    expect(t.takeException(), isNull, reason: 'adim5 ac butonu');
     await t.tap(find.text('AC'));
-    await t.pumpAndSettle();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
     final hata = t.takeException();
     if (hata != null) {
       final d = hata is FlutterError ? hata.toStringDeep() : '$hata';
