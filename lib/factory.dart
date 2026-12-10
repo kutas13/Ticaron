@@ -415,7 +415,7 @@ class Fabrika {
   /// Ham madde azalınca kendiliğinden tedarik et.
   bool otoTedarik;
 
-  /// Ürünün otomatik gideceği yer: 'p' toptancı, 'd<plaka>' depo, 's<sıra>' şube, 'f<kimlik>' fabrika; null elde tut.
+  /// Ürünün otomatik gideceği yer: `p` toptancı, `d<plaka>` depo, `s<sıra>` şube, `f<kimlik>` fabrika; null elde tut.
   String? hedef;
 
   /// Arsa satın alındıysa kira ödenmez.

@@ -661,7 +661,7 @@ class _HamMaddeFormuState extends State<HamMaddeFormu> {
       Fabrika x => o.fabrikaArasiEnCok(x, f, mal),
       _ => o.fabrikaBosYer(f, mal),
     };
-    final a = (adet ?? min(enCok, (f.aktifRecete.girdi[mal] ?? 1) * 4).floorToDouble()).clamp(0.0, max(0.0, enCok));
+    final double a = (adet ?? min(enCok, (f.aktifRecete.girdi[mal] ?? 1) * 4).floorToDouble()).clamp(0.0, max(0.0, enCok)).toDouble();
     final miktar = max(1.0, a);
     final HamMaddeTeklifi? teklif = k == null ? o.hamMaddeTeklifi(f, mal, miktar) : null;
     final Nakliye n = teklif?.nakliye ?? o.fabrikaNakliyesi((k is Depo ? k.plaka : (k as Fabrika?)?.plaka) ?? f.plaka, f.plaka, mal, miktar);
@@ -762,7 +762,7 @@ class _UrunGonderFormuState extends State<UrunGonderFormu> {
       Fabrika x => o.fabrikaArasiEnCok(f, x, mal),
       _ => f.adet(mal).floorToDouble(),
     };
-    final a = (adet ?? enCok).clamp(0.0, max(0.0, enCok));
+    final double a = (adet ?? enCok).clamp(0.0, max(0.0, enCok)).toDouble();
     final miktar = max(1.0, a);
     final satis = h == null;
     final hedefPlaka = switch (h) {
