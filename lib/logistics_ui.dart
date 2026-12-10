@@ -8,6 +8,7 @@ import 'data.dart';
 import 'game.dart';
 import 'onboarding.dart';
 import 'parts.dart';
+import 'stock_ui.dart';
 import 'store_ui.dart';
 import 'theme.dart';
 
@@ -18,12 +19,16 @@ String _adet(double a) => tl(a).substring(1);
 
 String _palet(double p) => p < 10 ? p.toStringAsFixed(1).replaceAll('.', ',') : p.round().toString();
 
-/// Tedarikçiden mal alma formu.
+/// Tedarikçiden mal alma formu: il toptancıları (peşin) ve tedarikçi firmalar (kalite, vade, sadakat).
 class SiparisFormu extends StatefulWidget {
   final Oyun o;
   final Meslek? meslek;
   final Hedef? hedef;
-  const SiparisFormu(this.o, {super.key, this.meslek, this.hedef});
+
+  /// Başta seçili ürün (null: karışık) ve firma.
+  final int? urun;
+  final String? firma;
+  const SiparisFormu(this.o, {super.key, this.meslek, this.hedef, this.urun, this.firma});
 
   @override
   State<SiparisFormu> createState() => _SiparisFormuState();
@@ -32,13 +37,27 @@ class SiparisFormu extends StatefulWidget {
 class _SiparisFormuState extends State<SiparisFormu> {
   late Meslek m = widget.meslek ?? widget.hedef?.sube?.meslek ?? widget.o.zincirler.first.meslek;
   late Hedef h = widget.hedef ?? widget.o.hedeflerFor(m).first;
-  late double adet = widget.o.bosYer(h, m);
-  int? kaynak;
+  late int? urun = widget.urun;
+  late String? secim = widget.firma;
+  late double adet = _firmayaUydur(_bos());
+  int vade = 0;
+
+  /// Seçili firmanın en az ve en çok sipariş miktarına uydurur.
+  double _firmayaUydur(double a) {
+    final f = tedarikciBul(secim);
+    if (f == null) return a;
+    final bos = _bos();
+    return min(bos, a.clamp(f.minAdet(m), max(f.minAdet(m), f.maksAdet(m)))).floorToDouble();
+  }
+
+  double _bos() => urun != null && h.sube != null ? widget.o.urunBosYer(h.sube!, urun!) : widget.o.bosYer(h, m);
 
   void _meslekSec(Meslek yeni) => setState(() {
         m = yeni;
+        urun = null;
+        secim = null;
         if (h.sube != null && h.sube!.meslekAdi != m.ad) h = widget.o.hedeflerFor(m).first;
-        adet = widget.o.bosYer(h, m);
+        adet = _bos();
       });
 
   @override
@@ -46,23 +65,30 @@ class _SiparisFormuState extends State<SiparisFormu> {
 
   Widget _icerik(BuildContext context) {
     final o = widget.o;
-    final bos = o.bosYer(h, m);
+    final bos = _bos();
     adet = adet.clamp(0, bos);
-    final teklifler = o.teklifler(m, h.plaka, max(1, adet));
-    final t = teklifler.firstWhere((x) => x.kaynak == kaynak, orElse: () => teklifler.first);
-    final satici = o.subeler.where((s) => s.meslekAdi == m.ad).firstOrNull;
-    final net = satici == null ? null : o.netFiyat(satici);
-    final yeter = o.para >= t.odenecek;
-    final urunler = o.zincirler.map((z) => z.meslek).toList();
+    final teklifler = o.teklifler(m, h.plaka, max(1, adet), urun: urun, firmalar: true, vade: vade);
+    final t = teklifler.firstWhere((x) => x.anahtar == secim,
+        orElse: () => teklifler.firstWhere((x) => o.teklifSorunu(x, h) == null && x.firma == null, orElse: () => teklifler.first));
+    final sorun = o.teklifSorunu(t, h);
+    final satici = h.sube ?? o.subeler.where((s) => s.meslekAdi == m.ad).firstOrNull;
+    final net = satici == null ? null : (urun == null ? o.netFiyat(satici) : o.urunFiyati(satici, urun!) / (1 + m.sektor.kdv) / urunleri(m)[urun!].fiyat * m.sektor.fiyat);
+    final meslekler = o.zincirler.map((z) => z.meslek).toList();
+    final raf = h.sube?.raftakiler ?? const <int>[];
+    final urunSirasi = [...raf, for (var i = 0; i < urunSayisi; i++) if (!raf.contains(i)) i];
+    final notlar = [
+      if (t.indirim > 0) 'İndirim ${yuzde(t.indirim, basamak: 0)}${t.sadakat > 0 ? ' (sadakat ${yuzde(t.sadakat, basamak: 0)})' : ''}',
+      if (t.kalite != 1) '${kaliteAdlari[t.kalite]} kalite',
+    ].join(' • ');
     return Column(children: [
       SayfaBasligi('Sipariş ver', alt: '${tedarikciAdi(m)} • ${m.sektor.urun} başına fiyatlar KDV hariç', sol: EmojiSimge(m.ikon, renk: m.sektor.renk)),
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-          if (widget.hedef?.sube == null && urunler.length > 1) ...[
-            const Text('ÜRÜN', style: _etiket),
+          if (widget.hedef?.sube == null && meslekler.length > 1) ...[
+            const Text('MAL', style: _etiket),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final x in urunler) SecimCipi('${x.ikon} ${x.ad}', secili: x.ad == m.ad, onTap: () => _meslekSec(x)),
+              for (final x in meslekler) SecimCipi('${x.ikon} ${x.ad}', secili: x.ad == m.ad, onTap: () => _meslekSec(x)),
             ]),
             const SizedBox(height: 16),
           ],
@@ -76,7 +102,24 @@ class _SiparisFormuState extends State<SiparisFormu> {
                   renk: x.depo != null ? mavi : ana,
                   onTap: () => setState(() {
                         h = x;
-                        adet = o.bosYer(x, m);
+                        adet = _bos();
+                      })),
+          ]),
+          const SizedBox(height: 16),
+          const Text('ÜRÜN', style: _etiket),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            SecimCipi('Karışık', alt: 'rafa göre paylaşılır', secili: urun == null, onTap: () => setState(() {
+                  urun = null;
+                  adet = _bos();
+                })),
+            for (final i in urunSirasi)
+              SecimCipi('${urunleri(m)[i].ikon} ${urunleri(m)[i].ad}',
+                  alt: h.sube == null ? null : (raf.contains(i) ? 'stok ${_adet(h.sube!.urunStok.miktar(i))}' : 'rafta değil'),
+                  secili: urun == i,
+                  onTap: () => setState(() {
+                        urun = i;
+                        adet = _bos();
                       })),
           ]),
           const SizedBox(height: 16),
@@ -92,61 +135,49 @@ class _SiparisFormuState extends State<SiparisFormu> {
               padding: EdgeInsets.only(bottom: 8),
               child: Text('Burada boş yer yok. Mal satıldıkça ya da yoldaki sevkiyat gelince yer açılır.', style: TextStyle(color: kirmizi, fontSize: 12.5)),
             ),
-          const SizedBox(height: 6),
+          const Text('ÖDEME', style: _etiket),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final v in vadeler) SecimCipi(vadeAdi(v), secili: vade == v, renk: v == 0 ? yesil : turuncu, onTap: () => setState(() => vade = v)),
+          ]),
+          const SizedBox(height: 4),
+          Text('Vadeli alımı yalnızca firmalar verir; vade farkı ${yuzde(vadeFarkiOrani(30, o.banka.politika))}/30 gün. 1 gün = 1 dakika.',
+              style: bilgiStili.copyWith(fontSize: 11.5)),
+          const SizedBox(height: 16),
           const Text('TEDARİKÇİLER', style: _etiket),
           const SizedBox(height: 4),
           const Text('Teslim birim maliyetine göre sıralı (alış + nakliye).', style: bilgiStili),
           const SizedBox(height: 10),
-          for (final x in teklifler)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: GestureDetector(
-                onTap: () => setState(() => kaynak = x.kaynak),
-                child: Kutu(
-                  padding: const EdgeInsets.all(12),
-                  kenar: x.kaynak == t.kaynak ? ana : null,
-                  child: Row(children: [
-                    Icon(x.kaynak == t.kaynak ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                        color: x.kaynak == t.kaynak ? ana : soluk, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          Flexible(child: Text(x.tedarikci, maxLines: 1, overflow: TextOverflow.ellipsis, style: baslikStili.copyWith(fontSize: 14))),
-                          if (x == teklifler.first) ...[const SizedBox(width: 6), const Cip('En ucuz', renk: yesil)],
-                        ]),
-                        const SizedBox(height: 2),
-                        Text('${bolgeNotu(m, x.kaynak)} • ${x.nakliye.km.round()} km • ${x.nakliye.araclar.isEmpty ? '-' : x.nakliye.araclar} • ${_gun(x.nakliye.saat)}',
-                            style: bilgiStili.copyWith(fontSize: 11.5)),
-                      ]),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(tlKurus(x.birimMaliyet), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, fontFeatures: rakam)),
-                      Text('${tlKurus(x.birimAlis)} + ${tlKurus(x.birimNakliye)}', style: const TextStyle(color: soluk, fontSize: 10.5, fontFeatures: rakam)),
-                    ]),
-                  ]),
-                ),
-              ),
-            ),
+          for (final x in teklifler) _teklifSatiri(o, x, x.anahtar == t.anahtar, x == teklifler.first),
           const SizedBox(height: 6),
           Kutu(
             child: Column(children: [
-              Satir('Mal bedeli', tl(t.alisToplam), alt: t.indirim > 0 ? 'Toplu alım indirimi ${yuzde(t.indirim, basamak: 0)} uygulandı' : '8 palet ve üstünde indirim başlar'),
-              Satir('Nakliye', tl(t.nakliye.ucret), alt: t.nakliye.araclar.isEmpty ? null : '${t.nakliye.araclar}, ${t.nakliye.km.round()} km'),
+              Satir('Mal bedeli', tl(t.alisToplam), alt: notlar.isEmpty ? '8 palet ve üstünde toplu indirim' : notlar),
+              Satir('Nakliye', tl(t.nakliye.ucret),
+                  alt: t.nakliye.araclar.isEmpty ? null : '${t.nakliye.araclar}, ${t.nakliye.km.round()} km${t.soguk ? ', soğutmalı' : ''}'),
               Satir('KDV', tl(t.odenecek - t.alisToplam - t.nakliye.ucret), alt: 'Ödeyeceğin KDV\'den düşülür'),
               const Divider(height: 16),
-              Satir('Toplam ödenecek', tl(t.odenecek), kalin: true, renk: yeter ? Colors.white : kirmizi),
+              if (t.vade > 0) ...[
+                Satir('Vade farkı', tl(t.vadeFarki), renk: turuncu, alt: '${t.vade} gün, finansman gideri'),
+                Satir('Şimdi ödenecek', tl(0), kalin: true),
+                Satir('${t.vade} gün sonra ödenecek', tl(t.toplamBorc), kalin: true, renk: turuncu),
+              ] else
+                Satir('Toplam ödenecek', tl(t.odenecek), kalin: true, renk: o.para >= t.odenecek ? Colors.white : kirmizi),
               Satir('Birim maliyet', tlKurus(t.birimMaliyet), renk: altin),
               if (net != null)
                 Satir('Birim kâr (net satış ${tlKurus(net)})', '${tlKurus(net - t.birimMaliyet)}  ${yuzde((net - t.birimMaliyet) / net, basamak: 0)}',
                     renk: net > t.birimMaliyet ? yesil : kirmizi),
             ]),
           ),
+          if (urun != null && urunOmru(m, urun!).bozulur && h.sube != null && adet > max(1.0, o.urunGunlukTahmin(h.sube!, urun!)) * urunOmru(m, urun!).gun!)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('Bu kadar mal son kullanma tarihine kadar satılamaz; kalanı fire olur.', style: TextStyle(color: turuncu, fontSize: 12.5)),
+            ),
           const SizedBox(height: 14),
           OyunButonu(
             ikon: Icons.local_shipping_rounded,
-            onTap: adet >= 1 && yeter
+            onTap: sorun == null
                 ? () {
                     if (o.siparisVer(t, h)) {
                       Navigator.of(context).pop();
@@ -155,11 +186,53 @@ class _SiparisFormuState extends State<SiparisFormu> {
                     }
                   }
                 : null,
-            child: Text(adet < 1 ? 'MİKTAR SEÇ' : (yeter ? 'SİPARİŞ VER  •  ${tl(t.odenecek)}' : 'PARA YETMİYOR')),
+            child: FittedBox(child: Text(sorun != null ? sorun.toUpperCase() : (t.vade > 0 ? 'VADELİ SİPARİŞ VER  •  ${tl(t.toplamBorc)}' : 'SİPARİŞ VER  •  ${tl(t.odenecek)}'))),
           ),
         ]),
       ),
     ]);
+  }
+
+  Widget _teklifSatiri(Oyun o, Teklif x, bool secili, bool enUcuz) {
+    final f = x.firma;
+    final sorun = o.teklifSorunu(x, h);
+    final alt = f == null
+        ? '${bolgeNotu(m, x.kaynak)} • peşin • ${x.nakliye.km.round()} km • ${_gun(x.nakliye.saat)}'
+        : '${kaliteAdlari[f.kalite]} • güven ${yuzde(f.guvenilirlik, basamak: 0)} • ${x.nakliye.km.round()} km • ${_gun(x.nakliye.saat)} • ${vadeAdi(x.vade)}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: GestureDetector(
+        onTap: () => setState(() {
+              secim = x.anahtar;
+              adet = _firmayaUydur(adet);
+            }),
+        child: Kutu(
+          padding: const EdgeInsets.all(12),
+          kenar: secili ? ana : null,
+          child: Row(children: [
+            Icon(secili ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: secili ? ana : soluk, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Flexible(child: Text(x.tedarikci, maxLines: 1, overflow: TextOverflow.ellipsis, style: baslikStili.copyWith(fontSize: 14))),
+                  if (enUcuz) ...[const SizedBox(width: 6), const Cip('En ucuz', renk: yesil)],
+                  if (f != null && !enUcuz) ...[const SizedBox(width: 6), Cip('Firma', renk: kaliteRengi(f.kalite.toDouble()))],
+                ]),
+                const SizedBox(height: 2),
+                Text(alt, maxLines: 2, style: bilgiStili.copyWith(fontSize: 11.5)),
+                if (sorun != null) Text(sorun, style: const TextStyle(color: kirmizi, fontSize: 11)),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(tlKurus(x.birimMaliyet), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, fontFeatures: rakam)),
+              Text('${tlKurus(x.birimAlis)} + ${tlKurus(x.birimNakliye)}', style: const TextStyle(color: soluk, fontSize: 10.5, fontFeatures: rakam)),
+            ]),
+          ]),
+        ),
+      ),
+    );
   }
 }
 
@@ -208,7 +281,7 @@ class _SevkFormuState extends State<SevkFormu> {
     }
     final enCok = min(d.adet(s.meslekAdi), o.bosYer(Hedef.sube(s), s.meslek)).floorToDouble();
     final a = (adet ?? enCok).clamp(0.0, enCok);
-    final n = o.sevkNakliyesi(d, s, max(1, a));
+    final n = o.sevkNakliyesi(d, s, max(1, a), soguk: o.transferSogukMu(Hedef.depo(d), s.meslek));
     final depoMaliyet = d.maliyet[s.meslekAdi] ?? 0;
     final birim = depoMaliyet + (a >= 1 ? n.ucret / a : 0);
     final tutar = n.ucret * (1 + nakliyeKdv);
@@ -420,6 +493,76 @@ class LojistikSayfasi extends StatelessWidget {
           ),
         ),
       ]),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(
+          child: OyunButonu(
+            renk: yesil,
+            yukseklik: 46,
+            ikon: Icons.handshake_rounded,
+            onTap: () => alttanAc(context, (_) => TedarikcilerSayfasi(o)),
+            child: const FittedBox(child: Text('FİRMALAR')),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: OyunButonu(
+            renk: mavi,
+            yukseklik: 46,
+            ikon: Icons.swap_horiz_rounded,
+            onTap: () => alttanAc(context, (_) => TransferFormu(o)),
+            child: const FittedBox(child: Text('TRANSFER')),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(
+          child: OyunButonu(
+            renk: altin,
+            yukseklik: 46,
+            ikon: Icons.leaderboard_rounded,
+            onTap: () => alttanAc(context, (_) => UrunRaporuSayfasi(o)),
+            child: const FittedBox(child: Text('ÜRÜN RAPORU')),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: OyunButonu(
+            renk: mor,
+            yukseklik: 46,
+            ikon: Icons.hub_rounded,
+            onTap: () => alttanAc(context, (_) => TopluYonetimSayfasi(o)),
+            child: const FittedBox(child: Text('TOPLU YÖNETİM')),
+          ),
+        ),
+      ]),
+      if (o.ticariBorclar.isNotEmpty || o.anlasmalar.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: () => alttanAc(context, (_) => TedarikcilerSayfasi(o)),
+          child: Kutu(
+            padding: const EdgeInsets.all(12),
+            kenar: o.ticariBorclar.any((b) => b.gecikenGun > 0) ? kirmizi : null,
+            child: Row(children: [
+              const Icon(Icons.receipt_long_rounded, color: turuncu, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Ticari borç ${tl(o.ticariBorcToplam)}', style: baslikStili.copyWith(fontSize: 14)),
+                  Text(
+                    o.ticariBorclar.isEmpty
+                        ? '${o.anlasmalar.length} anlaşma'
+                        : 'En yakın vade ${max(0, o.ticariBorclar.map((b) => b.vadeGunu).reduce(min) - o.bugun)} gün sonra • ${o.anlasmalar.length} anlaşma',
+                    style: bilgiStili.copyWith(fontSize: 11.5),
+                  ),
+                ]),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: soluk),
+            ]),
+          ),
+        ),
+      ],
       if (o.sevkiyatlar.isNotEmpty) ...[
         const Bolum('Yoldaki sevkiyatlar'),
         Padding(
@@ -444,7 +587,14 @@ class LojistikSayfasi extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${_adet(v.adet)} ${meslekBul(v.urun).sektor.urun} → ${_hedefAdi(v)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: baslikStili.copyWith(fontSize: 13.5)),
+                      Row(children: [
+                        Flexible(
+                          child: Text('${_adet(v.adet)} ${meslekBul(v.urun).sektor.urun} → ${_hedefAdi(v)}',
+                              maxLines: 1, overflow: TextOverflow.ellipsis, style: baslikStili.copyWith(fontSize: 13.5)),
+                        ),
+                        if (v.soguk) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.ac_unit_rounded, size: 14, color: mavi)),
+                        if (v.gecikiyor) const Padding(padding: EdgeInsets.only(left: 4), child: Cip('Gecikiyor', renk: kirmizi)),
+                      ]),
                       Text('${v.kaynak}${v.araclar.isEmpty ? '' : ' • ${v.araclar}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11.5)),
                       const SizedBox(height: 6),
                       Ilerleme(v.ilerleme, renk: mavi, kalinlik: 5),
@@ -528,6 +678,7 @@ class _DepoKarti extends StatelessWidget {
               Text('Sv. ${d.seviye} • ${d.kapasitePalet.round()} palet • ${tl(o.depoGideri(d))} / 30 dk', style: bilgiStili),
             ]),
           ),
+          if (d.soguk) const Cip('Soğuk hava', renk: mavi, ikon: Icons.ac_unit_rounded),
         ]),
         const SizedBox(height: 12),
         Row(children: [
@@ -545,7 +696,18 @@ class _DepoKarti extends StatelessWidget {
               child: Row(children: [
                 Text(meslekBul(e.key).ikon, style: const TextStyle(fontSize: 18)),
                 const SizedBox(width: 8),
-                Expanded(child: Text('${meslekBul(e.key).ad} malı', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5))),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${meslekBul(e.key).ad} malı', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                    if (d.urunStok[e.key] != null)
+                      Text(
+                        d.urunStok[e.key]!.urunler.map((u) => '${urunleri(meslekBul(e.key))[u].ad} ${_adet(d.urunStok[e.key]!.miktar(u))}').join(' • '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: bilgiStili.copyWith(fontSize: 11),
+                      ),
+                  ]),
+                ),
                 Text('${_adet(e.value)} ad. • ${tlKurus(d.maliyet[e.key] ?? 0)}',
                     style: const TextStyle(color: soluk, fontSize: 12.5, fontWeight: FontWeight.w600, fontFeatures: rakam)),
               ]),
@@ -562,6 +724,23 @@ class _DepoKarti extends StatelessWidget {
           ),
           Switch(value: d.otomatik, onChanged: (v) => o.depoOtomatik(d, v)),
         ]),
+        if (!d.soguk) ...[
+          const SizedBox(height: 4),
+          Row(children: [
+            const Icon(Icons.ac_unit_rounded, size: 18, color: mavi),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Soğuk hava deposu', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                Text('Bozulabilir mal 1,6 kat dayanır • elektrik ${tl(o.sogukEnerjiGideri(d))} / 30 dk', style: bilgiStili.copyWith(fontSize: 11.5)),
+              ]),
+            ),
+            TextButton(
+              onPressed: o.para >= o.sogukDepoUcreti(d) ? () => o.sogukDepoYap(d) : null,
+              child: Text('Kur ${tl(o.sogukDepoUcreti(d))}'),
+            ),
+          ]),
+        ],
         const SizedBox(height: 10),
         Row(children: [
           Expanded(

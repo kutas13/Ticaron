@@ -686,6 +686,11 @@ extension StokYonetimi on Oyun {
 
   // --- Toplu yönetim ---
 
+  void otoSiparisAyarla(Sube s, bool acik) {
+    s.otoSiparis = acik;
+    _bildir();
+  }
+
   /// Şubeye özel ürün kuralı (null: kaldır, zincir kuralı geçerli olur).
   void urunAyariYap(Sube s, int i, StokAyari? a) {
     if (a == null) {
@@ -754,7 +759,8 @@ extension StokYonetimi on Oyun {
   double sogukDepoUcreti(Depo d) => _bin(120000 * endeks * (0.7 + 0.3 * d.seviye));
 
   /// Soğuk hava deposunun elektrik gideri (30 dakikada).
-  double depoEnerji(Depo d) => d.soguk ? (6000 * endeks * (0.6 + 0.4 * d.seviye)).roundToDouble() : 0;
+  double depoEnerji(Depo d) => d.soguk ? sogukEnerjiGideri(d) : 0;
+  double sogukEnerjiGideri(Depo d) => (6000 * endeks * (0.6 + 0.4 * d.seviye)).roundToDouble();
 
   bool sogukDepoYap(Depo d) {
     if (d.soguk) return false;

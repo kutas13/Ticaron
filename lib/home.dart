@@ -17,6 +17,7 @@ import 'onboarding.dart';
 import 'online.dart';
 import 'parts.dart';
 import 'sound.dart';
+import 'stock_ui.dart';
 import 'store_ui.dart';
 import 'theme.dart';
 import 'upcoming.dart';
@@ -861,6 +862,17 @@ class _StokKarti extends StatelessWidget {
             Text('${yolda.round()} ${s.meslek.sektor.urun}', style: const TextStyle(color: mavi, fontWeight: FontWeight.w800, fontFeatures: rakam)),
           ]),
         ],
+        if (s.raftakiler.any((i) => !o.stokta(s, i)) && s.stok >= 1) ...[
+          const SizedBox(height: 6),
+          Row(children: [
+            const Icon(Icons.warning_amber_rounded, size: 16, color: turuncu),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text('Biten ürün: ${s.raftakiler.where((i) => !o.stokta(s, i)).map((i) => urunleri(s.meslek)[i].ad).join(', ')}',
+                  maxLines: 2, style: bilgiStili.copyWith(fontSize: 12.5, color: turuncu)),
+            ),
+          ]),
+        ],
         if (s.var_('mudur')) ...[
           const SizedBox(height: 6),
           Row(children: [
@@ -890,6 +902,14 @@ class _StokKarti extends StatelessWidget {
             ),
           ],
         ]),
+        const SizedBox(height: 10),
+        OyunButonu(
+          renk: mor,
+          yukseklik: 44,
+          ikon: Icons.view_list_rounded,
+          onTap: () => alttanAc(context, (_) => UrunStoguSayfasi(o, s)),
+          child: const FittedBox(child: Text('ÜRÜN STOĞU, KURALLAR, RAPOR')),
+        ),
       ]),
     );
   }
