@@ -390,7 +390,7 @@ void main() {
     o.fabrikaHedefi(f, 'p');
     final once = o.toplamSatis;
     final rapor = o.cevrimdisi(const Duration(minutes: 40));
-    expect(rapor.gun, closeTo(3600 / gunSuresi, 1e-9));
+    expect(rapor.gun, closeTo(2400 / gunSuresi, 1e-9));
     expect(f.buAy.uretim + f.gecenAy.uretim, greaterThan(20));
     expect(o.toplamSatis, greaterThan(once));
     expect(o.siparisSayisi, greaterThan(0), reason: 'ham madde kendiliğinden alındı');
