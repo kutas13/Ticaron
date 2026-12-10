@@ -173,11 +173,11 @@ class _UrunPiyasaSayfasiState extends State<UrunPiyasaSayfasi> {
         Satir(ad, tl(taban * katsayi), alt: alt ?? '${_degisim(katsayi - 1)} ülke ortalamasına göre');
     final uretim = uretimBolgeleri[m.ad];
     return [
-      satir('İstanbul, Ankara, İzmir', kademeFiyatFarki[2]),
-      satir('Orta ölçekli iller', kademeFiyatFarki[1]),
-      satir('Küçük iller', kademeFiyatFarki[0]),
+      satir('İstanbul, Ankara, İzmir', ortalamaFiyatSeviyesi(2)),
+      satir('Orta ölçekli iller', ortalamaFiyatSeviyesi(1)),
+      satir('Küçük iller', ortalamaFiyatSeviyesi(0)),
       if (uretim != null)
-        satir('Üretim bölgeleri', kademeFiyatFarki[1] * uretimBolgesiFarki,
+        satir('Üretim bölgeleri', ortalamaFiyatSeviyesi(1) * uretimBolgesiFarki,
             alt: '${uretim.take(4).map((p) => ilBul(p).ad).join(', ')}: ürün üretildiği yerde ucuz'),
       Satir('Senin ilin: ${s.il.ad}', tl(taban * ilFiyatFarki(s.il, m)), renk: altin, kalin: true),
     ];

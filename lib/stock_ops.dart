@@ -277,7 +277,7 @@ extension StokYonetimi on Oyun {
     final sg = (soguk ?? true) && f.soguk && _sogukGerekli(m, urun);
     final n = nakliyeHesapla(palet, mesafe(f.plaka, hedefPlaka),
         endeks: endeks,
-        ucretCarpani: _nakliyeUcretCarpani * f.nakliyeCarpani * (sg ? 1 + frigorifikFarki : 1),
+        ucretCarpani: _nakliyeUcretCarpani * f.nakliyeCarpani * lojistikCarpani(f.plaka, hedefPlaka) * (sg ? 1 + frigorifikFarki : 1),
         sureCarpani: _nakliyeSureCarpani,
         hazirlik: f.hazirlik);
     return Teklif(m, f.plaka, hedefPlaka, adet, birim, sabitAlis != null ? anlasmaIndirimi : toplu + sadakat, n,

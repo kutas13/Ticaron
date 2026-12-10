@@ -13,11 +13,11 @@ import 'finance_ui.dart';
 import 'game.dart';
 import 'jobs_ui.dart';
 import 'logistics_ui.dart';
-import 'map.dart';
 import 'market_ui.dart';
 import 'onboarding.dart';
 import 'online.dart';
 import 'parts.dart';
+import 'province_ui.dart';
 import 'sound.dart';
 import 'staff_ui.dart';
 import 'stock_ui.dart';
@@ -1340,11 +1340,7 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
         Cip('${81 - o.ilSayisi} il seni bekliyor', renk: ana, ikon: Icons.explore_rounded),
       ]),
       const SizedBox(height: 12),
-      TurkiyeHaritasi(
-          secili: secili,
-          subeli: o.subeler.map((s) => s.plaka).toSet(),
-          fabrikali: o.fabrikalar.map((f) => f.plaka).toSet(),
-          onSec: (x) => setState(() => secili = x.plaka)),
+      HaritaKatmanliGorunum(o, secili: secili, onSec: (x) => setState(() => secili = x.plaka)),
       const SizedBox(height: 12),
       Kutu(
         child: Column(children: [
@@ -1377,6 +1373,8 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
       ),
       const SizedBox(height: 10),
       FabrikaIlKarti(o, il),
+      const SizedBox(height: 10),
+      IlEkonomiKarti(o, il),
       const Bolum('Şubelerim', alt: 'Basınca Dükkan sekmesinde açılır.'),
       for (var i = 0; i < o.subeler.length; i++)
         Padding(

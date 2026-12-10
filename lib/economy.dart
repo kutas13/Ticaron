@@ -3,6 +3,7 @@
 import 'dart:math';
 
 import 'data.dart';
+import 'provinces.dart';
 
 /// Oyun gerçek dakikayla ilerler: içerideki "gün" 1 dakika, ödemelerin yapıldığı
 /// "ay" (dönem) 30 dakikadır.
@@ -113,7 +114,11 @@ const sahilIlleri = {7, 48, 35, 9, 10, 17, 33, 31, 1, 22, 59, 61, 55};
 
 double mevsimCarpani(Meslek m, int plaka, int mevsim) {
   var c = _mevsimsel[m.ad]?[mevsim] ?? (m.sektor.ad == 'Turizm' ? const [0.6, 1.0, 1.6, 0.9][mevsim] : 1.0);
-  if (m.sektor.ad == 'Turizm' && sahilIlleri.contains(plaka)) c *= mevsim == 2 ? 1.35 : 0.85;
+  if (m.sektor.ad == 'Turizm') {
+    // Turizm yoğunluğu yüksek ilde yaz çok hareketli, diğer mevsimler sönüktür (G06).
+    final t = ilBul(plaka).turizmOrani;
+    c *= mevsim == 2 ? 0.9 + 0.6 * t : 1.0 - 0.18 * t;
+  }
   return c;
 }
 

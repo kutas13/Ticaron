@@ -235,7 +235,7 @@ extension MeslekMekanigi4 on Oyun {
     return tarimB(s).alan + (d is TarimDurumu ? d.arazi : 0);
   }
 
-  double donumFiyati(Sube s) => (60000 * (0.5 + 0.5 * s.il.kira) * endeks).roundToDouble();
+  double donumFiyati(Sube s) => (60000 * (0.5 + 0.5 * s.il.kira) * (0.9 + 0.2 * s.il.tarimOrani) * endeks).roundToDouble();
 
   bool araziAl(Sube s, double donum) {
     final d = mekanik(s);
@@ -282,8 +282,8 @@ extension MeslekMekanigi4 on Oyun {
     final d = mekanik(s);
     final b = tarimB(s);
     if (d is! TarimDurumu) return 0;
-    if (b.hayvan) return d.ekili * b.verim * d.saglik * _hayvanMevsimi(s, d.hava);
-    return d.ekili * b.verim * d.saglik * gubreler[d.gubre].$2;
+    if (b.hayvan) return d.ekili * b.verim * d.saglik * _hayvanMevsimi(s, d.hava) * s.il.tarimVerimi;
+    return d.ekili * b.verim * d.saglik * gubreler[d.gubre].$2 * s.il.tarimVerimi;
   }
 
   /// Ürünü rafa koyar; sığmayan ya da rafta olmayan kısım toptancıya (alış fiyatının %90'ı) satılır.
@@ -425,7 +425,7 @@ extension MeslekMekanigi4 on Oyun {
 
   double otelGeceFiyati(Sube s, int plaka, {required bool garantili}) {
     final kendi = subeler.any((x) => x.plaka == plaka && arketipi(x.meslek) == Arketip.konaklama);
-    return (2200 * endeks * (0.6 + 0.4 * ilBul(plaka).kira) * mevsimCarpani(meslekBul('Pansiyon'), plaka, tarih.mevsim) * (garantili ? 0.85 : 1) * (kendi ? 0.75 : 1))
+    return (2200 * endeks * (0.6 + 0.4 * ilBul(plaka).kira) * (0.9 + 0.2 * ilBul(plaka).turizmOrani) * mevsimCarpani(meslekBul('Pansiyon'), plaka, tarih.mevsim) * (garantili ? 0.85 : 1) * (kendi ? 0.75 : 1))
         .roundToDouble();
   }
 
@@ -465,7 +465,7 @@ extension MeslekMekanigi4 on Oyun {
   double paketTalebi(Sube s, TurPaketi p) {
     final sezon = mevsimCarpani(s.meslek, p.plaka, Tarih.gunden(p.kalkis).mevsim);
     final c = p.fiyat / (p.maliyet * 1.3 * (1 + s.meslek.sektor.kdv));
-    return p.kontenjan * 0.12 * sezon * istek(c, 1.2) * s.il.talep;
+    return p.kontenjan * 0.12 * sezon * istek(c, 1.2) * ilTalebi(s);
   }
 
   void _turizmGunu(Sube s, TurizmDurumu d) {

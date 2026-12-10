@@ -265,7 +265,7 @@ class _FabrikaKurFormuState extends State<FabrikaKurFormu> {
           Kutu(
             child: Column(children: [
               Satir('Kurulum', tl(ucret), alt: 'il kira çarpanı ×${il.kira.toStringAsFixed(2).replaceAll('.', ',')}'),
-              Satir('İşçi', '${tur.isci} kişi', alt: '${tl(o.endeks * fabrikaIsciMaasi * (0.85 + 0.15 * il.kira))} / kişi / 30 dk'),
+              Satir('İşçi', '${tur.isci} kişi', alt: '${tl(o.endeks * fabrikaIsciMaasi * il.veri.maas)} / kişi / 30 dk'),
               Satir('Elektrik + bakım', tl((tur.elektrik + tur.bakim) * o.endeks), alt: 'tam çalışırken, 30 dk'),
               Satir('Kira', tl(tur.kira * (0.5 + 0.5 * il.kira) * o.endeks), alt: 'arsa alınırsa ödenmez'),
               Satir('Depolama', '${tur.stokPalet.round()} palet', alt: 'parti süresi ${sureYazi(tur.sure)}'),

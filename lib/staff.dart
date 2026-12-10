@@ -98,7 +98,7 @@ int tohumKar(List<int> l) {
 }
 
 /// Maaş piyasası (başlangıç fiyatlarıyla): rolün maaşı, il maaş seviyesine göre (fabrikadaki gibi kira çarpanıyla).
-double piyasaMaasi(String rol, int plaka) => rolBul(rol).maas * (0.85 + 0.15 * ilBul(plaka).kira);
+double piyasaMaasi(String rol, int plaka) => rolBul(rol).maas * ilBul(plaka).veri.maas;
 
 /// Mutluluk 0-100 → verim çarpanı: 70'te 1,0; 0'da 0,55; 100'de 1,1.
 double mutlulukCarpani(double m) => m <= 70 ? 0.55 + 0.45 * (m.clamp(0, 70) / 70) : 1 + 0.1 * ((m - 70).clamp(0, 30) / 30);

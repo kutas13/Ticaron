@@ -86,14 +86,15 @@ double fiyatHassasiyeti(Meslek m, int urun) => _hassasiyetOnbellegi.putIfAbsent(
 
 String hassasiyetAdi(double h) => h < 0.8 ? 'Temel ihtiyaç' : (h < 1.1 ? 'Standart' : (h < 1.35 ? 'İsteğe bağlı' : 'Lüks'));
 
-/// İl büyüklüğüne göre (küçük, orta, büyükşehir) satış fiyatı çarpanı ve üretim bölgesi farkı.
+/// İl büyüklüğüne göre (küçük, orta, büyükşehir) ortalama satış fiyatı çarpanı (eski sabit; il bazlı değer artık
+/// lib/provinces.dart fiyatSeviyesi) ve üretim bölgesi farkı.
 const kademeFiyatFarki = [0.96, 1.02, 1.07];
 const uretimBolgesiFarki = 0.94;
 
 /// Bir ildeki satış fiyatı çarpanı (ülke ortalaması yaklaşık 1): büyük şehirler pahalı,
 /// ürünün üretildiği iller ucuzdur.
 double ilFiyatFarki(Il il, Meslek m) {
-  var c = kademeFiyatFarki[il.buyukluk];
+  var c = il.veri.fiyatSeviyesi;
   if (uretimBolgeleri[m.ad]?.contains(il.plaka) ?? false) c *= uretimBolgesiFarki;
   return c;
 }

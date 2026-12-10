@@ -410,7 +410,7 @@ extension MeslekMekanigi2 on Oyun {
   double gunlukKayitTahmini(Sube s) {
     final d = mekanik(s);
     final a = d is UyelikDurumu ? d.aidat : 1.0;
-    return uyeKontenjani(s) * 0.02 * kayitDonemi(s.meslekAdi, tarih.ay) * s.il.talep * istek(a) * (0.75 + 0.1 * s.memnuniyet);
+    return uyeKontenjani(s) * 0.02 * kayitDonemi(s.meslekAdi, tarih.ay) * ilTalebi(s) * istek(a) * (0.75 + 0.1 * s.memnuniyet);
   }
 
   double gunlukAyrilmaOrani(Sube s) {

@@ -143,7 +143,7 @@ extension MeslekMekanigi3 on Oyun {
     for (final a in d.araclar) {
       gider += aracPiyasaDegeri(a) * 0.0003;
       if (talepli.contains(a.id)) continue;
-      final p = 0.06 * s.il.talep * istek(a.ilan, 1.3) * (a.sifir ? 0.7 : 1) * mevsimCarpani(s.meslek, s.plaka, tarih.mevsim);
+      final p = 0.06 * ilTalebi(s) * istek(a.ilan, 1.3) * (a.sifir ? 0.7 : 1) * mevsimCarpani(s.meslek, s.plaka, tarih.mevsim);
       if (_mkR.nextDouble() < p) {
         d.alicilar.add(AracTeklifi(a.model, a.yas(bugun), (aracIlanFiyati(a) * (0.9 + 0.1 * _mkR.nextDouble())).roundToDouble(), bugun + 2, arac: a.id));
       }
@@ -278,7 +278,7 @@ extension MeslekMekanigi3 on Oyun {
   // --- Müteahhitlik ---
 
   /// Daire satış fiyatı (110 m² net, KDV dahil) ve m² fiyatı ilin talebine göre.
-  double daireM2Fiyati(int plaka) => 32000 * (0.6 + 0.4 * ilBul(plaka).kira) * endeks;
+  double daireM2Fiyati(int plaka) => mulkFiyati(plaka);
   double daireFiyati(int plaka) => (daireM2Fiyati(plaka) * 110).roundToDouble();
   double insaatM2Maliyeti(int plaka) => 18000 * (0.9 + 0.1 * ilBul(plaka).kira) * endeks;
   double daireKirasi(int plaka) => (daireFiyati(plaka) * 0.004).roundToDouble();
@@ -298,7 +298,7 @@ extension MeslekMekanigi3 on Oyun {
     for (var i = 0; i < 3; i++) {
       final plaka = i == 0 ? s.plaka : iller[_mkR.nextInt(iller.length)];
       final m2 = ((500 + _mkR.nextDouble() * 2500) / 50).round() * 50.0;
-      d.arsaTeklifleri.add(Arsa(0, plaka, m2, (m2 * daireM2Fiyati(plaka) * 0.25 * (0.85 + 0.3 * _mkR.nextDouble())).roundToDouble()));
+      d.arsaTeklifleri.add(Arsa(0, plaka, m2, (m2 * mulkFiyati(plaka, arsa: true) * (0.85 + 0.3 * _mkR.nextDouble())).roundToDouble()));
     }
   }
 
@@ -364,7 +364,7 @@ extension MeslekMekanigi3 on Oyun {
         continue;
       }
       final il = ilBul(p.plaka);
-      final olasilik = 0.035 * il.talep * istek(d.fiyat, 1.2);
+      final olasilik = 0.035 * ilTalebiSektor(il, meslekBul('Emlakçı').sektor) * istek(d.fiyat, 1.2);
       for (var i = p.satilik; i > 0; i--) {
         if (_mkR.nextDouble() >= olasilik) continue;
         final fiyat = daireFiyati(p.plaka) * d.fiyat;

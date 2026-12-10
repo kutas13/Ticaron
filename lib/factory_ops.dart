@@ -99,7 +99,7 @@ extension FabrikaYonetimi on Oyun {
 
   // --- Giderler (aylık = 30 dakika) ---
 
-  double isciMaasi(Fabrika f) => (fabrikaIsciMaasi * endeks * (0.85 + 0.15 * f.il.kira) * (1 + f.isciZam)).roundToDouble();
+  double isciMaasi(Fabrika f) => (fabrikaIsciMaasi * endeks * f.il.veri.maas * (1 + f.isciZam)).roundToDouble();
   double fabrikaMaasi(Fabrika f) => f.isci * isciMaasi(f);
 
   /// Tam çalışırken; dururken %15'i (bekleme), durdurulmuşsa %5'i yanar.
@@ -164,7 +164,7 @@ extension FabrikaYonetimi on Oyun {
   bool fabrikaTuruAcik(FabrikaTuru t) => enYuksekDeger >= t.gerekenDeger;
   int get fabrikaLimiti => fabrikaSiniri[asama.clamp(0, fabrikaSiniri.length - 1)];
 
-  double fabrikaKurulumUcreti(FabrikaTuru t, Il il) => _bin(t.kurulum * (0.75 + 0.25 * il.kira) * endeks);
+  double fabrikaKurulumUcreti(FabrikaTuru t, Il il) => _bin(t.kurulum * (0.75 + 0.25 * il.kira) * il.fabrikaMaliyeti * endeks);
 
   String? fabrikaKurSorunu(FabrikaTuru t, Il il) {
     if (!fabrikaTuruAcik(t)) return 'Şirket değeri ${tl(t.gerekenDeger)} olunca açılır';
@@ -276,7 +276,7 @@ extension FabrikaYonetimi on Oyun {
     _bildir();
   }
 
-  double arsaFiyati(Fabrika f) => _bin(fabrikaKiraBrut(f) * 12 * 6);
+  double arsaFiyati(Fabrika f) => _bin(fabrikaKiraBrut(f) * 12 * 6 * f.il.arsaCarpani * pow(ilEndeksi(f.plaka), 1.5));
 
   /// Arsa ve binayı satın al: kira biter, arsa değeri enflasyonla artar.
   bool arsaAl(Fabrika f) {

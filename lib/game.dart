@@ -11,6 +11,7 @@ import 'finance.dart';
 import 'jobs.dart';
 import 'market.dart';
 import 'products.dart';
+import 'provinces.dart';
 import 'sound.dart';
 import 'staff.dart';
 import 'stock.dart';
@@ -22,6 +23,7 @@ export 'finance.dart';
 export 'jobs.dart';
 export 'market.dart';
 export 'products.dart';
+export 'provinces.dart';
 export 'staff.dart';
 export 'stock.dart';
 export 'suppliers.dart';
@@ -31,6 +33,7 @@ part 'jobs_ops.dart';
 part 'jobs_ops2.dart';
 part 'jobs_ops3.dart';
 part 'jobs_ops4.dart';
+part 'provinces_ops.dart';
 part 'staff_ops.dart';
 part 'stock_ops.dart';
 
@@ -636,6 +639,10 @@ class Oyun extends ChangeNotifier {
   final Map<String, ZincirAyari> zincirAyarlari = {};
   int _kimlikSayaci = 0;
 
+  /// İllerin birikmiş ekonomik büyüme endeksi ve olay etkileri (G06); yalnızca 1'den ayrılanlar tutulur.
+  final Map<int, double> ilEkonomiEndeksi = {}, ilBuyumeSokulari = {};
+  int ilEkonomiYili = 0;
+
   /// Fabrikalar (G03), fabrikalara giden ve fabrikalar arası yoldaki mal.
   final List<Fabrika> fabrikalar = [];
   final List<FabrikaSevki> fabrikaSevkleri = [];
@@ -879,7 +886,7 @@ class Oyun extends ChangeNotifier {
 
   /// [carpan]: soğutmalı araç gibi ek ücret çarpanı.
   Nakliye nakliye(int a, int b, double palet, {bool tedarik = true, double carpan = 1}) => nakliyeHesapla(palet, mesafe(a, b),
-      endeks: endeks, ucretCarpani: _nakliyeUcretCarpani * carpan, sureCarpani: _nakliyeSureCarpani, hazirlik: tedarik ? 12 : 4);
+      endeks: endeks, ucretCarpani: _nakliyeUcretCarpani * carpan * lojistikCarpani(a, b), sureCarpani: _nakliyeSureCarpani, hazirlik: tedarik ? 12 : 4);
 
   /// İl toptancısının teklifi: peşin, standart kalite. Soğuk ürün varsa soğutmalı araçla gelir.
   /// [urun] verilirse yalnızca o ürün, ürünün kendi arzına göre fiyatlanır.
@@ -961,7 +968,7 @@ class Oyun extends ChangeNotifier {
   /// Saniyede gelen talep (ürün adedi, kapasite sınırı olmadan).
   double talep(Sube s) {
     return s.temelAdet *
-        s.il.talep *
+        ilTalebi(s) *
         (1 + 0.2 * (s.seviye - 1)) *
         fiyatEtkisi(s) *
         s.ik.talep *
@@ -999,7 +1006,7 @@ class Oyun extends ChangeNotifier {
 
   // --- Giderler ---
 
-  double kiraBrut(Sube s) => (temelKira * s.il.kira * s.meslek.kademeBilgisi.gelir * (1 + 0.12 * (s.seviye - 1)) * endeks).roundToDouble();
+  double kiraBrut(Sube s) => (temelKira * s.il.kira * pow(ilEndeksi(s.plaka), 0.8) * s.meslek.kademeBilgisi.gelir * (1 + 0.12 * (s.seviye - 1)) * endeks).roundToDouble();
   double aylikKira(Sube s) => s.mulk ? 0 : kiraBrut(s);
   double aylikFatura(Sube s) => (temelFatura * s.meslek.kademeBilgisi.gelir * (1 + 0.1 * (s.seviye - 1)) * endeks).roundToDouble();
   double maas(Calisan c) => (c.maas * endeks).roundToDouble();
@@ -1815,7 +1822,10 @@ class Oyun extends ChangeNotifier {
       h.add(AyHesabi(ay));
       if (h.length > 7) h.removeAt(0);
     }
-    if (tarih.ay == 1) _haber('🎆', 'Mutlu yıllar! ${tarih.yil} yılına girdik.');
+    if (tarih.ay == 1) {
+      if (tarih.yil > ilEkonomiYili) ilYillikGuncelle();
+      _haber('🎆', 'Mutlu yıllar! ${tarih.yil} yılına girdik.');
+    }
     _hedefleriYenile();
     ayBitti?.call(o);
   }
@@ -1887,6 +1897,7 @@ class Oyun extends ChangeNotifier {
         ..._stokKaydi(),
         ..._fabrikaKaydi(),
         ..._ikKaydi(),
+        ..._ilKaydi(),
       });
 
   /// Eski sürümün kayıtlarında olmayan alanlar varsayılan değer alır.
@@ -1993,6 +2004,7 @@ class Oyun extends ChangeNotifier {
     o._fabrikaYukle(j);
     o._mekanikYukle();
     o._ikYukle(j);
+    o._ilYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }
