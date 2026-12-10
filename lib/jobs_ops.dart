@@ -22,7 +22,7 @@ extension MeslekMekanigi on Oyun {
 
   void mkOtoAyarla(Sube s, bool acik) {
     mekanik(s).oto = acik;
-    notifyListeners();
+    _bildir();
   }
 
   /// Mekaniksiz günlük hizmet kapasitesi (satış birimi, kasiyer hariç); seviyeyle büyür.
@@ -260,7 +260,7 @@ extension MeslekMekanigi on Oyun {
     s.yatirim += u;
     d.rafSeviye++;
     mkEtkiHesapla(s);
-    notifyListeners();
+    _bildir();
     return true;
   }
 
@@ -276,7 +276,7 @@ extension MeslekMekanigi on Oyun {
       ..kampanya = oran.clamp(0.05, 0.3)
       ..kampanyaBitis = bugun + gun.clamp(1, 14);
     mkEtkiHesapla(s);
-    if (!otomatik) notifyListeners();
+    if (!otomatik) _bildir();
     return true;
   }
 
@@ -285,7 +285,7 @@ extension MeslekMekanigi on Oyun {
     if (d is! MarketDurumu) return;
     d.kampanya = 0;
     mkEtkiHesapla(s);
-    notifyListeners();
+    _bildir();
   }
 
   void _marketGunu(Sube s, MarketDurumu d) {
@@ -344,7 +344,7 @@ extension MeslekMekanigi on Oyun {
       d.katkiMaliyet = (d.katki * d.katkiMaliyet + k) / (d.katki + katkiKg);
       d.katki += katkiKg;
     }
-    if (!otomatik) notifyListeners();
+    if (!otomatik) _bildir();
     return true;
   }
 
@@ -352,7 +352,7 @@ extension MeslekMekanigi on Oyun {
     final d = mekanik(s);
     if (d is! FirinDurumu) return;
     d.hedef = hedef.clamp(0.0, firinKapasitesi(s)).roundToDouble();
-    notifyListeners();
+    _bildir();
   }
 
   double firinYukseltmeUcreti(Sube s) {
@@ -367,7 +367,7 @@ extension MeslekMekanigi on Oyun {
     if (!_ode(u)) return false;
     s.yatirim += u;
     d.firin++;
-    notifyListeners();
+    _bildir();
     return true;
   }
 
@@ -423,7 +423,7 @@ extension MeslekMekanigi on Oyun {
     s.yatirim += u;
     d.masa++;
     mkEtkiHesapla(s);
-    notifyListeners();
+    _bildir();
     return true;
   }
 
@@ -432,7 +432,7 @@ extension MeslekMekanigi on Oyun {
     if (d is! RestoranDurumu || d.asci >= enFazlaAsci(s) || para < asciMaasi()) return false;
     d.asci++;
     mkEtkiHesapla(s);
-    if (!otomatik) notifyListeners();
+    if (!otomatik) _bildir();
     return true;
   }
 
@@ -441,7 +441,7 @@ extension MeslekMekanigi on Oyun {
     if (d is! RestoranDurumu || d.asci <= 1) return false;
     d.asci--;
     mkEtkiHesapla(s);
-    notifyListeners();
+    _bildir();
     return true;
   }
 
@@ -452,7 +452,7 @@ extension MeslekMekanigi on Oyun {
       ..bol = bol
       ..smmIz = s.buAy.smm;
     mkEtkiHesapla(s);
-    notifyListeners();
+    _bildir();
   }
 
   /// Bir menü çeşidinin tarif maliyeti (porsiyon dahil, KDV hariç) ve satış fiyatı.

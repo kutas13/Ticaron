@@ -27,6 +27,8 @@ export 'suppliers.dart';
 part 'factory_ops.dart';
 part 'jobs_ops.dart';
 part 'jobs_ops2.dart';
+part 'jobs_ops3.dart';
+part 'jobs_ops4.dart';
 part 'stock_ops.dart';
 
 /// Bir dükkanın (ya da merkezin) bir aylık gelir tablosu. Tutarlar KDV hariç.
