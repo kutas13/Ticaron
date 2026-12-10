@@ -92,8 +92,10 @@ extension PazarPayiOps on Oyun {
     final eskiIl = {for (final a in pazarHucrelerim) if (ilLideriMi(pazar.hucreler[a])) a};
     final eskiTr = {for (final sk in pazarSektorlerim) if (pazarTurkiyeLideri(sk)) sk};
     final ilkVeri = pazar.bos;
+    final eskiHucreler = Map<int, PazarHucresi>.of(pazar.hucreler);
     pazar.sunucudan(j, t);
     if (!ilkVeri) {
+      _gercekRakipHaberleri(eskiHucreler);
       for (final a in pazarHucrelerim) {
         if (ilLideriMi(pazar.hucreler[a]) && !eskiIl.contains(a)) {
           _haber('🏆', '${ilBul(a ~/ 100).ad} ${sektorler[a % 100].ad.toLowerCase()} pazarında lider oldun.');

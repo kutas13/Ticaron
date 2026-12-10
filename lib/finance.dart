@@ -39,6 +39,11 @@ class Banka {
   /// Merkez bankası politika faizi ve yıllık enflasyon.
   double politika, enflasyon;
 
+  /// G08 haber olaylarının geçici etkisi (politika faizine ve yıllık enflasyona puan); kaydedilmez, olay bitince 0.
+  double olayFaizi = 0, olayEnflasyon = 0;
+  double get etkinPolitika => (politika + olayFaizi).clamp(0.03, 0.95).toDouble();
+  double get etkinEnflasyon => (enflasyon + olayEnflasyon).clamp(0.0, 0.95).toDouble();
+
   /// Fiyat endeksi: oyunun başında 1. Kira, maaş, fiyatlar bununla çarpılır.
   double endeks;
   int krediNotu;
@@ -64,9 +69,9 @@ class Banka {
 
   static const mevduatStopaji = 0.15;
 
-  double get mevduatFaizi => max(0.05, politika - 0.04);
-  double get krediFaizi => politika + 0.07 + (1900 - krediNotu) / 15000;
-  double get kmhFaizi => politika + 0.15;
+  double get mevduatFaizi => max(0.05, etkinPolitika - 0.04);
+  double get krediFaizi => etkinPolitika + 0.07 + (1900 - krediNotu) / 15000;
+  double get kmhFaizi => etkinPolitika + 0.15;
   double get toplamBorc => krediler.fold(0.0, (t, k) => t + k.kalan);
   double get aylikTaksit => krediler.fold(0.0, (t, k) => t + k.taksit);
 
@@ -146,15 +151,15 @@ class Banka {
       }
     }
     // Enflasyon ve para politikası. Enflasyon yavaşça hedefe iner; ara sıra şok gelir.
-    endeks *= 1 + enflasyon / 12;
+    endeks *= 1 + etkinEnflasyon / 12;
     enflasyon = (enflasyon + (0.15 - enflasyon) * 0.03 + normal(r) * 0.006).clamp(0.05, 0.9);
     final hedef = enflasyon + 0.05;
     final fark = hedef - politika;
     final adim = fark.abs() < 0.0075 ? 0.0 : (fark.abs() < 0.02 ? 0.01 : (fark.abs() < 0.05 ? 0.025 : 0.05)) * fark.sign;
     politika = (politika + adim).clamp(0.08, 0.9);
     s.karar = adim == 0
-        ? 'Merkez Bankası politika faizini ${yuzde(politika)} seviyesinde sabit bıraktı.'
-        : 'Merkez Bankası politika faizini ${(adim.abs() * 10000).round()} baz puan ${adim > 0 ? 'artırdı' : 'indirdi'}: ${yuzde(politika)}.';
+        ? 'Oyun içi Merkez Bankası politika faizini ${yuzde(politika)} seviyesinde sabit bıraktı.'
+        : 'Oyun içi Merkez Bankası politika faizini ${(adim.abs() * 10000).round()} baz puan ${adim > 0 ? 'artırdı' : 'indirdi'}: ${yuzde(politika)}.';
     faizGecmisi.add(politika);
     if (faizGecmisi.length > 24) faizGecmisi.removeAt(0);
     return s;

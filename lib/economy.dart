@@ -3,6 +3,7 @@
 import 'dart:math';
 
 import 'data.dart';
+import 'products.dart';
 import 'provinces.dart';
 
 /// Oyun gerçek dakikayla ilerler: içerideki "gün" 1 dakika, ödemelerin yapıldığı
@@ -141,6 +142,19 @@ class OlayTipi {
 
   /// Olay belli bir ilde mi geçer (festival gibi).
   final bool ilBazli;
+
+  /// G08: küresel haber olayı mı. Tarihten deterministik üretilir (news.dart), herkes aynı gün yaşar.
+  final bool kuresel;
+
+  /// Küresel olayın seçilme ağırlığı ve gelecek dönemde görünen olasılıklı ipucu cümlesi.
+  final double agirlik;
+  final String ipucu;
+
+  /// Tepe etkiler (olayın şiddeti ve kademesiyle ölçeklenir): maaş, kira (ilBazlıysa yalnız ilde), elektrik giderleri,
+  /// mülk fiyatı çarpanı; faiz (politika faizine puan), enflasyon (yıllık orana puan); il ekonomi endeksi oranı ve fabrika
+  /// kurulum çarpanı (etkilenen illerde); ürün arzı çarpanı (meslek bazında ya da tek üründe).
+  final double maas, kira, elektrik, mulk, faiz, enflasyon, ilEndeks, kurulum, arz, ulkeEtkisi, buyume;
+  final Map<String, double> arzMeslekleri;
   const OlayTipi(
     this.id,
     this.ad,
@@ -157,7 +171,25 @@ class OlayTipi {
     this.takvim = false,
     this.mevsimler = const {},
     this.ilBazli = false,
+    this.kuresel = false,
+    this.agirlik = 1,
+    this.ipucu = '',
+    this.maas = 1,
+    this.kira = 1,
+    this.elektrik = 1,
+    this.mulk = 1,
+    this.faiz = 0,
+    this.enflasyon = 0,
+    this.ilEndeks = 0,
+    this.kurulum = 1,
+    this.arz = 1,
+    this.ulkeEtkisi = 0,
+    this.buyume = 0,
+    this.arzMeslekleri = const {},
   });
+
+  /// Maaş, kira, elektrik, faiz ya da enflasyonu etkiliyor mu (herkesi ilgilendiren makro etki).
+  bool get makro => maas != 1 || kira != 1 || elektrik != 1 || faiz != 0 || enflasyon != 0;
 }
 
 const olayTipleri = <OlayTipi>[
@@ -184,15 +216,97 @@ const olayTipleri = <OlayTipi>[
       sektorler: {'Turizm': 1.4}),
   OlayTipi('kurban', 'Kurban Bayramı', '🐑', 'Kasap ve besicilerde yoğunluk, tatil bölgeleri dolu.',
       sure: 7, takvim: true, meslekler: {'Kasap': 2.5, 'Besici': 3.0, 'Kuaför': 1.3, 'Berber': 1.3}, sektorler: {'Turizm': 1.4}),
-  // Rastgele olaylar
-  OlayTipi('akaryakit', 'Motorine zam', '⛽', 'Nakliye ücretleri %15 arttı.', sure: 20, nakliye: 1.15),
-  OlayTipi('indirim', 'Akaryakıta indirim', '🛢️', 'Nakliye ücretleri %8 düştü.', sure: 15, nakliye: 0.92),
-  OlayTipi('kur', 'Kur şoku', '💱', 'Döviz yükseldi; ithal ürünlerin alış fiyatı arttı.',
-      sure: 30, alis: 1.12, alisSektorleri: {'Teknoloji', 'Otomotiv ve ulaşım', 'Enerji ve maden', 'Sağlık'}),
-  OlayTipi('kuraklik', 'Kuraklık', '🏜️', 'Tarım ürünleri pahalandı.',
-      sure: 30, alis: 1.2, alisSektorleri: {'Tarım ve hayvancılık', 'Yeme içme'}, mevsimler: {2, 3}),
-  OlayTipi('bereket', 'Bereketli hasat', '🌾', 'Hal fiyatları düştü.',
-      sure: 20, alis: 0.85, alisSektorleri: {'Tarım ve hayvancılık'}, mevsimler: {2, 3}),
+  // Küresel haber olayları (G08): tarihten deterministik üretilir, kademeli başlar ve söner.
+  OlayTipi('akaryakit', 'Akaryakıta zam', '⛽', 'Akaryakıt fiyatları arttı: nakliye ücretleri yükseldi, mal biraz pahalıya geliyor.',
+      sure: 20, kuresel: true, agirlik: 1.3, nakliye: 1.15, alis: 1.03, enflasyon: 0.015, ipucu: 'Petrol piyasasında fiyat baskısı sinyalleri var.'),
+  OlayTipi('indirim', 'Akaryakıta indirim', '🛢️', 'Akaryakıt fiyatları düştü: nakliye ücretleri geriledi.',
+      sure: 15, kuresel: true, agirlik: 0.7, nakliye: 0.92, ipucu: 'Rafineri çıkışında fiyat gevşemesi konuşuluyor.'),
+  OlayTipi('kur', 'Döviz kuru yükseldi', '💱', 'Döviz yükseldi; ithal ürünlerin alış fiyatı ve kredi maliyeti arttı.',
+      sure: 30,
+      kuresel: true,
+      alis: 1.12,
+      faiz: 0.02,
+      enflasyon: 0.015,
+      alisSektorleri: {'Teknoloji', 'Otomotiv ve ulaşım', 'Enerji ve maden', 'Sağlık'},
+      ipucu: 'Döviz piyasasında oynaklık artıyor.'),
+  OlayTipi('kuraklik', 'Kuraklık', '🏜️', 'Bölgede kuraklık: tarım geliri düştü, ilin ekonomisi zayıfladı, tarım ürünleri pahalandı.',
+      sure: 30,
+      kuresel: true,
+      ilBazli: true,
+      agirlik: 0.8,
+      mevsimler: {1, 2, 3},
+      alis: 1.08,
+      alisSektorleri: {'Tarım ve hayvancılık', 'Yeme içme'},
+      sektorler: {'Tarım ve hayvancılık': 0.78, 'Yeme içme': 0.95},
+      ilEndeks: -0.03,
+      buyume: -1.2,
+      ulkeEtkisi: 0.3,
+      ipucu: 'Yağış ölçümleri mevsim normallerinin altında kalıyor.'),
+  OlayTipi('bugday', 'Buğday üretimi düştü', '🌾', 'Buğday rekoltesi geriledi: un, ekmek ve tarım girdileri pahalandı, arz daralıyor.',
+      sure: 28,
+      kuresel: true,
+      agirlik: 0.6,
+      alis: 1.14,
+      alisSektorleri: {'Tarım ve hayvancılık', 'Yeme içme'},
+      arzMeslekleri: {'Çiftçi': 0.8, 'Fırın': 0.88, 'Simitçi': 0.88, 'Pideci': 0.9, 'Pastane': 0.92},
+      ipucu: 'Hububat rekolte tahminleri aşağı yönlü revize ediliyor.'),
+  OlayTipi('bereket', 'Bereketli hasat', '🌾', 'Hal fiyatları düştü: tarım ürünleri ucuzladı.',
+      sure: 20, kuresel: true, agirlik: 0.8, alis: 0.85, alisSektorleri: {'Tarım ve hayvancılık'}, mevsimler: {2, 3}, ipucu: 'Hasat öncesi rekolte beklentileri olumlu.'),
+  OlayTipi('turizm', 'Turizm sezonu başladı', '🏖️', 'İlde turizm sezonu açıldı: otel, yeme içme ve eğlence talebi arttı, kiralar yükseldi.',
+      sure: 30,
+      kuresel: true,
+      ilBazli: true,
+      agirlik: 1.1,
+      mevsimler: {1, 2},
+      sektorler: {'Turizm': 1.4, 'Yeme içme': 1.15, 'Medya ve eğlence': 1.15},
+      kira: 1.08,
+      ilEndeks: 0.025,
+      buyume: 0.8,
+      ulkeEtkisi: 0.25,
+      ipucu: 'Yabancı turist rezervasyonlarında artış bekleniyor.'),
+  OlayTipi('elektrik', 'Elektrik zammı', '💡', 'Elektrik tarifeleri arttı: fabrika, depo ve dükkân enerji giderleri yükseldi.',
+      sure: 30, kuresel: true, agirlik: 1.1, elektrik: 1.3, nakliye: 1.02, enflasyon: 0.01, ipucu: 'Enerji tarifelerinde değişiklik gündemde.'),
+  OlayTipi('tekstil', 'Tekstil ihracatı yükseldi', '🧵', 'Tekstil siparişleri arttı: atölyeler, butikler ve tekstil illeri canlandı.',
+      sure: 25,
+      kuresel: true,
+      agirlik: 0.9,
+      meslekler: {'Tekstil atölyesi': 1.35, 'Halıcı': 1.25, 'Terzi': 1.2, 'Butik': 1.1},
+      alis: 1.05,
+      alisSektorleri: {'Sanayi ve zanaat'},
+      ilEndeks: 0.02,
+      ipucu: 'Yurt dışı sipariş defterlerinde dolulaşma sinyali var.'),
+  OlayTipi('insaat', 'İnşaat malzemesi zamlandı', '🧱', 'Çimento, demir ve yapı malzemeleri pahalandı; mülk fiyatları da hafif arttı.',
+      sure: 28,
+      kuresel: true,
+      agirlik: 1,
+      alis: 1.14,
+      alisSektorleri: {'İnşaat ve emlak', 'Sanayi ve zanaat'},
+      mulk: 1.03,
+      ipucu: 'Yapı malzemesi üreticileri fiyat listelerini gözden geçiriyor.'),
+  OlayTipi('asgari', 'Asgari ücret artırıldı', '💼', 'Asgari ücret yükseldi: maaşlar ve alım gücü arttı, maliyetler de yükseldi.',
+      sure: 36, kuresel: true, agirlik: 0.9, maas: 1.16, genelTalep: 1.03, kira: 1.02, alis: 1.02, enflasyon: 0.015, ipucu: 'Ücret belirleme görüşmeleri sürüyor.'),
+  OlayTipi('faizIndirimi', 'Oyun içi Merkez Bankası faiz indirdi', '🏦', 'Faizler düştü: krediler ucuzladı, mevduat getirisi azaldı, harcamalar canlandı.',
+      sure: 30, kuresel: true, agirlik: 1, faiz: -0.05, genelTalep: 1.02, ipucu: 'Oyun içi Merkez Bankası\'nın gevşeme sinyali verdiği konuşuluyor.'),
+  OlayTipi('faizArtisi', 'Oyun içi Merkez Bankası faiz artırdı', '🏦', 'Faizler yükseldi: krediler pahalandı, mevduat getirisi arttı, harcamalar yavaşladı.',
+      sure: 30, kuresel: true, agirlik: 1, faiz: 0.05, genelTalep: 0.97, ipucu: 'Oyun içi Merkez Bankası\'nın sıkılaşma sinyali verdiği konuşuluyor.'),
+  OlayTipi('enflasyon', 'Enflasyon yükseldi', '📈', 'Fiyat artışı hızlandı: mal ve hizmetler pahalandı, harcamalar yavaşladı.',
+      sure: 30, kuresel: true, agirlik: 1, enflasyon: 0.07, alis: 1.03, genelTalep: 0.98, faiz: 0.01, ipucu: 'Öncü fiyat göstergeleri yukarı yönlü.'),
+  OlayTipi('arzSikintisi', 'Arz sıkıntısı', '📦', 'Üründe tedarik daraldı: stok bulmak zorlaştı, fiyat yükseliyor.',
+      sure: 15, kuresel: true, agirlik: 1.2, arz: 0.68, ipucu: 'Tedarik zincirinde aksama haberleri geliyor.'),
+  OlayTipi('tesvik', 'Yeni yatırım teşvikleri', '🎯', 'Teşvik paketi açıklandı: bazı illerde yatırım ucuzladı, krediler hafif ucuzladı.',
+      sure: 35,
+      kuresel: true,
+      agirlik: 0.9,
+      faiz: -0.01,
+      kurulum: 0.88,
+      ilEndeks: 0.02,
+      buyume: 1.0,
+      ipucu: 'Yatırım teşvik paketi hazırlığı sürüyor.'),
+  OlayTipi('durgunluk', 'Piyasada durgunluk', '📉', 'Tüketici harcamaları azaldı.',
+      sure: 40, kuresel: true, agirlik: 0.8, genelTalep: 0.9, ipucu: 'Tüketici güven endeksi geriliyor.'),
+  OlayTipi('canlanma', 'Piyasa canlandı', '📈', 'Tüketici güveni arttı, harcamalar yükseldi.',
+      sure: 30, kuresel: true, agirlik: 0.8, genelTalep: 1.08, ipucu: 'Tüketici güveninde toparlanma işaretleri var.'),
+  // Kişisel / rastgele olaylar (rastgele, yalnız bu oyuncuya)
   OlayTipi('festival', 'Şehir festivali', '🎪', 'Festival kalabalığı yemek, eğlence ve turizme yaradı.',
       sure: 5, ilBazli: true, sektorler: {'Yeme içme': 1.5, 'Turizm': 1.5, 'Medya ve eğlence': 1.6}),
   OlayTipi('yogunluk', 'Yollarda yoğunluk', '🚧', 'Sevkiyatlar iki kat yavaş.', sure: 7, nakliyeSuresi: 2),
@@ -201,13 +315,17 @@ const olayTipleri = <OlayTipi>[
   OlayTipi('sicak', 'Sıcak hava dalgası', '🌡️', 'Dondurma ve serinleme talebi patladı.',
       sure: 7, mevsimler: {2}, meslekler: {'Dondurmacı': 1.7, 'Kamp alanı': 0.8, 'Kafe': 0.9}),
   OlayTipi('grip', 'Grip sezonu', '🤧', 'Eczanelerde yoğunluk.', sure: 15, mevsimler: {0, 3}, meslekler: {'Eczane': 1.5}),
-  OlayTipi('durgunluk', 'Piyasada durgunluk', '📉', 'Tüketici harcamaları azaldı.', sure: 40, genelTalep: 0.9),
-  OlayTipi('canlanma', 'Piyasa canlandı', '📈', 'Tüketici güveni arttı, harcamalar yükseldi.', sure: 30, genelTalep: 1.08),
   OlayTipi('viral', 'Sosyal medyada viral oldun', '🔥', 'Bir dükkanın paylaşıldı, kuyruk oluştu.', sure: 5, ilBazli: true),
   OlayTipi('denetim', 'Vergi denetimi', '🧾', 'Muhasebecisi olmayan dükkanlara eksik belge cezası kesildi.', sure: 1),
 ];
 
 OlayTipi olayTipi(String id) => olayTipleri.firstWhere((t) => t.id == id);
+
+/// G08'den önceki kayıtlarda olay tipi sıra numarasıyla saklanırdı; bu liste eski sırayı korur.
+const _eskiOlaySirasi = [
+  'yilbasi', 'sevgililer', 'anneler', 'okul', 'ramazan', 'ramazanBayrami', 'kurban', 'akaryakit', 'indirim', 'kur', 'kuraklik',
+  'bereket', 'festival', 'yogunluk', 'kar', 'sicak', 'grip', 'durgunluk', 'canlanma', 'viral', 'denetim',
+];
 
 class Olay {
   final String id;
@@ -215,28 +333,96 @@ class Olay {
 
   /// İl bazlı olaylarda il; viral olayda dükkanın sırası.
   final int? il, sube;
-  const Olay(this.id, this.baslangic, this.bitis, {this.il, this.sube});
+
+  /// G08: olayın şiddeti (1 = tip değeri), arz sıkıntısında etkilenen ürün ("Meslek:sıra").
+  final double siddet;
+  final String? urun;
+
+  /// Kademeli başlama ve sönme (0-1). Oyun her gün günceller (news.dart olayGucu); kaydedilmez.
+  double guc = 1;
+  Olay(this.id, this.baslangic, this.bitis, {this.il, this.sube, this.siddet = 1, this.urun});
 
   OlayTipi get tip => olayTipi(id);
 
-  String get baslik => il != null && tip.id == 'festival' ? '${ilBul(il!).ad}: ${tip.ad}' : tip.ad;
+  /// Çarpanı olayın şiddeti ve o günkü gücüne göre 1'e doğru çeker.
+  double olcek(double x) => 1 + (x - 1) * guc * siddet;
+
+  String get baslik {
+    final t = tip;
+    if (t.id == 'arzSikintisi' && urun != null) return '${urunAdiOlay(urun!)}: ${t.ad.toLowerCase()}';
+    return il != null && t.ilBazli && t.id != 'viral' ? '${ilBul(il!).ad}: ${t.ad}' : t.ad;
+  }
+
+  /// Bildirim ve haber akışı metni; küresel olaylar kurgusal oyun içi haberdir.
+  String get haberMetni => '${tip.kuresel ? 'Oyun içi haber • ' : ''}$baslik: ${tip.aciklama}';
 
   double talep(Meslek m, int plaka, int? subeNo) {
     final t = tip;
     if (t.id == 'viral') return subeNo == sube ? 2.0 : 1.0;
-    if (t.ilBazli && plaka != il) return 1;
-    return t.genelTalep * (t.meslekler[m.ad] ?? t.sektorler[m.sektor.ad] ?? 1);
+    final ham = t.genelTalep * (t.meslekler[m.ad] ?? t.sektorler[m.sektor.ad] ?? 1);
+    if (t.ilBazli && plaka != il) return plaka == -1 && t.ulkeEtkisi > 0 ? 1 + (ham - 1) * t.ulkeEtkisi * guc * siddet : 1;
+    return olcek(ham);
   }
 
-  double alis(Meslek m) => tip.alisSektorleri.isEmpty || tip.alisSektorleri.contains(m.sektor.ad) ? tip.alis : 1;
+  double alis(Meslek m) => tip.alisSektorleri.isEmpty || tip.alisSektorleri.contains(m.sektor.ad) ? olcek(tip.alis) : 1;
+
+  /// Ara mal ve ham madde için sektör bazında alış çarpanı.
+  double alisSektor(String sektorAdi) => tip.alisSektorleri.isEmpty || tip.alisSektorleri.contains(sektorAdi) ? olcek(tip.alis) : 1;
+
+  double get nakliyeUcreti => olcek(tip.nakliye);
+  double get nakliyeSuresi => olcek(tip.nakliyeSuresi);
+
+  /// Ürünün arz hedefine çarpan (arz sıkıntısı, buğday üretimi düşüşü gibi).
+  double arz(Meslek m, int urunNo) {
+    var a = 1.0;
+    if (urun != null && urun == '${m.ad}:$urunNo') a *= olcek(tip.arz);
+    final x = tip.arzMeslekleri[m.ad];
+    if (x != null) a *= olcek(x);
+    return a;
+  }
 
   /// Bu olay bir mesleği etkiliyor mu (arayüzde göstermek için).
   bool ilgili(Meslek m, int plaka, int? subeNo) =>
-      (talep(m, plaka, subeNo) - 1).abs() > 0.01 || (alis(m) - 1).abs() > 0.01 || tip.nakliye != 1 || tip.nakliyeSuresi != 1;
+      (talep(m, plaka, subeNo) - 1).abs() > 0.01 ||
+      (alis(m) - 1).abs() > 0.01 ||
+      tip.nakliye != 1 ||
+      tip.nakliyeSuresi != 1 ||
+      (tip.makro && (!tip.ilBazli || plaka == il)) ||
+      (arz(m, 0) - 1).abs() > 0.01 ||
+      (urun != null && urun!.startsWith('${m.ad}:'));
 
-  List<int> toJson() => [olayTipleri.indexWhere((t) => t.id == id), baslangic, bitis, il ?? -1, sube ?? -1];
-  factory Olay.fromJson(List<dynamic> j) =>
-      Olay(olayTipleri[j[0]].id, j[1], j[2], il: j[3] < 0 ? null : j[3], sube: j[4] < 0 ? null : j[4]);
+  /// Yeni kayıt: tip kimliği yazı olarak. Eski sürümler tamsayı sırasıyla yazardı (fromJson ikisini de okur).
+  List<Object> toJson() => [id, baslangic, bitis, il ?? -1, sube ?? -1, (siddet * 100).round(), urun ?? ''];
+
+  /// Bozuk ya da bilinmeyen tipte null döner (kayıt açılışı çökmez).
+  static Olay? dene(List<dynamic> j) {
+    try {
+      final k = j[0];
+      final id = k is int ? (k >= 0 && k < _eskiOlaySirasi.length ? _eskiOlaySirasi[k] : null) : (k is String ? k : null);
+      if (id == null || !olayTipleri.any((t) => t.id == id)) return null;
+      final sd = j.length > 5 && j[5] is num ? (j[5] as num) / 100 : 1.0;
+      final u = j.length > 6 && j[6] is String && (j[6] as String).isNotEmpty ? j[6] as String : null;
+      return Olay(id, (j[1] as num).toInt(), (j[2] as num).toInt(),
+          il: (j[3] as num) < 0 ? null : (j[3] as num).toInt(),
+          sube: (j[4] as num) < 0 ? null : (j[4] as num).toInt(),
+          siddet: sd.clamp(0.3, 2.0).toDouble(),
+          urun: u);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  factory Olay.fromJson(List<dynamic> j) => dene(j) ?? Olay('denetim', 0, 0);
+}
+
+/// "Meslek:sıra" anahtarından ürün adı ("Fırın: Ekmek").
+String urunAdiOlay(String anahtar) {
+  final i = anahtar.lastIndexOf(':');
+  if (i <= 0) return anahtar;
+  final m = meslekBul(anahtar.substring(0, i));
+  final n = int.tryParse(anahtar.substring(i + 1)) ?? 0;
+  final l = urunleri(m);
+  return n >= 0 && n < l.length ? l[n].ad : m.ad;
 }
 
 /// Belirli bir günde başlaması gereken takvim olayları.

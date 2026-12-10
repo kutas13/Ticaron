@@ -7,6 +7,7 @@ import 'charts.dart';
 import 'data.dart';
 import 'game.dart';
 import 'logistics_ui.dart' show tlKurus;
+import 'news_ui.dart';
 import 'parts.dart';
 import 'theme.dart';
 
@@ -28,8 +29,8 @@ class FinansSayfasi extends StatelessWidget {
       Kutu(
         child: Column(children: [
           Row(children: [
-            Expanded(child: _Makro('Politika faizi', yuzde(b.politika), Icons.account_balance_rounded, mor)),
-            Expanded(child: _Makro('Yıllık enflasyon', yuzde(b.enflasyon), Icons.local_fire_department_rounded, turuncu)),
+            Expanded(child: _Makro('Politika faizi', yuzde(b.etkinPolitika), Icons.account_balance_rounded, mor)),
+            Expanded(child: _Makro('Yıllık enflasyon', yuzde(b.etkinEnflasyon), Icons.local_fire_department_rounded, turuncu)),
             Expanded(child: _Makro('Kredi notu', '${b.krediNotu}', Icons.speed_rounded, b.krediNotu >= 1400 ? yesil : (b.krediNotu >= 1100 ? altin : kirmizi))),
           ]),
           const SizedBox(height: 12),
@@ -205,8 +206,31 @@ class FinansSayfasi extends StatelessWidget {
             ),
           ),
         ),
+      const Bolum('Haberler'),
+      Kutu(
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () => alttanAc(context, (_) => HaberlerSayfasi(o)),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              const Icon(Icons.newspaper_rounded, color: turuncu),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Ekonomi haberleri ve öngörü', style: baslikStili.copyWith(fontSize: 14)),
+                  Text(o.aktifHaberSayisi > 0 ? '${o.aktifHaberSayisi} oyun içi haber sürüyor • ön haberleri gör' : 'Kurgusal oyun içi haberler ve olasılıklı ön haberler',
+                      style: bilgiStili.copyWith(fontSize: 11.5)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: soluk),
+            ]),
+          ),
+        ),
+      ),
       if (o.haberler.isNotEmpty) ...[
-        const Bolum('Haberler'),
+        const SizedBox(height: 10),
         Kutu(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
           child: Column(children: [

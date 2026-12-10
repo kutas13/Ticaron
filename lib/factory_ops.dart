@@ -62,10 +62,7 @@ extension FabrikaYonetimi on Oyun {
   }
 
   /// Kuraklık gibi olaylar tarımsal ara malları pahalılaştırır.
-  double _olayAraMal(AraMal a) {
-    if (a.sektor != 'Tarım ve hayvancılık') return 1;
-    return _olayAlis(meslekBul('Çiftçi'));
-  }
+  double _olayAraMal(AraMal a) => olaylar.fold(1.0, (t, o) => t * o.alisSektor(a.sektor));
 
   /// Toptancıya satış fiyatı (KDV hariç, birim).
   double toptanSatisFiyati(Fabrika f, String mal) => malDegeri(mal, f.plaka) * toptanSatisOrani;
@@ -99,14 +96,14 @@ extension FabrikaYonetimi on Oyun {
 
   // --- Giderler (aylık = 30 dakika) ---
 
-  double isciMaasi(Fabrika f) => (fabrikaIsciMaasi * endeks * f.il.veri.maas * (1 + f.isciZam)).roundToDouble();
+  double isciMaasi(Fabrika f) => (fabrikaIsciMaasi * endeks * f.il.veri.maas * (1 + f.isciZam) * haberEtkisi.maas).roundToDouble();
   double fabrikaMaasi(Fabrika f) => f.isci * isciMaasi(f);
 
   /// Tam çalışırken; dururken %15'i (bekleme), durdurulmuşsa %5'i yanar.
   double fabrikaElektrigi(Fabrika f) =>
-      (f.turu.elektrik * f.hat * (1 + 0.12 * f.otomasyon) * (1 + 0.08 * (f.seviye - 1)) * endeks).roundToDouble();
+      (f.turu.elektrik * f.hat * (1 + 0.12 * f.otomasyon) * (1 + 0.08 * (f.seviye - 1)) * endeks * haberEtkisi.elektrik).roundToDouble();
   double fabrikaBakimi(Fabrika f) => (f.turu.bakim * f.hat * (1 + 0.1 * f.otomasyon) * (1 + 0.1 * (f.seviye - 1)) * endeks).roundToDouble();
-  double fabrikaKiraBrut(Fabrika f) => (f.turu.kira * (0.5 + 0.5 * f.il.kira) * (1 + 0.25 * (f.seviye - 1)) * endeks).roundToDouble();
+  double fabrikaKiraBrut(Fabrika f) => (f.turu.kira * (0.5 + 0.5 * f.il.kira) * (1 + 0.25 * (f.seviye - 1)) * endeks * haberEtkisi.kiraIl(f.plaka)).roundToDouble();
   double fabrikaKirasi(Fabrika f) => f.arsa ? 0 : fabrikaKiraBrut(f);
 
   /// Makine ve bina 72 ayda (36 saat) yatırımın %60'ı kadar eskir; defter değeri %40'ın altına inmez.
@@ -164,7 +161,7 @@ extension FabrikaYonetimi on Oyun {
   bool fabrikaTuruAcik(FabrikaTuru t) => enYuksekDeger >= t.gerekenDeger;
   int get fabrikaLimiti => fabrikaSiniri[asama.clamp(0, fabrikaSiniri.length - 1)];
 
-  double fabrikaKurulumUcreti(FabrikaTuru t, Il il) => _bin(t.kurulum * (0.75 + 0.25 * il.kira) * il.fabrikaMaliyeti * endeks);
+  double fabrikaKurulumUcreti(FabrikaTuru t, Il il) => _bin(t.kurulum * (0.75 + 0.25 * il.kira) * il.fabrikaMaliyeti * endeks * haberEtkisi.kurulumIl(il.plaka));
 
   String? fabrikaKurSorunu(FabrikaTuru t, Il il) {
     if (!fabrikaTuruAcik(t)) return 'Şirket değeri ${tl(t.gerekenDeger)} olunca açılır';
@@ -689,7 +686,7 @@ extension FabrikaYonetimi on Oyun {
       f
         ..gecenAy = f.buAy
         ..buAy = FabrikaAy();
-      if (f.arsa) f.arsaDegeri *= 1 + banka.enflasyon / 12 + 0.004;
+      if (f.arsa) f.arsaDegeri *= 1 + banka.etkinEnflasyon / 12 + 0.004;
     }
   }
 

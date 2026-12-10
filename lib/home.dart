@@ -69,7 +69,7 @@ class _AnaEkranState extends State<AnaEkran> with SingleTickerProviderStateMixin
     };
     o.olayBasladi = (x) {
       if (!mounted) return;
-      bildir(context, '${x.tip.ikon}  ${x.baslik}: ${x.tip.aciklama}', ikon: Icons.newspaper_rounded, renk: turuncu);
+      bildir(context, '${x.tip.ikon}  ${x.haberMetni}', ikon: Icons.newspaper_rounded, renk: turuncu);
     };
     o.basarimKazanildi = (b) {
       if (!mounted) return;

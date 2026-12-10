@@ -281,7 +281,7 @@ extension StokYonetimi on Oyun {
         sureCarpani: _nakliyeSureCarpani,
         hazirlik: f.hazirlik);
     return Teklif(m, f.plaka, hedefPlaka, adet, birim, sabitAlis != null ? anlasmaIndirimi : toplu + sadakat, n,
-        firma: f, urun: urun, kalite: f.kalite, vade: vade, vadeOrani: vadeFarkiOrani(vade, banka.politika), soguk: sg, sadakat: sadakat);
+        firma: f, urun: urun, kalite: f.kalite, vade: vade, vadeOrani: vadeFarkiOrani(vade, banka.etkinPolitika), soguk: sg, sadakat: sadakat);
   }
 
   /// Siparişin neden verilemeyeceği; verilebilirse null.
@@ -760,7 +760,7 @@ extension StokYonetimi on Oyun {
 
   /// Soğuk hava deposunun elektrik gideri (30 dakikada).
   double depoEnerji(Depo d) => d.soguk ? sogukEnerjiGideri(d) : 0;
-  double sogukEnerjiGideri(Depo d) => (6000 * endeks * (0.6 + 0.4 * d.seviye)).roundToDouble();
+  double sogukEnerjiGideri(Depo d) => (6000 * endeks * (0.6 + 0.4 * d.seviye) * haberEtkisi.elektrik).roundToDouble();
 
   bool sogukDepoYap(Depo d) {
     if (d.soguk) return false;

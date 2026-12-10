@@ -141,7 +141,7 @@ class _SiparisFormuState extends State<SiparisFormu> {
             const Text('ÖDEME', style: _etiket),
             const SizedBox(width: 6),
             Expanded(
-              child: Text('vadeyi firmalar verir • 30 gün farkı ${yuzde(vadeFarkiOrani(30, o.banka.politika))}',
+              child: Text('vadeyi firmalar verir • 30 gün farkı ${yuzde(vadeFarkiOrani(30, o.banka.etkinPolitika))}',
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11)),
             ),
           ]),

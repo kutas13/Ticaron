@@ -7,7 +7,10 @@ const ilEndeksiEn = 1.5, ilEndeksiAz = 0.75;
 
 extension IlEkonomisiOps on Oyun {
   /// İlin birikmiş ekonomik büyüme endeksi (1: başlangıç). Talep, kira ve gayrimenkulü etkiler.
-  double ilEndeksi(int plaka) => ilEkonomiEndeksi[plaka] ?? 1.0;
+  double ilEndeksi(int plaka) => ilEndeksiTaban(plaka) * haberEtkisi.ilEndeksi(plaka);
+
+  /// Olay etkisi olmadan, kayıtlı kalıcı endeks.
+  double ilEndeksiTaban(int plaka) => ilEkonomiEndeksi[plaka] ?? 1.0;
 
   /// Şubenin ilinden gelen toplam talep çarpanı: müşteri potansiyeli, sektörel talep, rekabet, büyüme.
   double ilTalebi(Sube s) => ilTalebiSektor(s.il, s.meslek.sektor);
@@ -20,7 +23,7 @@ extension IlEkonomisiOps on Oyun {
   /// m² fiyatı: arsa ya da gayrimenkul (konut). Enflasyon ve il büyümesiyle artar. G11 (gayrimenkul) bunu kullanır.
   double ilMulkFiyati(int plaka, {bool arsa = false}) {
     final v = ilBul(plaka).veri;
-    return (arsa ? v.arsa : v.gayrimenkul) * endeks * pow(ilEndeksi(plaka), 1.5);
+    return (arsa ? v.arsa : v.gayrimenkul) * endeks * pow(ilEndeksi(plaka), 1.5) * haberEtkisi.mulk;
   }
 
   /// İlin bu yılki büyüme oranı (yüzde): tablo + olay etkisi.
@@ -34,7 +37,7 @@ extension IlEkonomisiOps on Oyun {
 
   /// Olay etkisi (G08): ilin ekonomi endeksini hemen kaydırır (ör. deprem -0,05, yatırım +0,02).
   void ilEndeksiKaydir(int plaka, double oran) {
-    ilEkonomiEndeksi[plaka] = (ilEndeksi(plaka) * (1 + oran)).clamp(ilEndeksiAz, ilEndeksiEn).toDouble();
+    ilEkonomiEndeksi[plaka] = (ilEndeksiTaban(plaka) * (1 + oran)).clamp(ilEndeksiAz, ilEndeksiEn).toDouble();
     _bildir();
   }
 
@@ -49,7 +52,7 @@ extension IlEkonomisiOps on Oyun {
       final p = il.plaka;
       final r = Random(yil * 131 + p);
       final fark = (ilBuyumeOrani(p) - ortalamaBuyume) / 100;
-      final eski = ilEndeksi(p);
+      final eski = ilEndeksiTaban(p);
       final yeni = (eski * (1 + 0.8 * fark + (r.nextDouble() - 0.5) * 0.006) + (1 - eski) * 0.03).clamp(ilEndeksiAz, ilEndeksiEn).toDouble();
       if ((yeni - 1).abs() < 0.0005) {
         ilEkonomiEndeksi.remove(p);

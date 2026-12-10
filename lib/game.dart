@@ -11,6 +11,7 @@ import 'finance.dart';
 import 'jobs.dart';
 import 'market.dart';
 import 'market_share.dart';
+import 'news.dart';
 import 'products.dart';
 import 'provinces.dart';
 import 'sound.dart';
@@ -24,6 +25,7 @@ export 'finance.dart';
 export 'jobs.dart';
 export 'market.dart';
 export 'market_share.dart';
+export 'news.dart';
 export 'products.dart';
 export 'provinces.dart';
 export 'staff.dart';
@@ -36,6 +38,7 @@ part 'jobs_ops2.dart';
 part 'jobs_ops3.dart';
 part 'jobs_ops4.dart';
 part 'market_share_ops.dart';
+part 'news_ops.dart';
 part 'provinces_ops.dart';
 part 'staff_ops.dart';
 part 'stock_ops.dart';
@@ -627,6 +630,11 @@ class Oyun extends ChangeNotifier {
 
   final List<Olay> olaylar = [];
   final List<Haber> haberler = [];
+
+  /// G08: aktif olayların birleşik etkisi (günlük yenilenir, kaydedilmez), kısa haber geçmişi ve son öngörü penceresi.
+  HaberEtkisi haberEtkisi = HaberEtkisi.yok;
+  final List<HaberKaydi> haberGecmisi = [];
+  int _haberDonemi = -1;
   final List<AyHesabi> merkez = [AyHesabi(1)];
   final Set<String> kazanilan = {};
   final List<AylikHedef> hedefler = [];
@@ -874,15 +882,17 @@ class Oyun extends ChangeNotifier {
       final arzHedefi = (1 / (_olayAlis(m) * nakliye)).clamp(0.6, 1.4).toDouble();
       for (var i = 0; i < liste.length; i++) {
         final katki = uretimArzKatkisi((uretim[urunAnahtari(m.ad, i)] ?? 0) / m.sektor.paletBasi);
+        final olayArzi = olaylar.fold(1.0, (t, o) => t * o.arz(m, i));
         urunPazari(m, i).gunGecti(_r,
-            talepHedefi: (genel * urunMevsimTalebi(liste[i], mevsim)).clamp(0.6, 1.8).toDouble(), arzHedefi: (arzHedefi + katki).clamp(0.6, 1.8).toDouble());
+            talepHedefi: (genel * urunMevsimTalebi(liste[i], mevsim)).clamp(0.6, 1.8).toDouble(),
+            arzHedefi: ((arzHedefi + katki) * olayArzi).clamp(0.6, 1.8).toDouble());
       }
     }
   }
 
   double _olayAlis(Meslek m) => olaylar.fold(1.0, (t, o) => t * o.alis(m));
-  double get _nakliyeUcretCarpani => olaylar.fold(1.0, (t, o) => t * o.tip.nakliye);
-  double get _nakliyeSureCarpani => olaylar.fold(1.0, (t, o) => t * o.tip.nakliyeSuresi);
+  double get _nakliyeUcretCarpani => olaylar.fold(1.0, (t, o) => t * o.nakliyeUcreti);
+  double get _nakliyeSureCarpani => olaylar.fold(1.0, (t, o) => t * o.nakliyeSuresi);
 
   /// Ülke geneli toptan alış fiyatı (KDV hariç, birim).
   double piyasaAlis(Meslek m) {
@@ -1016,13 +1026,13 @@ class Oyun extends ChangeNotifier {
 
   // --- Giderler ---
 
-  double kiraBrut(Sube s) => (temelKira * s.il.kira * pow(ilEndeksi(s.plaka), 0.8) * s.meslek.kademeBilgisi.gelir * (1 + 0.12 * (s.seviye - 1)) * endeks).roundToDouble();
+  double kiraBrut(Sube s) => (temelKira * s.il.kira * pow(ilEndeksi(s.plaka), 0.8) * s.meslek.kademeBilgisi.gelir * (1 + 0.12 * (s.seviye - 1)) * endeks * haberEtkisi.kiraIl(s.plaka)).roundToDouble();
   double aylikKira(Sube s) => s.mulk ? 0 : kiraBrut(s);
-  double aylikFatura(Sube s) => (temelFatura * s.meslek.kademeBilgisi.gelir * (1 + 0.1 * (s.seviye - 1)) * endeks).roundToDouble();
+  double aylikFatura(Sube s) => (temelFatura * s.meslek.kademeBilgisi.gelir * (1 + 0.1 * (s.seviye - 1)) * endeks * haberEtkisi.elektrik).roundToDouble();
   double maas(Calisan c) => (c.maas * endeks).roundToDouble();
   double aylikMaas(Sube s) => s.kadro.fold(0.0, (t, k) => t + kisiMaasi(k));
-  double depoKira(Depo d) => (depoKirasi * d.il.kira * (0.6 + 0.4 * d.seviye) * endeks).roundToDouble();
-  double depoMaas(Depo d) => ((depocuMaasi * (1 + 0.5 * (d.seviye - 1)) + (d.otomatik ? lojistikUzmaniMaasi : 0)) * endeks).roundToDouble();
+  double depoKira(Depo d) => (depoKirasi * d.il.kira * (0.6 + 0.4 * d.seviye) * endeks * haberEtkisi.kiraIl(d.plaka)).roundToDouble();
+  double depoMaas(Depo d) => ((depocuMaasi * (1 + 0.5 * (d.seviye - 1)) + (d.otomatik ? lojistikUzmaniMaasi : 0)) * endeks * haberEtkisi.maas).roundToDouble();
   double depoGideri(Depo d) => depoKira(d) + depoMaas(d) + depoEnerji(d);
 
   // --- Yolda ve boş yer ---
@@ -1664,11 +1674,12 @@ class Oyun extends ChangeNotifier {
     var piyasaSoku = 0.0;
     final sektorEtkisi = <String, double>{};
     final yeni = takvimOlaylari(bugun);
-    final rastgeleSayisi = olaylar.where((o) => !o.tip.takvim).length;
+    _kuresselOlaylariAl(yeni);
+    final rastgeleSayisi = olaylar.where((o) => !o.tip.takvim && !o.tip.kuresel).length;
     if (rastgeleSayisi < 2 && _r.nextDouble() < 0.06) {
       final m = tarih.mevsim;
       final adaylar = olayTipleri
-          .where((t) => !t.takvim && (t.mevsimler.isEmpty || t.mevsimler.contains(m)) && !olaylar.any((o) => o.id == t.id))
+          .where((t) => !t.takvim && !t.kuresel && (t.mevsimler.isEmpty || t.mevsimler.contains(m)) && !olaylar.any((o) => o.id == t.id))
           .toList();
       if (adaylar.isNotEmpty) {
         final t = adaylar[_r.nextInt(adaylar.length)];
@@ -1685,36 +1696,15 @@ class Oyun extends ChangeNotifier {
     }
     for (final o in yeni) {
       olaylar.add(o);
-      _haber(o.tip.ikon, '${o.baslik}: ${o.tip.aciklama}');
-      switch (o.id) {
-        case 'kur':
-          banka.sok(0.025, 0.03);
-          borsa.kurSoku();
-          piyasaSoku -= 0.04;
-        case 'durgunluk':
-          piyasaSoku -= 0.03;
-        case 'canlanma':
-          piyasaSoku += 0.02;
-        case 'kuraklik':
-          sektorEtkisi['Tarım ve hayvancılık'] = -0.04;
-        case 'bereket':
-          sektorEtkisi['Tarım ve hayvancılık'] = 0.03;
-        case 'akaryakit':
-          sektorEtkisi['Otomotiv ve ulaşım'] = -0.03;
-          sektorEtkisi['Enerji ve maden'] = 0.04;
-        case 'yilbasi' || 'ramazanBayrami':
-          sektorEtkisi['Perakende'] = 0.02;
-          sektorEtkisi['Turizm'] = 0.02;
-        case 'viral':
-          viralOldu = true;
-        case 'denetim':
-          _denetim();
-      }
+      _haber(o.tip.ikon, o.haberMetni);
+      piyasaSoku += _haberBaslangici(o, sektorEtkisi);
       olayBasladi?.call(o);
     }
+    haberEtkisiniYenile();
+    _ongoruHaberi();
     _urunPiyasalariniGuncelle();
     _fabrikaGunu();
-    borsa.gun(_r, banka.politika, banka.enflasyon, piyasaSoku: piyasaSoku, sektorEtkisi: sektorEtkisi);
+    borsa.gun(_r, banka.etkinPolitika, banka.etkinEnflasyon, piyasaSoku: piyasaSoku, sektorEtkisi: sektorEtkisi);
     banka.gunlukFaiz();
     degerGecmisi.add(deger);
     if (degerGecmisi.length > 90) degerGecmisi.removeAt(0);
@@ -1822,7 +1812,7 @@ class Oyun extends ChangeNotifier {
       zararDevri = -matrah;
     }
     for (final s in subeler) {
-      if (s.mulk) s.mulkDegeri *= 1 + banka.enflasyon / 12 + 0.004;
+      if (s.mulk) s.mulkDegeri *= 1 + banka.etkinEnflasyon / 12 + 0.004;
     }
     _stokAyi();
     _fabrikaAyi();
@@ -1898,7 +1888,7 @@ class Oyun extends ChangeNotifier {
         'piyasa': piyasa,
         'piyasaG': piyasaGecmisi,
         'urunP': {for (final e in urunPiyasalari.entries) e.key: e.value.toJson()},
-        'olaylar': [for (final o in olaylar) o.toJson()],
+        'olaylar': [for (final o in olaylar) if (!o.tip.kuresel) o.toJson()],
         'haberler': [for (final h in haberler.take(15)) h.toJson()],
         'merkez': [for (final h in merkez) h.toJson()],
         'basarim': kazanilan.toList(),
@@ -1910,6 +1900,7 @@ class Oyun extends ChangeNotifier {
         ..._ikKaydi(),
         ..._ilKaydi(),
         ..._pazarKaydi(),
+        ..._haberKaydi(),
       });
 
   /// Eski sürümün kayıtlarında olmayan alanlar varsayılan değer alır.
@@ -1969,7 +1960,8 @@ class Oyun extends ChangeNotifier {
       }
     }
     for (final x in j['olaylar'] ?? const []) {
-      o.olaylar.add(Olay.fromJson(x));
+      final ol = x is List ? Olay.dene(x) : null;
+      if (ol != null) o.olaylar.add(ol);
     }
     for (final x in j['haberler'] ?? const []) {
       o.haberler.add(Haber(x[0], x[1], x[2]));
@@ -2018,6 +2010,7 @@ class Oyun extends ChangeNotifier {
     o._ikYukle(j);
     o._ilYukle(j);
     o._pazarYukle(j);
+    o._haberYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }

@@ -36,7 +36,7 @@ extension PersonelYonetimi on Oyun {
 
   int get ikTohum => _ikTohumu ??= tohumKar([...sirketAdi.codeUnits, 7]);
 
-  double kisiMaasi(Kisi k) => (k.maas * endeks).roundToDouble();
+  double kisiMaasi(Kisi k) => (k.maas * endeks * haberEtkisi.maas).roundToDouble();
   double kadroMaasi(Iterable<Kisi> l) => l.fold(0.0, (t, k) => t + kisiMaasi(k));
   double get merkezMaasi => kadroMaasi(merkezKadro);
   double fabrikaKadroMaasi(Fabrika f) => kadroMaasi(f.kadro);
