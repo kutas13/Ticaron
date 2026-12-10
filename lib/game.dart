@@ -10,6 +10,7 @@ import 'factory.dart';
 import 'finance.dart';
 import 'jobs.dart';
 import 'market.dart';
+import 'market_share.dart';
 import 'products.dart';
 import 'provinces.dart';
 import 'sound.dart';
@@ -22,6 +23,7 @@ export 'factory.dart';
 export 'finance.dart';
 export 'jobs.dart';
 export 'market.dart';
+export 'market_share.dart';
 export 'products.dart';
 export 'provinces.dart';
 export 'staff.dart';
@@ -33,6 +35,7 @@ part 'jobs_ops.dart';
 part 'jobs_ops2.dart';
 part 'jobs_ops3.dart';
 part 'jobs_ops4.dart';
+part 'market_share_ops.dart';
 part 'provinces_ops.dart';
 part 'staff_ops.dart';
 part 'stock_ops.dart';
@@ -122,6 +125,9 @@ class Sube {
 
   /// Mesleğe özel oynanışın durumu (G04, kayıtta 'mk'); ilk kullanımda oluşur.
   MeslekDurumu? mk;
+
+  /// Gerçek rakip oyuncuların müşteri payına etkisi (G07, 0,75-1,25; veri yoksa 1). Kayda yazılmaz.
+  double rakipEtki = 1;
 
   /// Arketipin satış akışına günlük hesaplanan etkileri (kaydedilmez).
   double mkTalep = 1, mkKapasite = 1, mkFiyat = 1, mkStokKapasite = 1, mkMemnuniyet = 0;
@@ -643,6 +649,9 @@ class Oyun extends ChangeNotifier {
   final Map<int, double> ilEkonomiEndeksi = {}, ilBuyumeSokulari = {};
   int ilEkonomiYili = 0;
 
+  /// Gerçek oyunculardan okunan il x sektör pazar payları (G07). Yapay zekâ rakip yok.
+  final PazarOnbellegi pazar = PazarOnbellegi();
+
   /// Fabrikalar (G03), fabrikalara giden ve fabrikalar arası yoldaki mal.
   final List<Fabrika> fabrikalar = [];
   final List<FabrikaSevki> fabrikaSevkleri = [];
@@ -978,7 +987,8 @@ class Oyun extends ChangeNotifier {
         _olayTalebi(s) *
         (1 + reklamEtkisi(s)) *
         rafEtkisi(s) *
-        s.mkTalep;
+        s.mkTalep *
+        s.rakipEtki;
   }
 
   /// Saniyede satılan ürün (stok varken): talep ya da kapasite, hangisi azsa.
@@ -1711,6 +1721,7 @@ class Oyun extends ChangeNotifier {
     _stokGunu();
     _mekanikGunu();
     _ikGunu();
+    if (!pazar.bos) rakipEtkileriniGuncelle();
     for (final d in depolar) {
       if (d.otomatik) _depoCalisir(d);
     }
@@ -1898,6 +1909,7 @@ class Oyun extends ChangeNotifier {
         ..._fabrikaKaydi(),
         ..._ikKaydi(),
         ..._ilKaydi(),
+        ..._pazarKaydi(),
       });
 
   /// Eski sürümün kayıtlarında olmayan alanlar varsayılan değer alır.
@@ -2005,6 +2017,7 @@ class Oyun extends ChangeNotifier {
     o._mekanikYukle();
     o._ikYukle(j);
     o._ilYukle(j);
+    o._pazarYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }

@@ -18,6 +18,7 @@ import 'onboarding.dart';
 import 'online.dart';
 import 'parts.dart';
 import 'province_ui.dart';
+import 'rivals_ui.dart';
 import 'sound.dart';
 import 'staff_ui.dart';
 import 'stock_ui.dart';
@@ -1375,6 +1376,8 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
       FabrikaIlKarti(o, il),
       const SizedBox(height: 10),
       IlEkonomiKarti(o, il),
+      const SizedBox(height: 10),
+      RakipIlKarti(o, il),
       const Bolum('Şubelerim', alt: 'Basınca Dükkan sekmesinde açılır.'),
       for (var i = 0; i < o.subeler.length; i++)
         Padding(
@@ -1501,11 +1504,6 @@ class _SiralamaSayfasiState extends State<SiralamaSayfasi> {
   bool ilBazli = false;
   Future<List<Skor>>? _gercek;
 
-  static const _rakipler = [
-    'Yıldız Ticaret', 'Anadolu Grup', 'Boğaz Holding', 'Kardeşler Gıda', 'Toros AŞ', 'Ege Pazarlama',
-    'Usta Eller', 'Karadeniz Lojistik', 'Başkent Yapı', 'Güneş Tarım', 'Çınar Mağazaları', 'Mavi Deniz Turizm',
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -1518,15 +1516,8 @@ class _SiralamaSayfasiState extends State<SiralamaSayfasi> {
     _gercek = Online.gonder(widget.o).then((_) => Online.siralama(plaka: plaka));
   }
 
-  List<Skor> _ornek() {
-    final o = widget.o;
-    final r = Random(ilBazli ? o.subeler.first.plaka : 99);
-    final tavan = ilBazli ? 5e7 : 5e9;
-    return [
-      for (final ad in _rakipler) Skor(ad, r.nextInt(64), 400000 * pow(tavan / 400000, r.nextDouble()).toDouble(), false),
-      Skor(o.sirketAdi, o.logo, o.deger, true),
-    ]..sort((a, b) => b.deger.compareTo(a.deger));
-  }
+  /// Çevrimdışı/misafir: yalnızca oyuncunun kendisi (G07: sahte rakip gösterilmez).
+  List<Skor> _yalnizSen() => [Skor(widget.o.sirketAdi, widget.o.logo, widget.o.deger, true)];
 
   Widget _liste(List<Skor> l) {
     final ben = l.indexWhere((s) => s.ben);
@@ -1589,6 +1580,25 @@ class _SiralamaSayfasiState extends State<SiralamaSayfasi> {
                 _getir();
               }),
             ),
+            const SizedBox(height: 10),
+            GestureDetector(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PazarSayfasi(widget.o))),
+              child: const Kutu(
+                kenar: kirmizi,
+                padding: EdgeInsets.all(12),
+                child: Row(children: [
+                  Simge(Icons.pie_chart_rounded, renk: kirmizi, boyut: 38),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Pazar payları', style: baslikStili),
+                      Text('İl ve sektör bazında rakip oyuncular, liderler', style: bilgiStili),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: soluk),
+                ]),
+              ),
+            ),
             const SizedBox(height: 14),
             if (!Online.girisYapildi) ...[
               Kutu(
@@ -1598,13 +1608,16 @@ class _SiralamaSayfasiState extends State<SiralamaSayfasi> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      Online.hazir ? 'Gerçek sıralama için Holding sekmesinden giriş yap. Aşağıdakiler örnektir.' : 'Online sunucu bağlı değil; rakipler örnektir.',
+                      Online.hazir
+                          ? 'Çevrimiçi rakip verisi yok. Gerçek oyuncularla sıralama için Holding sekmesinden giriş yap.'
+                          : 'Çevrimiçi rakip verisi yok: sunucuya bağlı değilsin. Sıralamada yalnızca sen görünüyorsun.',
                       style: bilgiStili,
                     ),
                   ),
                 ]),
               ),
-              _liste(_ornek()),
+              const SizedBox(height: 10),
+              _liste(_yalnizSen()),
             ] else
               FutureBuilder<List<Skor>>(
                 future: _gercek,

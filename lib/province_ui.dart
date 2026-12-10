@@ -24,15 +24,23 @@ Set<int> lojistikMerkezleri() => {
         if (il.veri.lojistik >= 75 && (il.veri.liman || il.veri.havalimani)) il.plaka,
     };
 
-/// Sıra: şube, fabrika, depo, lojistik, fırsat. Rakip şirketler (G07) buraya eklenecek; sahte rakip yok.
+/// Sıra: şube, fabrika, depo, lojistik, rakipler (G07: gerçek oyuncular, sahte rakip yok), fırsat.
 final haritaKatmanlari = <HaritaKatmani>[
   const HaritaKatmani('sube', 'Şube', Icons.storefront_rounded, yesil),
   const HaritaKatmani('fabrika', 'Fabrika', Icons.factory_rounded, turuncu),
   HaritaKatmani('depo', 'Depo', Icons.warehouse_rounded, mavi, isaret: (o) => HaritaIsareti({for (final d in o.depolar) d.plaka}, mavi)),
   HaritaKatmani('lojistik', 'Lojistik', Icons.local_shipping_rounded, const Color(0xFF22D3EE),
       isaret: (o) => HaritaIsareti(lojistikMerkezleri(), const Color(0xFF22D3EE), sekil: 1)),
+  HaritaKatmani('rakip', 'Rakipler', Icons.groups_rounded, kirmizi, acik: false, isaret: rakipIsareti),
   const HaritaKatmani('firsat', 'Fırsat', Icons.trending_up_rounded, altin, acik: false),
 ];
+
+/// G07: oyuncunun sektörlerinde başka gerçek oyuncuların şubesi olan iller (önbellekten; veri yoksa işaret yok).
+HaritaIsareti? rakipIsareti(Oyun o) {
+  if (!o.pazar.guncel(DateTime.now())) return null;
+  final l = o.pazar.rakipliIller(o.pazarSektorlerim);
+  return l.isEmpty ? null : HaritaIsareti(l, kirmizi, sekil: 2);
+}
 
 String _nufus(int bin) => bin >= 1000 ? '${(bin / 1000).toStringAsFixed(1).replaceAll('.', ',')} milyon' : '$bin bin';
 String _yuzde(double v) => '%${(v * 100).round()}';
@@ -144,6 +152,7 @@ class _HaritaKatmanliGorunumState extends State<HaritaKatmanliGorunum> {
         'fabrika' => 'fabrika',
         'depo' => 'kare',
         'lojistik' => 'baklava (limanlı/havalimanlı lojistik merkezi)',
+        'rakip' => 'kırmızı daire (sektörlerinde başka oyuncu var)',
         _ => 'işaret',
       };
 }

@@ -8,6 +8,7 @@ import 'ads.dart';
 import 'data.dart';
 import 'game.dart';
 import 'home.dart';
+import 'market_sync.dart';
 import 'onboarding.dart';
 import 'online.dart';
 import 'parts.dart';
@@ -155,6 +156,8 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     final o = oyun;
     if (o == null || !_esitlendi || !Online.girisYapildi) return;
     await Online.gonder(o);
+    // G07: pazar özeti ve gerçek oyuncu pazar payları (kendi aralığıyla; hata oyunu etkilemez).
+    await PazarEsitleme.calis(o);
     final p = await SharedPreferences.getInstance();
     await p.setString(_hesapAnahtari, Online.kullanici?.id ?? '');
     await p.setInt(_gonderimAnahtari, DateTime.now().millisecondsSinceEpoch);
