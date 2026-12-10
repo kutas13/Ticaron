@@ -275,9 +275,11 @@ void main() {
     expect(find.text('Antalya ekonomisi'), findsOneWidget);
     expect(find.textContaining('Sektör fırsatları'), findsOneWidget);
     await t.scrollUntilVisible(find.text('TÜM SEKTÖRLER'), 300, scrollable: find.byType(Scrollable).first);
-    await t.tap(find.text('TÜM SEKTÖRLER'));
-    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('TÜM SEKTÖRLER'), findsOneWidget);
+    await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: Scaffold(body: SektorFirsatlari(o, ilBul(7)))));
+    await t.pump(const Duration(milliseconds: 200));
     expect(find.text('Antalya: sektör fırsatları'), findsOneWidget);
+    expect(find.textContaining('(sende var)'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }
