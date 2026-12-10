@@ -12,6 +12,7 @@ import 'jobs.dart';
 import 'market.dart';
 import 'products.dart';
 import 'sound.dart';
+import 'staff.dart';
 import 'stock.dart';
 import 'suppliers.dart';
 
@@ -21,6 +22,7 @@ export 'finance.dart';
 export 'jobs.dart';
 export 'market.dart';
 export 'products.dart';
+export 'staff.dart';
 export 'stock.dart';
 export 'suppliers.dart';
 
@@ -29,6 +31,7 @@ part 'jobs_ops.dart';
 part 'jobs_ops2.dart';
 part 'jobs_ops3.dart';
 part 'jobs_ops4.dart';
+part 'staff_ops.dart';
 part 'stock_ops.dart';
 
 /// Bir dükkanın (ya da merkezin) bir aylık gelir tablosu. Tutarlar KDV hariç.
@@ -75,7 +78,15 @@ class Sube {
   double mulkDegeri;
   String? reklam;
   int reklamBitis;
-  final Set<String> personel;
+
+  /// Çalışanlar (G05): tek tek kişiler. Eski kodlar için [personel] rol kümesi gibi davranır.
+  final List<Kisi> kadro;
+  late final Set<String> personel = PersonelKumesi(() => kadro, (r) => kadroEkle(Kisi.eski(r, tohumKar([plaka, no, kadro.length, roller.indexWhere((x) => x.id == r)]))), ikYenile);
+  IkEtki? _ik;
+  int _ikSeviye = 0;
+
+  /// Holdingdeki yönetim yükünün bu şubeye etkisi (1 = yok); günlük hesaplanır, kaydedilmez.
+  double ikYonetim = 1;
 
   /// Oyuncunun rafa koyduğu ürünler (urunleri listesindeki sıra); null: ilk ürünler.
   List<int>? raf;
@@ -131,6 +142,7 @@ class Sube {
     Map<int, double>? fiyatlar,
     Map<int, double>? gunSatis,
     Set<String>? personel,
+    List<Kisi>? kadro,
     List<AyHesabi>? hesaplar,
     int ay = 1,
     Stok? urunStok,
@@ -140,18 +152,41 @@ class Sube {
     this.mk,
   })  : fiyatlar = fiyatlar ?? {},
         gunSatis = gunSatis ?? {},
-        personel = personel ?? {},
+        kadro = kadro ?? [],
         hesaplar = hesaplar ?? [AyHesabi(ay)],
         urunStok = urunStok ?? Stok(),
         stokAyarlari = stokAyarlari ?? {},
-        istatistik = istatistik ?? {};
+        istatistik = (istatistik ?? {}) {
+    // Eski kayıt: sabit çalışan kimlikleri kişilere dönüşür (maaş ve etkiler aynı kalır).
+    if (personel != null && this.kadro.isEmpty) {
+      for (final id in personel) {
+        this.personel.add(id);
+      }
+    }
+  }
+
+  /// Kadro etkileri (önbellekli); kadro ya da mutluluk değişince [ikYenile].
+  IkEtki get ik {
+    if (_ik == null || _ikSeviye != seviye) {
+      _ik = IkEtki.hesapla(kadro, seviye: seviye);
+      _ikSeviye = seviye;
+    }
+    return _ik!;
+  }
+
+  void ikYenile() => _ik = null;
+
+  void kadroEkle(Kisi k) {
+    kadro.add(k);
+    _ik = null;
+  }
 
   /// Tabelada yazan ad: ilk şube zincirin adı, sonrakiler "Ad 2", "Ad 3".
   String get ad => no <= 1 ? zincir : '$zincir $no';
 
   Meslek get meslek => meslekBul(meslekAdi);
   Il get il => ilBul(plaka);
-  bool var_(String id) => personel.contains(id);
+  bool var_(String id) => ik.var_(rolKimligi(id));
 
   /// Bir ürünün fiyatı piyasanın kaç katı.
   double carpan(int urun) => fiyatlar[urun] ?? fiyatCarpani;
@@ -171,7 +206,7 @@ class Sube {
   int get kapasite => max(20, (temelAdet * gunSuresi * 6 * (1 + 0.4 * (seviye - 1)) * mkStokKapasite).round());
 
   /// Dükkanın saniyede en fazla hizmet verebileceği müşteri.
-  double get hizmetKapasitesi => temelAdet * (1 + 0.3 * (seviye - 1)) * (var_('kasiyer') ? 1.45 : 1) * mkKapasite;
+  double get hizmetKapasitesi => temelAdet * (1 + 0.3 * (seviye - 1)) * ik.kapasite * ikYonetim * mkKapasite;
 
   double get paletBasi => meslek.sektor.paletBasi;
 
@@ -194,6 +229,7 @@ class Sube {
         'uf': {for (final e in fiyatlar.entries) '${e.key}': e.value},
         'gs': {for (final e in gunSatis.entries) '${e.key}': (e.value * 10).round() / 10},
         'c': personel.toList(),
+        if (kadro.isNotEmpty) 'k': [for (final k in kadro) k.toJson()],
         'h': [for (final h in hesaplar) h.toJson()],
         if (!urunStok.bos) 'us': urunStok.toJson(),
         if (stokAyarlari.isNotEmpty) 'sa': {for (final e in stokAyarlari.entries) '${e.key}': e.value.toJson()},
@@ -220,7 +256,8 @@ class Sube {
         raf: j['rf'] == null ? null : List<int>.from(j['rf']),
         fiyatlar: {for (final e in ((j['uf'] ?? {}) as Map).entries) int.parse(e.key as String): (e.value as num).toDouble()},
         gunSatis: {for (final e in ((j['gs'] ?? {}) as Map).entries) int.parse(e.key as String): (e.value as num).toDouble()},
-        personel: Set<String>.from(j['c']),
+        personel: j['k'] == null ? Set<String>.from(j['c'] ?? const []) : null,
+        kadro: j['k'] == null ? null : [for (final x in j['k']) if (Kisi.fromJson(x) case final k?) k],
         hesaplar: j['h'] == null ? null : [for (final h in j['h']) AyHesabi.fromJson(h, k)],
         urunStok: Stok.fromJson(j['us']),
         stokAyarlari: {for (final e in ((j['sa'] ?? {}) as Map).entries) int.parse(e.key as String): StokAyari.fromJson(e.value as List)},
@@ -611,6 +648,21 @@ class Oyun extends ChangeNotifier {
   double _fabrikaOtoSayac = 0;
   final Random _r;
 
+  /// Merkez kadrosu (G05): bölge/genel/finans müdürü, merkez uzmanları. Şubelerin ve fabrikaların kadrosu kendi nesnelerinde.
+  final List<Kisi> merkezKadro = [];
+  IkEtki? _merkezIk;
+
+  /// İşe alım havuzu tohumu (şirkete özel, kayda yazılır) ve bu ayki yenileme sayısı.
+  int? _ikTohumu;
+  int ikYenileme = 0;
+  double _ikOtoSayac = 0;
+  int _ikImlec = 0;
+  bool _ikOtoVar = false;
+
+  /// Holding yönetim yükü: şube sayısı yöneticilerin kapasitesini aşınca verim düşer (günlük hesaplanır).
+  double ikAsim = 0;
+  final Random _ikR;
+
   /// Meslek mekaniklerinin rastgeleliği (ana diziyi değiştirmesin diye ayrı).
   final Random _mkR;
 
@@ -632,7 +684,8 @@ class Oyun extends ChangeNotifier {
     required this.subeler,
     Random? rastgele,
   })  : _r = rastgele ?? Random(),
-        _mkR = rastgele == null ? Random() : Random(4242) {
+        _mkR = rastgele == null ? Random() : Random(4242),
+        _ikR = rastgele == null ? Random() : Random(5151) {
     for (final s in sektorler) {
       piyasa[s.ad] = 0.92 + _r.nextDouble() * 0.16;
       piyasaGecmisi[s.ad] = [piyasa[s.ad]!];
@@ -911,7 +964,8 @@ class Oyun extends ChangeNotifier {
         s.il.talep *
         (1 + 0.2 * (s.seviye - 1)) *
         fiyatEtkisi(s) *
-        (s.var_('pazarlamaci') ? 1.2 : 1) *
+        s.ik.talep *
+        s.ikYonetim *
         (0.75 + 0.1 * s.memnuniyet) *
         mevsimCarpani(s.meslek, s.plaka, tarih.mevsim) *
         _olayTalebi(s) *
@@ -949,7 +1003,7 @@ class Oyun extends ChangeNotifier {
   double aylikKira(Sube s) => s.mulk ? 0 : kiraBrut(s);
   double aylikFatura(Sube s) => (temelFatura * s.meslek.kademeBilgisi.gelir * (1 + 0.1 * (s.seviye - 1)) * endeks).roundToDouble();
   double maas(Calisan c) => (c.maas * endeks).roundToDouble();
-  double aylikMaas(Sube s) => calisanlar.where((c) => s.var_(c.id)).fold(0.0, (t, c) => t + maas(c));
+  double aylikMaas(Sube s) => s.kadro.fold(0.0, (t, k) => t + kisiMaasi(k));
   double depoKira(Depo d) => (depoKirasi * d.il.kira * (0.6 + 0.4 * d.seviye) * endeks).roundToDouble();
   double depoMaas(Depo d) => ((depocuMaasi * (1 + 0.5 * (d.seviye - 1)) + (d.otomatik ? lojistikUzmaniMaasi : 0)) * endeks).roundToDouble();
   double depoGideri(Depo d) => depoKira(d) + depoMaas(d) + depoEnerji(d);
@@ -1012,7 +1066,7 @@ class Oyun extends ChangeNotifier {
         ..alim += t.alisToplam / endeks
         ..siparis += 1;
     }
-    sevkiyatlar.add(Sevkiyat(m.ad, t.adet, t.birimMaliyet, t.tedarikci, t.nakliye.araclar, t.nakliye.sure + gecikme,
+    sevkiyatlar.add(Sevkiyat(m.ad, t.adet, t.birimMaliyet, t.tedarikci, t.nakliye.araclar, (t.nakliye.sure + gecikme) * soforSureCarpani,
         hedefDepo: h.depo == null ? null : depolar.indexOf(h.depo!),
         hedefSube: h.sube == null ? null : subeler.indexOf(h.sube!),
         parti: parti,
@@ -1382,6 +1436,7 @@ class Oyun extends ChangeNotifier {
   double get aylikKar {
     var t = subeler.fold(0.0, (u, s) => u + subeAylikKar(s));
     t -= depolar.fold(0.0, (u, d) => u + depoGideri(d));
+    t -= merkezMaasi + fabrikalar.fold(0.0, (u, f) => u + fabrikaKadroMaasi(f));
     t += fabrikalar.fold(0.0, (u, f) => u + fabrikaAylikKar(f));
     t -= banka.krediler.fold(0.0, (u, k) => u + k.kalan * k.faiz / 12);
     t += banka.mevduat * banka.mevduatFaizi / 12 * (1 - Banka.mevduatStopaji);
@@ -1544,6 +1599,7 @@ class Oyun extends ChangeNotifier {
       }
     }
     _fabrikaAdim(sn);
+    _ikOto(sn);
     aydaGecen += sn;
     if (aydaGecen >= aySuresi - 1e-9) {
       aydaGecen = max(0, aydaGecen - aySuresi);
@@ -1571,8 +1627,10 @@ class Oyun extends ChangeNotifier {
       s.bosOrani = (s._bosSure / gunSuresi).clamp(0.0, 1.0);
       s._bosSure = 0;
       final hedef = (3.3 +
-              (s.var_('kasiyer') ? 0.5 : 0) +
-              (s.var_('mudur') ? 0.2 : 0) +
+              0.5 * min(1.2, s.ik.enIyi['kasiyer'] ?? 0) +
+              0.2 * min(1.2, s.ik.enIyi['mudur'] ?? 0) +
+              s.ik.memnuniyet -
+              0.08 * s.ik.eksik +
               min(0.6, 0.12 * (s.seviye - 1)) -
               2.4 * (ortCarpan(s) - 1) -
               2.5 * s.bosOrani -
@@ -1645,6 +1703,7 @@ class Oyun extends ChangeNotifier {
     if (degerGecmisi.length > 90) degerGecmisi.removeAt(0);
     _stokGunu();
     _mekanikGunu();
+    _ikGunu();
     for (final d in depolar) {
       if (d.otomatik) _depoCalisir(d);
     }
@@ -1654,8 +1713,9 @@ class Oyun extends ChangeNotifier {
   /// Muhasebecisi olmayan dükkanlara, ayın cirosunun %3'ü kadar ceza.
   void _denetim() {
     var ceza = 0.0;
+    final muhasebeliler = _muhasebeliler();
     for (final s in subeler) {
-      if (s.var_('muhasebeci')) continue;
+      if (muhasebeliler.contains(s)) continue;
       final onceki = s.hesaplar.length > 1 ? s.hesaplar[s.hesaplar.length - 2].gelir : 0.0;
       ceza += max(s.buAy.gelir, onceki) * 0.03;
     }
@@ -1693,10 +1753,12 @@ class Oyun extends ChangeNotifier {
         s.buAy.maas += m;
         o.maas += m;
       } else {
-        o.ayrilan += s.personel.length;
-        s.personel.clear();
+        o.ayrilan += s.kadro.length;
+        s.kadro.clear();
+        s.ikYenile();
       }
     }
+    _ikBordro(o, kmh);
     for (final d in depolar) {
       final k = depoKira(d), m = depoMaas(d), e = depoEnerji(d);
       para -= k + m + e;
@@ -1732,7 +1794,7 @@ class Oyun extends ChangeNotifier {
     final kar = subeler.fold(0.0, (t, s) => t + s.buAy.net) + merkez.last.net;
     final matrah = kar - zararDevri;
     if (matrah > 0) {
-      final muhasebe = subeler.where((s) => s.var_('muhasebeci')).length / subeler.length;
+      final muhasebe = _muhasebeliler().length / subeler.length;
       final vergi = (matrah * kurumlarVergisi * (1 - 0.15 * muhasebe)).roundToDouble();
       para -= vergi;
       merkez.last.vergi += vergi;
@@ -1747,6 +1809,7 @@ class Oyun extends ChangeNotifier {
     _stokAyi();
     _fabrikaAyi();
     _mekanikAyi();
+    _ikAyi();
     ay++;
     for (final h in [...subeler.map((s) => s.hesaplar), merkez]) {
       h.add(AyHesabi(ay));
@@ -1823,6 +1886,7 @@ class Oyun extends ChangeNotifier {
         'zarar': zararDevri,
         ..._stokKaydi(),
         ..._fabrikaKaydi(),
+        ..._ikKaydi(),
       });
 
   /// Eski sürümün kayıtlarında olmayan alanlar varsayılan değer alır.
@@ -1928,6 +1992,7 @@ class Oyun extends ChangeNotifier {
     o._stokYukle(j);
     o._fabrikaYukle(j);
     o._mekanikYukle();
+    o._ikYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }

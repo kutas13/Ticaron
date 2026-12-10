@@ -10,6 +10,7 @@ import 'game.dart';
 import 'logistics_ui.dart' show tlKurus;
 import 'onboarding.dart' show Plaka;
 import 'parts.dart';
+import 'staff_ui.dart';
 import 'theme.dart';
 
 const _etiket = TextStyle(color: soluk, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1);
@@ -559,6 +560,14 @@ class _PersonelKarti extends StatelessWidget {
               ? 'Kadro eksik: üretim %${(f.personelOrani * 100).round()} hızla. Çıkarılan işçiye yarım maaş tazminat.'
               : (f.isci > f.gerekenIsci ? 'Fazla işçi üretimi artırmaz, yalnızca maaş yükü.' : 'Tam kadro. Otomasyon gereken işçiyi azaltır.'),
           style: bilgiStili.copyWith(fontSize: 11.5, color: eksik ? kirmizi : soluk),
+        ),
+        const SizedBox(height: 8),
+        OyunButonu(
+          yukseklik: 40,
+          renk: mor,
+          ikon: Icons.manage_accounts_rounded,
+          onTap: () => alttanAc(context, (_) => PersonelSayfasi(o, KadroYeri.fabrika(f))),
+          child: FittedBox(child: Text('KADRO, ZAM VE PRİM • ${f.kadro.length} YÖNETİCİ/USTA')),
         ),
         if (f.isci != f.gerekenIsci) ...[
           const SizedBox(height: 8),

@@ -19,18 +19,11 @@ import 'onboarding.dart';
 import 'online.dart';
 import 'parts.dart';
 import 'sound.dart';
+import 'staff_ui.dart';
 import 'stock_ui.dart';
 import 'store_ui.dart';
 import 'theme.dart';
 import 'upcoming.dart';
-
-const _calisanIkonlari = {
-  'kasiyer': Icons.point_of_sale_rounded,
-  'pazarlamaci': Icons.campaign_rounded,
-  'mudur': Icons.badge_rounded,
-  'muhasebeci': Icons.calculate_rounded,
-};
-const _calisanRenkleri = {'kasiyer': mavi, 'pazarlamaci': turuncu, 'mudur': mor, 'muhasebeci': yesil};
 
 /// Konfeti ve büyük yazıyla kutlama yapar.
 typedef Kutla = void Function(String yazi);
@@ -817,17 +810,7 @@ class _DukkanSayfasiState extends State<DukkanSayfasi> {
           Satir('30 dakikada tahmini net', _isaretli(o.subeAylikKar(s)), renk: o.subeAylikKar(s) >= 0 ? yesil : kirmizi, kalin: true, alt: 'Vergi öncesi'),
         ]),
       ),
-      const Bolum('Çalışanlar', alt: 'İşe alım ücretsiz. Maaşlar 30 dakikada bir ödenir.'),
-      GridView.count(
-        padding: EdgeInsets.zero,
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.72,
-        children: [for (final c in calisanlar) _CalisanKarti(o, s, c)],
-      ),
+      KadroBolumu(o, s),
     ]);
   }
 }
@@ -1257,48 +1240,6 @@ class _MulkKarti extends StatelessWidget {
                 : null,
             child: Text('SATIN AL  •  ${tl(fiyat)}'),
           ),
-      ]),
-    );
-  }
-}
-
-class _CalisanKarti extends StatelessWidget {
-  final Oyun o;
-  final Sube s;
-  final Calisan c;
-  const _CalisanKarti(this.o, this.s, this.c);
-
-  @override
-  Widget build(BuildContext context) {
-    final var_ = s.var_(c.id);
-    final renk = _calisanRenkleri[c.id] ?? ana;
-    return Kutu(
-      kenar: var_ ? renk : null,
-      padding: const EdgeInsets.all(12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Simge(_calisanIkonlari[c.id] ?? Icons.person_rounded, renk: renk, boyut: 40),
-          const Spacer(),
-          if (var_) const Icon(Icons.verified_rounded, color: yesil, size: 20),
-        ]),
-        const SizedBox(height: 8),
-        Text(c.ad, style: baslikStili),
-        const SizedBox(height: 2),
-        Expanded(child: Text(c.bilgi, maxLines: 4, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11.5, height: 1.3))),
-        Text('${tl(o.maas(c))} / ay', style: const TextStyle(color: altin, fontSize: 12.5, fontWeight: FontWeight.w800, fontFeatures: rakam)),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: var_
-              ? OyunButonu(yukseklik: 38, renk: const Color(0xFF4A2236), onTap: () => o.istenCikar(s, c), child: const Text('İŞTEN ÇIKAR'))
-              : OyunButonu(
-                  yukseklik: 38,
-                  onTap: () {
-                    if (o.iseAl(s, c)) Ses.al();
-                  },
-                  child: const Text('İŞE AL'),
-                ),
-        ),
       ]),
     );
   }

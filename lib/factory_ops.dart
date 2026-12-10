@@ -99,7 +99,7 @@ extension FabrikaYonetimi on Oyun {
 
   // --- Giderler (aylık = 30 dakika) ---
 
-  double isciMaasi(Fabrika f) => (fabrikaIsciMaasi * endeks * (0.85 + 0.15 * f.il.kira)).roundToDouble();
+  double isciMaasi(Fabrika f) => (fabrikaIsciMaasi * endeks * (0.85 + 0.15 * f.il.kira) * (1 + f.isciZam)).roundToDouble();
   double fabrikaMaasi(Fabrika f) => f.isci * isciMaasi(f);
 
   /// Tam çalışırken; dururken %15'i (bekleme), durdurulmuşsa %5'i yanar.
@@ -480,7 +480,7 @@ extension FabrikaYonetimi on Oyun {
     }
     t += f.yatirim * kapanisHurdaOrani;
     if (f.arsa) t += (f.arsaDegeri * 0.97).roundToDouble();
-    return t - f.isci * isciMaasi(f) * 0.5 - f.odenecek;
+    return t - f.isci * isciMaasi(f) * 0.5 - fabrikaKadroMaasi(f) * 0.5 - f.odenecek;
   }
 
   bool fabrikaKapat(Fabrika f) {
@@ -494,7 +494,7 @@ extension FabrikaYonetimi on Oyun {
     for (final mal in [...f.stok.keys]) {
       fabrikaSat(f, mal, f.adet(mal), oran: kapanisStokOrani, otomatik: true);
     }
-    final tazminat = f.isci * isciMaasi(f) * 0.5;
+    final tazminat = f.isci * isciMaasi(f) * 0.5 + fabrikaKadroMaasi(f) * 0.5;
     para -= tazminat;
     merkez.last.maas += tazminat;
     final hurda = f.yatirim * kapanisHurdaOrani;

@@ -9,6 +9,7 @@ import 'factory_ui.dart';
 import 'game.dart';
 import 'onboarding.dart';
 import 'parts.dart';
+import 'staff_ui.dart';
 import 'stock_ui.dart';
 import 'store_ui.dart';
 import 'theme.dart';
@@ -556,6 +557,14 @@ class LojistikSayfasi extends StatelessWidget {
           ),
         ),
       ]),
+      const SizedBox(height: 10),
+      OyunButonu(
+        renk: mavi,
+        yukseklik: 46,
+        ikon: Icons.groups_rounded,
+        onTap: () => alttanAc(context, (_) => PersonelMerkeziSayfasi(o)),
+        child: FittedBox(child: Text('PERSONEL MERKEZİ • ${o.ikToplamKisi} KİŞİ')),
+      ),
       if (o.ticariBorclar.isNotEmpty || o.anlasmalar.isNotEmpty) ...[
         const SizedBox(height: 10),
         GestureDetector(

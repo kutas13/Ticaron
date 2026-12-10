@@ -11,6 +11,7 @@ import 'dart:ui';
 import 'data.dart';
 import 'economy.dart';
 import 'products.dart';
+import 'staff.dart';
 
 // --- Ara mallar ---
 
@@ -442,6 +443,17 @@ class Fabrika {
 
   FabrikaAy buAy, gecenAy;
 
+  /// Kadro (G05): fabrika müdürü, usta işçiler (üretim personeli), güvenlik. Maaşları merkezi bordrodan ödenir.
+  final List<Kisi> kadro;
+  IkEtki? _ik;
+
+  /// Anonim işçilerin mutluluğu (0-100), zam oranı (standart maaşın üstü), prim etkisi ve üretime etkisi (günlük hesaplanır).
+  double isciMutluluk, isciZam, isciPrim;
+  double ikVerim = 1;
+
+  IkEtki get ik => _ik ??= IkEtki.hesapla(kadro);
+  void ikYenile() => _ik = null;
+
   /// Anlık durum (kaydedilmez).
   FabrikaDurumu durum = FabrikaDurumu.calisiyor;
 
@@ -470,7 +482,12 @@ class Fabrika {
     List<double>? bugun,
     FabrikaAy? buAy,
     FabrikaAy? gecenAy,
-  })  : stok = stok ?? {},
+    List<Kisi>? kadro,
+    this.isciMutluluk = 70,
+    this.isciZam = 0,
+    this.isciPrim = 0,
+  })  : kadro = kadro ?? [],
+        stok = stok ?? {},
         maliyet = maliyet ?? {},
         bugun = bugun != null && bugun.length == 5 ? bugun : List.filled(5, 0.0),
         buAy = buAy ?? FabrikaAy(),
@@ -507,7 +524,7 @@ class Fabrika {
       hat * (1 + 0.08 * otomasyon) * (1 + 0.04 * (seviye - 1)) * bolgeVerimi * mevsimVerimi(tur, mevsim) / turu.sure;
 
   /// Eldeki kadroyla saniyede üretilen parti.
-  double hiz(int mevsim) => nominalHiz(mevsim) * personelOrani;
+  double hiz(int mevsim) => nominalHiz(mevsim) * personelOrani * ikVerim;
 
   /// Mal fabrikanın şu anki reçetesinde girdi mi.
   bool girdiMi(String mal) => aktifRecete.girdi.containsKey(mal);
@@ -562,6 +579,10 @@ class Fabrika {
         'g': [for (final v in bugun) _y(v)],
         'ba': buAy.toJson(),
         'ga': gecenAy.toJson(),
+        if (kadro.isNotEmpty) 'k': [for (final k in kadro) k.toJson()],
+        if ((isciMutluluk - 70).abs() > 0.5) 'im': isciMutluluk.round(),
+        if (isciZam > 0) 'iz': (isciZam * 1000).round() / 1000,
+        if (isciPrim > 0.5) 'ip': isciPrim.round(),
       };
 
   /// Bozuk ya da bilinmeyen alanlar atlanır; tür bilinmiyorsa null.
@@ -610,6 +631,10 @@ class Fabrika {
       bugun: [for (final v in (j['g'] as List? ?? const [])) max(0.0, (v as num).toDouble())],
       buAy: FabrikaAy.fromJson(j['ba']),
       gecenAy: FabrikaAy.fromJson(j['ga']),
+      kadro: [for (final x in (j['k'] as List? ?? const [])) if (Kisi.fromJson(x) case final k?) k],
+      isciMutluluk: ((j['im'] as num?)?.toDouble() ?? 70).clamp(0.0, 100.0),
+      isciZam: ((j['iz'] as num?)?.toDouble() ?? 0).clamp(0.0, 0.5),
+      isciPrim: max(0.0, (j['ip'] as num?)?.toDouble() ?? 0),
     );
   }
 }
