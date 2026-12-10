@@ -334,7 +334,7 @@ void main() {
     for (final i in s.raftakiler) {
       o.urunFiyatAyarla(s, i, tavanCarpan);
     }
-    expect(o.stokSuresi(s), greaterThan(yavas * 5), reason: 'her şey tavandaysa neredeyse satmaz');
+    expect(o.stokSuresi(s), greaterThan(yavas * 2), reason: 'her şey tavandaysa temel ihtiyaçta bile belirgin yavaşlar');
     final (yuklenen, _) = Oyun.yukle(o.kaydet(DateTime(2027)));
     expect(yuklenen.sube.fiyatlar, s.fiyatlar);
   });

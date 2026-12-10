@@ -97,4 +97,17 @@ void main() {
     expect(toplam, greaterThan(0));
     expect(o.sube.gunSatis.keys.every(o.sube.raftakiler.contains), isTrue);
   });
+
+  test('tavan fiyatta lüks ürün satışı temel ihtiyaçtan daha çok düşer', () {
+    double kalan(String meslek) {
+      final o = Oyun.yeni('Deneme', 0, meslekBul(meslek), ilBul(34), 'Deneme', rastgele: Random(1));
+      final s = o.sube;
+      for (final i in s.raftakiler) {
+        o.urunFiyatAyarla(s, i, tavanCarpan);
+      }
+      return o.fiyatEtkisi(s);
+    }
+
+    expect(kalan('Fırın'), greaterThan(kalan('Kuyumcu')));
+  });
 }
