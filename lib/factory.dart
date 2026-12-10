@@ -631,7 +631,7 @@ class Fabrika {
       bugun: [for (final v in (j['g'] as List? ?? const [])) max(0.0, (v as num).toDouble())],
       buAy: FabrikaAy.fromJson(j['ba']),
       gecenAy: FabrikaAy.fromJson(j['ga']),
-      kadro: [for (final x in (j['k'] as List? ?? const [])) if (Kisi.fromJson(x) case final k?) k],
+      kadro: [for (final x in (j['k'] as List? ?? const [])) ?Kisi.fromJson(x)],
       isciMutluluk: ((j['im'] as num?)?.toDouble() ?? 70).clamp(0.0, 100.0),
       isciZam: ((j['iz'] as num?)?.toDouble() ?? 0).clamp(0.0, 0.5),
       isciPrim: max(0.0, (j['ip'] as num?)?.toDouble() ?? 0),

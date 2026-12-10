@@ -257,7 +257,7 @@ class Sube {
         fiyatlar: {for (final e in ((j['uf'] ?? {}) as Map).entries) int.parse(e.key as String): (e.value as num).toDouble()},
         gunSatis: {for (final e in ((j['gs'] ?? {}) as Map).entries) int.parse(e.key as String): (e.value as num).toDouble()},
         personel: j['k'] == null ? Set<String>.from(j['c'] ?? const []) : null,
-        kadro: j['k'] == null ? null : [for (final x in j['k']) if (Kisi.fromJson(x) case final k?) k],
+        kadro: j['k'] == null ? null : [for (final x in j['k']) ?Kisi.fromJson(x)],
         hesaplar: j['h'] == null ? null : [for (final h in j['h']) AyHesabi.fromJson(h, k)],
         urunStok: Stok.fromJson(j['us']),
         stokAyarlari: {for (final e in ((j['sa'] ?? {}) as Map).entries) int.parse(e.key as String): StokAyari.fromJson(e.value as List)},

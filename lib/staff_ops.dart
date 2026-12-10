@@ -77,7 +77,7 @@ extension PersonelYonetimi on Oyun {
     y.fabrika?.ikYenile();
     if (y.merkezMi) _merkezIk = null;
     _yonetimiHesapla();
-    notifyListeners();
+    _bildir();
   }
 
   /// Gider, yerin kendi gelir tablosuna "maaş" kalemiyle yazılır.
@@ -95,7 +95,7 @@ extension PersonelYonetimi on Oyun {
 
   void adaylariYenile() {
     ikYenileme++;
-    notifyListeners();
+    _bildir();
   }
 
   /// Bu yere bu rol alınamıyorsa nedeni.
@@ -301,7 +301,7 @@ extension PersonelYonetimi on Oyun {
     if (kapsam != null) k.kapsam = kapsam;
     if (ayar != null) k.ayar = ayar;
     _merkezIk = null;
-    notifyListeners();
+    _bildir();
   }
 
   // --- Kapsam ---
@@ -461,7 +461,7 @@ extension PersonelYonetimi on Oyun {
     if (oran <= 0 || f.isciZam + oran > 0.5 + 1e-9) return false;
     f.isciZam += oran;
     f.isciMutluluk = min(100, f.isciMutluluk + oran * 90);
-    notifyListeners();
+    _bildir();
     return true;
   }
 
@@ -473,7 +473,7 @@ extension PersonelYonetimi on Oyun {
     merkez.last.maas += t;
     f.isciMutluluk = min(100, f.isciMutluluk + 14 * maasKati);
     f.isciPrim += 10 * maasKati;
-    notifyListeners();
+    _bildir();
     return true;
   }
 
@@ -766,7 +766,7 @@ extension PersonelYonetimi on Oyun {
       ikYenileme = (x['yn'] as num?)?.toInt() ?? 0;
       merkezKadro
         ..clear()
-        ..addAll([for (final e in (x['mk'] as List? ?? const [])) if (Kisi.fromJson(e) case final k?) k]);
+        ..addAll([for (final e in (x['mk'] as List? ?? const [])) ?Kisi.fromJson(e)]);
     }
     _merkezIk = null;
     for (final f in fabrikalar) {
