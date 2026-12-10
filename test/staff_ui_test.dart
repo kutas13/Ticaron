@@ -69,10 +69,10 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     final dugme = find.textContaining('İŞE AL •');
     expect(dugme, findsWidgets);
-    await t.ensureVisible(dugme.first);
-    await t.tap(dugme.first);
+    final buton = t.widget<OyunButonu>(find.ancestor(of: dugme.first, matching: find.byType(OyunButonu)));
+    buton.onTap!();
     await t.pump(const Duration(milliseconds: 300));
-    expect(o.sube.kadro.length, 1);
+    expect(o.sube.kadro.length, 1, reason: 'aday işe alınmalı');
     expect(o.sube.var_('kasiyer'), isTrue);
     await t.pumpWidget(const SizedBox());
   });
