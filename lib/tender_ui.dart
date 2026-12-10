@@ -323,7 +323,8 @@ class _IhaleTeklifSayfasiState extends State<IhaleTeklifSayfasi> {
             Kutu(
               padding: const EdgeInsets.all(12),
               child: Column(children: [
-                Satir('İş', '${_sayi(i.miktar)} ${i.birim} • ${i.sure} gün içinde'),
+                Satir('İş', '${_sayi(i.miktar)} ${i.birim}'),
+                Satir('Teslim süresi', '${i.sure} gün'),
                 Satir('Piyasa fiyatı', '${_fiyat(ref)}/${i.birim}'),
                 Satir('Alıcı bütçe tavanı', '${_fiyat(ref * i.butceCarpani)}/${i.birim}'),
                 Satir('Sözleşme tutarı (KDV hariç)', tl(tutar), renk: altin, kalin: true),
