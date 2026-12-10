@@ -1,0 +1,222 @@
+// Online altyapı: Google/Apple girişi, bulut kaydı, sıralama (Supabase).
+//
+// Publishable key uygulamanın içine konmak için tasarlanmıştır; verileri
+// veritabanındaki satır güvenliği korur. Secret key asla buraya yazılmaz.
+// Başka bir sunucu için: --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_KEY=...
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'game.dart';
+
+const _url = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://pflywjnxzhqefpyludzf.supabase.co');
+const _anahtar =
+    String.fromEnvironment('SUPABASE_KEY', defaultValue: 'sb_publishable_mUmicBbh9PxzK7M1Wz8U2w_Yh6DTwOc');
+const _donusAdresi = 'com.ticaron.ticaron://login-callback';
+
+class Skor {
+  final String ad;
+  final int logo;
+  final double deger;
+  final bool ben;
+  const Skor(this.ad, this.logo, this.deger, this.ben);
+}
+
+class Mesaj {
+  final int id, logo;
+  final String kullaniciId, kod, ad, metin;
+  final bool gizli, benim;
+  final DateTime zaman;
+  const Mesaj(this.id, this.kullaniciId, this.kod, this.ad, this.logo, this.metin, this.zaman, {this.gizli = false, this.benim = false});
+}
+
+/// Her oyuncunun değişmeyen ID'si (TC-XXXXXXXX). Misafirken cihazda üretilir;
+/// giriş yapınca sunucuya kaydedilir ve hesaba bağlanır.
+class Kimlik {
+  static const _anahtar = 'ticaron_id';
+  static const _harfler = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  static final kod = ValueNotifier<String>('');
+
+  static String uret([Random? r]) {
+    final x = r ?? Random.secure();
+    return 'TC-${List.generate(8, (_) => _harfler[x.nextInt(_harfler.length)]).join()}';
+  }
+
+  static Future<void> yukle() async {
+    final p = await SharedPreferences.getInstance();
+    var k = p.getString(_anahtar);
+    if (k == null) {
+      k = uret();
+      await p.setString(_anahtar, k);
+    }
+    kod.value = k;
+  }
+
+  /// Eski ID'yi bırakıp yenisini alır; giriş yapılmışsa sunucudaki ilerleme de silinir.
+  static Future<void> yenile() async {
+    final yeni = Online.girisYapildi ? await Online.hesabiSifirla() : uret();
+    kod.value = yeni;
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_anahtar, yeni);
+  }
+
+  /// Hesabın sunucudaki ID'sini alır (yoksa cihazdakiyle oluşturur).
+  static Future<void> esitle() async {
+    if (!Online.girisYapildi) return;
+    try {
+      if (kod.value.isEmpty) await yukle();
+      final k = await Online.profilKodu(kod.value);
+      kod.value = k;
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_anahtar, k);
+    } catch (e) {
+      debugPrint('Oyuncu ID eşitlenemedi: $e');
+    }
+  }
+}
+
+class Online {
+  static bool _hazir = false;
+
+  /// Hesap silinince cihazdaki kaydı temizleyen işlev; main.dart bağlar.
+  static Future<void> Function() hesapSilindi = () async {};
+
+  /// Sunucu ayarlanmış ve bağlantı kurulmuş mu.
+  static bool get hazir => _hazir;
+
+  static SupabaseClient get _db => Supabase.instance.client;
+  static User? get kullanici => _hazir ? _db.auth.currentUser : null;
+  static bool get girisYapildi => kullanici != null;
+
+  static Future<void> baslat() async {
+    if (_url.isEmpty || _anahtar.isEmpty) return;
+    try {
+      await Supabase.initialize(url: _url, publishableKey: _anahtar);
+      _hazir = true;
+    } catch (e) {
+      debugPrint('Sunucuya bağlanılamadı: $e');
+    }
+  }
+
+  /// Giriş durumu değiştikçe haber verir.
+  static Stream<bool> get girisDegisimi =>
+      _hazir ? _db.auth.onAuthStateChange.map((e) => e.session != null) : const Stream.empty();
+
+  /// Tarayıcıda Google giriş sayfasını açar.
+  static Future<bool> googleIleGir() async {
+    if (!_hazir) return false;
+    return _db.auth.signInWithOAuth(OAuthProvider.google, redirectTo: kIsWeb ? Uri.base.origin : _donusAdresi);
+  }
+
+  /// iPhone'da Apple'ın kendi giriş penceresi, diğer yerlerde tarayıcı.
+  static Future<bool> appleIleGir() async {
+    if (!_hazir) return false;
+    final yerli = !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS);
+    if (!yerli) {
+      return _db.auth.signInWithOAuth(OAuthProvider.apple, redirectTo: kIsWeb ? Uri.base.origin : _donusAdresi);
+    }
+    final nonce = _db.auth.generateRawNonce();
+    final AuthorizationCredentialAppleID kimlik;
+    try {
+      kimlik = await SignInWithApple.getAppleIDCredential(
+        scopes: [AppleIDAuthorizationScopes.email],
+        nonce: sha256.convert(utf8.encode(nonce)).toString(),
+      );
+    } on SignInWithAppleAuthorizationException catch (e) {
+      // Oyuncu pencereyi kendisi kapattıysa hata gösterme.
+      if (e.code == AuthorizationErrorCode.canceled) return true;
+      rethrow;
+    }
+    final jeton = kimlik.identityToken;
+    if (jeton == null) return false;
+    await _db.auth.signInWithIdToken(provider: OAuthProvider.apple, idToken: jeton, nonce: nonce);
+    return true;
+  }
+
+  static Future<String> profilKodu(String istenen) async => await _db.rpc('benim_profilim', params: {'istenen': istenen}) as String;
+
+  /// Bir odanın son mesajları (en yeni başta); yenileri anında gelir.
+  static Stream<List<Mesaj>> mesajlar(int oda) {
+    if (!girisYapildi) return const Stream.empty();
+    final benim = kullanici!.id;
+    return _db.from('messages').stream(primaryKey: ['id']).eq('room', oda).order('id').limit(80).map((satirlar) => [
+          for (final s in satirlar)
+            Mesaj(s['id'], s['user_id'], s['code'], s['name'], s['logo'], s['body'], DateTime.parse(s['created_at']).toLocal(),
+                gizli: s['hidden'] == true, benim: s['user_id'] == benim),
+        ]);
+  }
+
+  /// Gönderilemezse oyuncuya gösterilecek açıklamayı döndürür.
+  static Future<String?> mesajGonder(int oda, String metin) async {
+    try {
+      await _db.rpc('mesaj_gonder', params: {'oda': oda, 'metin': metin});
+      return null;
+    } on PostgrestException catch (e) {
+      if (e.message.contains('cok_hizli')) return 'Çok hızlı yazıyorsun, biraz bekle.';
+      if (e.message.contains('uygunsuz')) return 'Mesajında yasaklı ifade var.';
+      if (e.message.contains('engelli')) return 'Sohbete yazman engellendi.';
+      return 'Mesaj gönderilemedi. Sohbet sunucuda henüz kurulmamış olabilir.';
+    } catch (e) {
+      return 'Mesaj gönderilemedi. İnternetini kontrol et.';
+    }
+  }
+
+  static Future<void> sikayetEt(int mesajId) => _db.rpc('mesaj_sikayet', params: {'mesaj': mesajId});
+
+  /// İlerlemeyi siler ve yeni oyuncu ID'sini döndürür.
+  static Future<String> hesabiSifirla() async => await _db.rpc('hesabimi_sifirla') as String;
+
+  /// Hesabı ve sunucudaki tüm verileri kalıcı olarak siler.
+  static Future<void> hesabiSil() async {
+    await _db.rpc('hesabimi_sil');
+    await hesapSilindi();
+    await _db.auth.signOut(scope: SignOutScope.local);
+  }
+
+  static Future<void> cikis() async {
+    if (_hazir) await _db.auth.signOut();
+  }
+
+  static Future<String?> bulutKaydiniGetir() async {
+    final u = kullanici;
+    if (u == null) return null;
+    final satir = await _db.from('saves').select('data').eq('user_id', u.id).maybeSingle();
+    return satir?['data'] as String?;
+  }
+
+  /// Kaydı buluta yazar ve sıralamadaki şirket değerini günceller.
+  static Future<void> gonder(Oyun o) async {
+    final u = kullanici;
+    if (u == null) return;
+    try {
+      final simdi = DateTime.now().toUtc().toIso8601String();
+      await _db.from('saves').upsert({'user_id': u.id, 'data': o.kaydet(DateTime.now()), 'updated_at': simdi});
+      await _db.from('companies').upsert({
+        'user_id': u.id,
+        'name': o.sirketAdi,
+        'logo': o.logo,
+        'province': o.subeler.first.plaka,
+        'value': o.deger.round(),
+        'updated_at': simdi,
+      });
+    } catch (e) {
+      debugPrint('Buluta kaydedilemedi: $e');
+    }
+  }
+
+  /// En değerli 50 şirket. plaka verilirse yalnızca o il.
+  static Future<List<Skor>> siralama({int? plaka}) async {
+    var sorgu = _db.from('companies').select('user_id, name, logo, value');
+    if (plaka != null) sorgu = sorgu.eq('province', plaka);
+    final satirlar = await sorgu.order('value', ascending: false).limit(50);
+    return [
+      for (final s in satirlar)
+        Skor(s['name'], s['logo'], (s['value'] as num).toDouble(), s['user_id'] == kullanici?.id),
+    ];
+  }
+}

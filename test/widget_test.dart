@@ -1,0 +1,436 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ticaron/art.dart';
+import 'package:ticaron/data.dart';
+import 'package:ticaron/game.dart';
+import 'package:ticaron/main.dart';
+import 'package:ticaron/online.dart';
+import 'package:ticaron/sound.dart';
+import 'package:ticaron/upcoming.dart';
+
+Oyun yeni() => Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(34), 'Yıldız Market');
+
+void main() {
+  setUp(() => Ses.etkin = false);
+
+  test('81 il ve 99 meslek var, plakalar sıralı', () {
+    expect(iller.length, 81);
+    for (var i = 0; i < iller.length; i++) {
+      expect(iller[i].plaka, i + 1);
+    }
+    expect(tumMeslekler.length, 99);
+    expect(tumMeslekler.map((m) => m.ad).toSet().length, 99);
+  });
+
+  test('başta yalnızca başlangıç meslekleri açık, büyüdükçe artar', () {
+    final o = yeni();
+    expect(tumMeslekler.where(o.meslekAcik).length, 10);
+    expect(o.meslekAcik(meslekBul('Akaryakıt istasyonu')), isFalse);
+    o.para = 1e9;
+    expect(o.subeAc(meslekBul('Fırın'), ilBul(6), yeniZincir: 'Lezzet'), isFalse, reason: 'değer henüz işlenmedi');
+    o.ilerle(0.25);
+    expect(tumMeslekler.where(o.meslekAcik).length, 99);
+    expect(o.subeAc(meslekBul('Fırın'), ilBul(6), yeniZincir: 'Lezzet'), isTrue);
+  });
+
+  test('zincir adı ilk şubede verilir, sonrakiler numarayla açılır ve zincirde toplanır', () {
+    final o = yeni()..para = 1e8;
+    expect(o.sube.ad, 'Yıldız Market');
+    expect(o.subeAc(meslekBul('Bakkal'), ilBul(6)), isTrue);
+    expect(o.sube.ad, 'Yıldız Market 2');
+    expect(o.subeAc(meslekBul('Bakkal'), ilBul(35), yeniZincir: 'Başka'), isTrue);
+    expect(o.sube.ad, 'Yıldız Market 3', reason: 'var olan zincirde yeni isim yok sayılır');
+    expect(o.subeAc(meslekBul('Manav'), ilBul(6)), isFalse, reason: 'yeni zincir isim ister');
+    expect(o.zincirAdiHatasi('yildiz market'), isNotNull, reason: 'aynı isim iki zincirde olmaz');
+    expect(o.subeAc(meslekBul('Manav'), ilBul(6), yeniZincir: 'Taze Bahçe'), isTrue);
+    expect(o.zincirler.map((z) => (z.ad, z.subeler.length)), [('Yıldız Market', 3), ('Taze Bahçe', 1)]);
+    final (geri, _) = Oyun.yukle(o.kaydet(DateTime(2026)));
+    expect(geri.subeler.map((s) => s.ad), ['Yıldız Market', 'Yıldız Market 2', 'Yıldız Market 3', 'Taze Bahçe']);
+  });
+
+  test('işe alım ücretsiz; kredili hesap sınırı aşılırsa maaş ödenmez, çalışan ayrılır', () {
+    final o = yeni()..para = 0;
+    expect(o.iseAl(o.sube, calisanlar.first), isTrue);
+    expect(o.para, 0);
+    o.sube.stok = 0;
+    o.ilerle(aySuresi);
+    expect(o.sube.personel, isEmpty);
+    expect(o.para, lessThan(0), reason: 'kira kredili hesaptan ödenir');
+  });
+
+  test('zaman ilerleyince satış olur; ciro KDV hariç, maliyet yazılır', () {
+    final o = yeni();
+    final stok = o.sube.stok;
+    final para = o.para;
+    o.ilerle(10);
+    final satilan = stok - o.sube.stok;
+    expect(satilan, greaterThan(0));
+    expect(o.sube.buAy.smm, closeTo(satilan * o.sube.birimMaliyet, 1));
+    expect(o.para - para, closeTo(o.sube.buAy.gelir * 1.1, 1), reason: 'kasaya KDV dahil girer');
+    expect(o.kdvHesaplanan, closeTo(o.sube.buAy.gelir * 0.1, 1));
+  });
+
+  test('sipariş parayla verilir, mal yoldan sonra gelir', () {
+    final o = yeni()..sube.stok = 0;
+    final s = o.sube;
+    final t = o.teklifler(s.meslek, s.plaka, 500).first;
+    final para = o.para;
+    expect(o.siparisVer(t, Hedef.sube(s)), isTrue);
+    expect(o.para, closeTo(para - t.odenecek, 0.01));
+    expect(s.stok, 0, reason: 'mal henüz yolda');
+    expect(o.yoldaSube(s), 500);
+    s.fiyatCarpani = 1.5;
+    o.ilerle(t.nakliye.sure + 1);
+    expect(o.sevkiyatlar, isEmpty);
+    expect(s.stok, greaterThan(0));
+    expect(s.birimMaliyet, closeTo(t.birimMaliyet, 0.01));
+  });
+
+  test('uzak ilden getirmek daha pahalı ve daha yavaş', () {
+    final o = yeni();
+    final yakin = o.nakliye(34, 34, 20);
+    final ankara = o.nakliye(6, 34, 20);
+    final van = o.nakliye(65, 34, 20);
+    expect(ankara.ucret, greaterThan(yakin.ucret));
+    expect(van.ucret, greaterThan(ankara.ucret));
+    expect(van.saat, greaterThan(ankara.saat));
+    expect(mesafe(6, 34), inInclusiveRange(380, 520));
+    // Aynı mal başına nakliye: tam tır, yarım kamyonetten ucuz.
+    expect(o.nakliye(6, 34, 33).ucret / 33, lessThan(o.nakliye(6, 34, 4).ucret / 4));
+  });
+
+  test('depodan dükkana sevkiyat nakliyeyi birim maliyete ekler', () {
+    final o = yeni()..para = 5e6;
+    expect(o.depoAc(ilBul(6)), isTrue);
+    expect(o.depoAc(ilBul(6)), isFalse, reason: 'bir ilde bir depo');
+    final d = o.depolar.single;
+    final m = o.sube.meslek;
+    final t = o.teklif(m, 6, 6, 5000);
+    expect(o.siparisVer(t, Hedef.depo(d)), isTrue);
+    o.sube.stok = 0;
+    o.ilerle(t.nakliye.sure + 1);
+    expect(d.adet(m.ad), 5000);
+    final maliyet = d.maliyet[m.ad]!;
+    expect(o.sevkEt(d, o.sube, 400), isTrue);
+    expect(d.adet(m.ad), 4600);
+    final v = o.sevkiyatlar.single;
+    expect(v.birimMaliyet, greaterThan(maliyet), reason: 'Ankara-İstanbul yolu eklenir');
+    o.ilerle(v.sure + 1);
+    expect(o.sube.stok, greaterThan(0));
+  });
+
+  test('müdür stok azalınca kendisi sipariş verir', () {
+    final o = yeni()..sube.stok = 0;
+    o.iseAl(o.sube, calisanlar.firstWhere((c) => c.id == 'mudur'));
+    o.ilerle(2);
+    expect(o.siparisSayisi, 1);
+    o.ilerle(20);
+    expect(o.sube.buAy.gelir, greaterThan(0));
+  });
+
+  test('kira, fatura ve maaş ay sonunda ödenir', () {
+    final o = yeni()..para = 1e6;
+    o.iseAl(o.sube, calisanlar.first);
+    o.sube.stok = 0;
+    o.ilerle(aySuresi - 1);
+    expect(o.ay, 1);
+    AySonu? ozet;
+    o.ayBitti = (x) => ozet = x;
+    final kira = o.aylikKira(o.sube), maas = o.aylikMaas(o.sube);
+    o.ilerle(1);
+    expect(o.ay, 2);
+    expect(ozet!.kira, kira);
+    expect(ozet!.maas, maas);
+    expect(o.sube.hesaplar.first.maas, 32000);
+    expect(o.banka.endeks, greaterThan(1), reason: 'enflasyon işler');
+  });
+
+  test('kredi taksitle ödenir, mevduat faiz getirir', () {
+    final o = yeni()..para = 1e6;
+    expect(o.krediCek(o.krediLimiti + 1000, 12), isFalse);
+    expect(o.krediCek(100000, 12), isTrue);
+    expect(o.para, 1.1e6);
+    final k = o.banka.krediler.single;
+    expect(k.taksit * 12, greaterThan(100000));
+    expect(o.mevduatYatir(500000), isTrue);
+    o.ilerle(aySuresi);
+    expect(k.kalan, lessThan(100000));
+    expect(k.kalanAy, 11);
+    expect(o.banka.mevduat, greaterThan(500000));
+    expect(o.krediKapat(k), isTrue);
+    expect(o.banka.krediler, isEmpty);
+  });
+
+  test('hisse ve fon alınıp satılır', () {
+    final o = yeni()..para = 1e6;
+    final h = o.borsa.hisseler.first;
+    expect(o.hisseAl(h, 100), isTrue);
+    expect(h.adet, 100);
+    expect(o.hisseSat(h, 101), isFalse);
+    expect(o.hisseSat(h, 100), isTrue);
+    expect(o.para, closeTo(1e6 - 100 * h.fiyat * 0.004, 1), reason: 'yalnızca komisyon gider');
+    final f = o.borsa.fon('para');
+    expect(o.fonAl(f, 10000), isTrue);
+    f.fiyat *= 1.1;
+    expect(o.fonSat(f, f.deger), closeTo(11000 - 1000 * 0.175, 1), reason: 'stopaj yalnızca kazançtan');
+  });
+
+  test('reklam talebi artırır, mülk kirayı bitirir', () {
+    final o = yeni()..para = 5e7;
+    final once = o.talep(o.sube);
+    expect(o.reklamVer(o.sube, reklamlar[1]), isTrue);
+    expect(o.talep(o.sube), closeTo(once * 1.2, 0.01));
+    expect(o.reklamVer(o.sube, reklamlar[0]), isFalse, reason: 'biri yayındayken ikincisi olmaz');
+    final deger = o.deger;
+    expect(o.mulkAl(o.sube), isTrue);
+    expect(o.aylikKira(o.sube), 0);
+    expect(o.deger, closeTo(deger, 1), reason: 'para mülke dönüşür');
+  });
+
+  test('on yıl boyunca ekonomi tutarlı kalır', () {
+    final o = Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(6), 'Yıldız Market', rastgele: Random(7))..para = 2e6;
+    o.iseAl(o.sube, calisanlar.firstWhere((c) => c.id == 'mudur'));
+    for (var i = 0; i < 120; i++) {
+      o.ilerle(aySuresi);
+    }
+    expect(o.ay, 121);
+    expect(o.deger.isFinite && o.para.isFinite, isTrue);
+    expect(o.banka.enflasyon, inInclusiveRange(0.05, 0.9));
+    for (final s in sektorler) {
+      expect(o.piyasa[s.ad], inInclusiveRange(0.8, 1.2));
+    }
+    final (geri, _) = Oyun.yukle(o.kaydet(DateTime(2026)));
+    expect(geri.deger, closeTo(o.deger, 1));
+    expect(geri.ay, o.ay);
+    expect(geri.olaylar.length, o.olaylar.length);
+  });
+
+  test('görev bitince ödül bir kez alınır', () {
+    final o = yeni()..sube.stok = 0;
+    expect(o.gorevOdulunuAl(), isFalse);
+    expect(o.siparisVer(o.teklifler(o.sube.meslek, 34, 100).first, Hedef.sube(o.sube)), isTrue);
+    final para = o.para;
+    expect(o.gorevOdulunuAl(), isTrue);
+    expect(o.para, para + 15000);
+    expect(o.gorevNo, 1);
+    expect(o.gorevOdulunuAl(), isFalse);
+  });
+
+  test('günlük ödül günde bir kez, üst üste gelince büyür', () {
+    final o = yeni();
+    expect(o.gunlukOdulAl(DateTime(2026, 12, 10, 9)), 10000);
+    expect(o.gunlukOdulAl(DateTime(2026, 12, 10, 23)), 0);
+    expect(o.gunlukOdulAl(DateTime(2026, 12, 11, 1)), 15000);
+    expect(o.gunlukOdulAl(DateTime(2026, 12, 14)), 10000);
+  });
+
+  test('müdür yoksa sen yokken eldeki stok kadar satılır', () {
+    final o = yeni();
+    final enFazla = o.sube.stok * o.netFiyat(o.sube) * 1.5;
+    final r = o.cevrimdisi(const Duration(hours: 20));
+    expect(r.ay, 12);
+    expect(r.ciro, greaterThan(0));
+    expect(r.ciro, lessThanOrEqualTo(enFazla));
+    expect(o.sube.stok, 0);
+  });
+
+  test('kayıt geri yüklenir', () {
+    final o = yeni()
+      ..para = 1234567
+      ..gorevNo = 3;
+    o.depoAc(ilBul(6));
+    o.krediCek(50000, 6);
+    final (geri, _) = Oyun.yukle(o.kaydet(DateTime(2026)));
+    expect(geri.para, o.para);
+    expect(geri.gorevNo, 3);
+    expect(geri.sube.meslekAdi, 'Bakkal');
+    expect(geri.depolar.single.plaka, 6);
+    expect(geri.banka.krediler.single.kalan, 50000);
+    expect(geri.deger, closeTo(o.deger, 1));
+  });
+
+  test('önceki sürümün kaydı açılır ve paralar yeni fiyatlara çevrilir', () {
+    const eski = '{"ad":"Eski","logo":1,"para":5000,"satis":10,"aktif":0,"zaman":0,'
+        '"subeler":[{"m":"Fırın","p":6,"s":2,"st":10,"f":1.0,"y":9000,"c":["kasiyer"]}]}';
+    final (o, _) = Oyun.yukle(eski);
+    expect(o.sube.seviye, 2);
+    expect(o.ay, 1);
+    expect(o.para, 150000);
+    expect(o.sube.stok, greaterThan(0));
+    expect(o.sube.birimMaliyet, greaterThan(0));
+    expect(o.sube.hesaplar, hasLength(1));
+    expect(o.sube.ad, 'Eski', reason: 'eski kayıtta zincir adı şirket adı olur');
+  });
+
+  test('kapalı özelliklerin kuralları hazır', () {
+    expect(Ozellikler.ticaret || Ozellikler.ortaklik || Ozellikler.ihale, isFalse);
+    final p = Ortaklik('Köprü', 100)
+      ..katkiYap('a', 75)
+      ..katkiYap('b', 25);
+    expect(p.tamamlandi, isTrue);
+    expect(p.pay('a', 200), 150);
+    final i = Ihale('Yol', 100, DateTime(2027));
+    expect(i.teklifVer('a', 100, DateTime(2026)), isTrue);
+    expect(i.teklifVer('b', 101, DateTime(2026)), isFalse);
+    expect(i.teklifVer('b', 200, DateTime(2028)), isFalse);
+  });
+
+  testWidgets('her meslek her seviyede hatasız çizilir', (t) async {
+    for (final m in tumMeslekler) {
+      for (final seviye in [1, 12]) {
+        await t.pumpWidget(CustomPaint(
+          size: const Size(360, 300),
+          painter: DukkanPainter(t: 1.5, meslek: m, tabela: 'Yıldız Market', seviye: seviye, stokVar: true, yogunluk: 1),
+        ));
+        expect(t.takeException(), isNull, reason: m.ad);
+      }
+    }
+  });
+
+  testWidgets('giriş yapmadan oyuna girilemez', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const Ticaron());
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Google ile devam et'), findsOneWidget);
+    expect(find.text('Apple ile devam et'), findsOneWidget);
+    expect(find.textContaining('MİSAFİR'), findsNothing);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('kurulumdan oyuna ve hesap sıfırlamaya kadar akış telefon ekranında çalışır', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    Future<void> bekle() async {
+      for (var i = 0; i < 5; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    await t.pumpWidget(const Ticaron(girisGerekli: false));
+    await bekle();
+    await t.enterText(find.byType(TextField), 'Yıldız Market');
+    await bekle();
+    await t.tap(find.text('DEVAM'));
+    await bekle();
+    await t.tap(find.text('Bakkal'));
+    await bekle();
+    await t.tap(find.text('DEVAM'));
+    await bekle();
+    await t.enterText(find.byType(TextField), 'Köşe Bakkal');
+    await bekle();
+    await t.tap(find.text('DEVAM'));
+    await bekle();
+    await t.enterText(find.byType(TextField), 'ankara');
+    await bekle();
+    await t.tap(find.text('Ankara'));
+    await bekle();
+    await t.tap(find.text('İLK ŞUBEYİ AÇ'));
+    await bekle();
+    expect(find.text('Günlük ödül'), findsOneWidget);
+    final tabela = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is DukkanPainter && (w.painter as DukkanPainter).tabela == 'Köşe Bakkal');
+    await t.scrollUntilVisible(tabela, 200, scrollable: find.byType(Scrollable).hitTestable().first);
+    expect(tabela, findsOneWidget);
+    Future<void> sonunaKadar(String ad) async {
+      for (var i = 0; i < 12; i++) {
+        await t.drag(find.byType(ListView).hitTestable().first, const Offset(0, -450));
+        await bekle();
+        expect(t.takeException(), isNull, reason: ad);
+      }
+    }
+
+    Future<void> basaDon() async {
+      for (var i = 0; i < 12; i++) {
+        await t.drag(find.byType(ListView).hitTestable().first, const Offset(0, 600));
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      await bekle();
+    }
+
+    Future<void> bulVeBas(Finder f) async {
+      await t.scrollUntilVisible(f, 250, scrollable: find.byType(Scrollable).hitTestable().first);
+      await t.ensureVisible(f);
+      await bekle();
+      await t.tap(f);
+      await bekle();
+    }
+
+    Future<void> kapat() async {
+      await t.tap(find.byTooltip('Kapat').last);
+      await bekle();
+      await bekle();
+    }
+
+    // Zincir kartına basınca şubeleri açılır.
+    await basaDon();
+    await bulVeBas(find.text('Bakkal • 1 şube • 1 il'));
+    expect(find.textContaining('Sv.2 •'), findsOneWidget);
+    // Sipariş formu.
+    await bulVeBas(find.text('SİPARİŞ VER'));
+    expect(find.text('TEDARİKÇİLER'), findsOneWidget);
+    expect(t.takeException(), isNull, reason: 'sipariş formu');
+    await kapat();
+    await basaDon();
+
+    // Her sayfayı sonuna kadar kaydırıp taşma olmadığını doğrula.
+    for (final sekme in ['Dükkan', 'Lojistik', 'Harita', 'Finans', 'Holding']) {
+      await t.tap(find.text(sekme).last);
+      await bekle();
+      await sonunaKadar(sekme);
+      await basaDon();
+    }
+
+    // Depo açma listesi.
+    await t.tap(find.text('Lojistik').last);
+    await bekle();
+    await bulVeBas(find.text('DEPO AÇ'));
+    expect(t.takeException(), isNull, reason: 'depo formu');
+    await kapat();
+
+    // Finans formları.
+    await t.tap(find.text('Finans').last);
+    await bekle();
+    await bulVeBas(find.text('KREDİ ÇEK'));
+    expect(find.text('VADE'), findsOneWidget);
+    expect(t.takeException(), isNull, reason: 'kredi formu');
+    await kapat();
+    await bulVeBas(find.text('Anadolu Gıda'));
+    expect(t.takeException(), isNull, reason: 'hisse formu');
+    await kapat();
+    await bulVeBas(find.text('Altın Fonu'));
+    expect(t.takeException(), isNull, reason: 'fon formu');
+    await kapat();
+
+    // Sıralama Holding sayfasından açılır.
+    await t.tap(find.text('Holding').last);
+    await bekle();
+    await basaDon();
+    await bulVeBas(find.text('Türkiye ve il sıralamasında yerini gör'));
+    expect(find.text('Şirket değerine göre en büyükler'), findsOneWidget);
+    expect(t.takeException(), isNull, reason: 'sıralama');
+
+    // Hesabı sıfırlayınca yeni ID verilir ve şirket kurma ekranı gelir.
+    await t.tap(find.byTooltip('Geri'));
+    await bekle();
+    await bekle();
+    final eskiId = Kimlik.kod.value;
+    await bulVeBas(find.text('Hesabı sıfırla'));
+    await t.tap(find.text('Sıfırla'));
+    await bekle();
+    await bekle();
+    expect(find.text('Şirketini kur'), findsOneWidget);
+    expect(Kimlik.kod.value, isNot(eskiId));
+    expect((await SharedPreferences.getInstance()).getString('ticaron_kayit'), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+}

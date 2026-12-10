@@ -1,0 +1,1500 @@
+// Oyunun kuralları. Arayüzden bağımsız; test edilebilir.
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import 'data.dart';
+import 'economy.dart';
+import 'finance.dart';
+import 'sound.dart';
+
+export 'economy.dart';
+export 'finance.dart';
+
+/// Bir dükkanın (ya da merkezin) bir aylık gelir tablosu. Tutarlar KDV hariç.
+class AyHesabi {
+  final int ay;
+
+  /// gelir: net satış; smm: satılan malın maliyeti (alış + nakliye).
+  double gelir, smm, kira, maas, fatura, reklam, faiz, vergi;
+  AyHesabi(this.ay,
+      {this.gelir = 0, this.smm = 0, this.kira = 0, this.maas = 0, this.fatura = 0, this.reklam = 0, this.faiz = 0, this.vergi = 0});
+
+  double get gider => smm + kira + maas + fatura + reklam + faiz + vergi;
+  double get net => gelir - gider;
+  double get brutKar => gelir - smm;
+
+  List<num> toJson() => [ay, gelir, smm, kira, maas, fatura, reklam, faiz, vergi];
+
+  /// Eski kayıtlarda 5 alan vardı (ay, gelir, mal, kira, maaş); k ile ölçeklenir.
+  factory AyHesabi.fromJson(List<dynamic> j, [double k = 1]) {
+    double d(int i) => i < j.length ? (j[i] as num).toDouble() * k : 0;
+    return AyHesabi(j[0], gelir: d(1), smm: d(2), kira: d(3), maas: d(4), fatura: d(5), reklam: d(6), faiz: d(7), vergi: d(8));
+  }
+}
+
+class Sube {
+  final String meslekAdi;
+  final int plaka;
+
+  /// Zincirin adı ve bu şubenin zincirdeki sırası (1, 2, 3...).
+  String zincir;
+  int no;
+  int seviye;
+
+  /// Raftaki ürün adedi ve ortalama birim maliyeti (alış + nakliye, KDV hariç).
+  double stok, birimMaliyet;
+
+  /// Satış fiyatı = piyasa fiyatı x fiyatCarpani.
+  double fiyatCarpani;
+  double yatirim;
+
+  /// 1 ile 5 arası müşteri memnuniyeti.
+  double memnuniyet;
+  bool mulk;
+  double mulkDegeri;
+  String? reklam;
+  int reklamBitis;
+  final Set<String> personel;
+
+  /// Eskiden yeniye aylık hesaplar; sonuncusu içinde bulunulan ay.
+  final List<AyHesabi> hesaplar;
+  double _bekleyen = 0, _bosSure = 0, _otoSayac = 0;
+
+  /// Son günün kaçta kaçında raf boştu.
+  double bosOrani = 0;
+
+  Sube({
+    required this.meslekAdi,
+    required this.plaka,
+    this.zincir = '',
+    this.no = 1,
+    this.seviye = 1,
+    this.stok = 0,
+    this.birimMaliyet = 0,
+    this.fiyatCarpani = 1.0,
+    this.yatirim = temelSubeAcilis,
+    this.memnuniyet = 3.5,
+    this.mulk = false,
+    this.mulkDegeri = 0,
+    this.reklam,
+    this.reklamBitis = 0,
+    Set<String>? personel,
+    List<AyHesabi>? hesaplar,
+    int ay = 1,
+  })  : personel = personel ?? {},
+        hesaplar = hesaplar ?? [AyHesabi(ay)];
+
+  /// Tabelada yazan ad: ilk şube zincirin adı, sonrakiler "Ad 2", "Ad 3".
+  String get ad => no <= 1 ? zincir : '$zincir $no';
+
+  Meslek get meslek => meslekBul(meslekAdi);
+  Il get il => ilBul(plaka);
+  bool var_(String id) => personel.contains(id);
+  AyHesabi get buAy => hesaplar.last;
+
+  /// Normal talepte saniyede satılan ürün (fiyat ve enflasyondan bağımsız).
+  double get temelAdet {
+    final s = meslek.sektor;
+    final aylikCiro = temelBrutKar / (1 - s.maliyet) * meslek.kademeBilgisi.gelir;
+    return aylikCiro / (s.fiyat / (1 + s.kdv)) / aySuresi;
+  }
+
+  /// Dükkanın kendi deposuna (raf ve arka oda) sığan ürün: yaklaşık 6 günlük satış.
+  int get kapasite => max(20, (temelAdet * gunSuresi * 6 * (1 + 0.4 * (seviye - 1))).round());
+
+  /// Dükkanın saniyede en fazla hizmet verebileceği müşteri.
+  double get hizmetKapasitesi => temelAdet * (1 + 0.3 * (seviye - 1)) * (var_('kasiyer') ? 1.45 : 1);
+
+  double get paletBasi => meslek.sektor.paletBasi;
+
+  Map<String, dynamic> toJson() => {
+        'm': meslekAdi,
+        'p': plaka,
+        'z': zincir,
+        'n': no,
+        's': seviye,
+        'st': stok,
+        'bm': birimMaliyet,
+        'f': fiyatCarpani,
+        'y': yatirim,
+        'me': memnuniyet,
+        'mu': mulk,
+        'md': mulkDegeri,
+        'r': reklam,
+        'rb': reklamBitis,
+        'c': personel.toList(),
+        'h': [for (final h in hesaplar) h.toJson()],
+      };
+
+  factory Sube.fromJson(Map<String, dynamic> j, [double k = 1]) => Sube(
+        meslekAdi: j['m'],
+        plaka: j['p'],
+        zincir: j['z'] ?? '',
+        no: j['n'] ?? 0,
+        seviye: j['s'],
+        stok: (j['st'] as num).toDouble(),
+        birimMaliyet: (j['bm'] as num?)?.toDouble() ?? 0,
+        fiyatCarpani: (j['f'] as num).toDouble(),
+        yatirim: (j['y'] as num).toDouble() * k,
+        memnuniyet: (j['me'] as num?)?.toDouble() ?? 3.5,
+        mulk: j['mu'] ?? false,
+        mulkDegeri: (j['md'] as num?)?.toDouble() ?? 0,
+        reklam: j['r'],
+        reklamBitis: j['rb'] ?? 0,
+        personel: Set<String>.from(j['c']),
+        hesaplar: j['h'] == null ? null : [for (final h in j['h']) AyHesabi.fromJson(h, k)],
+      );
+}
+
+/// Aynı mesleğin şubeleri: bir zincir.
+class Zincir {
+  final String ad;
+  final Meslek meslek;
+  final List<Sube> subeler;
+  const Zincir(this.ad, this.meslek, this.subeler);
+}
+
+/// İl deposu: tedarikçiden toplu alınan mal burada durur, şubelere buradan dağıtılır.
+class Depo {
+  final int plaka;
+  int seviye;
+  double yatirim;
+
+  /// Açıksa lojistik uzmanı depoyu kendisi doldurur.
+  bool otomatik;
+  final Map<String, double> stok, maliyet;
+  Depo(this.plaka, {this.seviye = 1, this.yatirim = depoAcilisUcreti, this.otomatik = false, Map<String, double>? stok, Map<String, double>? maliyet})
+      : stok = stok ?? {},
+        maliyet = maliyet ?? {};
+
+  Il get il => ilBul(plaka);
+  String get ad => '${il.ad} deposu';
+  double get kapasitePalet => depoPaleti * seviye;
+  double get doluPalet => stok.entries.fold(0.0, (t, e) => t + e.value / meslekBul(e.key).sektor.paletBasi);
+  double adet(String urun) => stok[urun] ?? 0;
+
+  Map<String, dynamic> toJson() => {'p': plaka, 's': seviye, 'y': yatirim, 'o': otomatik, 'st': stok, 'm': maliyet};
+  factory Depo.fromJson(Map<String, dynamic> j) => Depo(j['p'],
+      seviye: j['s'],
+      yatirim: (j['y'] as num).toDouble(),
+      otomatik: j['o'] ?? false,
+      stok: {for (final e in (j['st'] as Map).entries) e.key as String: (e.value as num).toDouble()},
+      maliyet: {for (final e in (j['m'] as Map).entries) e.key as String: (e.value as num).toDouble()});
+}
+
+/// Yoldaki mal. hedefDepo ya da hedefSube dolu olur.
+class Sevkiyat {
+  final String urun, kaynak, araclar;
+  final double adet, birimMaliyet, sure;
+  final int? hedefDepo, hedefSube;
+  double kalan;
+  Sevkiyat(this.urun, this.adet, this.birimMaliyet, this.kaynak, this.araclar, this.sure, {this.hedefDepo, this.hedefSube, double? kalan})
+      : kalan = kalan ?? sure;
+
+  double get ilerleme => sure <= 0 ? 1 : (1 - kalan / sure).clamp(0.0, 1.0);
+
+  Map<String, dynamic> toJson() =>
+      {'u': urun, 'a': adet, 'b': birimMaliyet, 'k': kaynak, 'r': araclar, 's': sure, 'd': hedefDepo, 'h': hedefSube, 'l': kalan};
+  factory Sevkiyat.fromJson(Map<String, dynamic> j) => Sevkiyat(j['u'], (j['a'] as num).toDouble(), (j['b'] as num).toDouble(), j['k'], j['r'],
+      (j['s'] as num).toDouble(),
+      hedefDepo: j['d'], hedefSube: j['h'], kalan: (j['l'] as num).toDouble());
+}
+
+/// Bir tedarikçinin fiyat teklifi: alış, toplu indirim ve nakliye dahil.
+class Teklif {
+  final Meslek meslek;
+  final int kaynak, hedefPlaka;
+  final double adet, birimAlis, indirim;
+  final Nakliye nakliye;
+  const Teklif(this.meslek, this.kaynak, this.hedefPlaka, this.adet, this.birimAlis, this.indirim, this.nakliye);
+
+  String get tedarikci => '${ilBul(kaynak).ad} ${tedarikciAdi(meslek)}';
+  double get alisToplam => birimAlis * adet;
+  double get birimNakliye => adet <= 0 ? 0 : nakliye.ucret / adet;
+  double get birimMaliyet => birimAlis + birimNakliye;
+
+  /// Kasadan çıkacak para (KDV dahil).
+  double get odenecek => alisToplam * (1 + meslek.sektor.kdv) + nakliye.ucret * (1 + nakliyeKdv);
+}
+
+/// Siparişin ya da sevkiyatın gideceği yer.
+class Hedef {
+  final Depo? depo;
+  final Sube? sube;
+  const Hedef.depo(Depo this.depo) : sube = null;
+  const Hedef.sube(Sube this.sube) : depo = null;
+  int get plaka => depo?.plaka ?? sube!.plaka;
+  String get ad => depo?.ad ?? sube!.ad;
+  @override
+  bool operator ==(Object other) => other is Hedef && other.depo == depo && other.sube == sube;
+  @override
+  int get hashCode => Object.hash(depo, sube);
+}
+
+class Gorev {
+  final String ikon, ad, ipucu;
+  final double hedef, odul;
+  final double Function(Oyun) durum;
+  const Gorev(this.ikon, this.ad, this.ipucu, this.hedef, this.odul, this.durum);
+}
+
+double _enYuksekSeviye(Oyun o) => o.subeler.map((s) => s.seviye).reduce(max).toDouble();
+double _personelVar(Oyun o, String id) => o.subeler.any((s) => s.var_(id)) ? 1 : 0;
+
+/// Sırayla verilen görevler; oyuna yeni başlayana ne yapacağını anlatır.
+final gorevler = <Gorev>[
+  Gorev('📦', 'İlk siparişini ver', 'Dükkan sekmesinde SİPARİŞ VER. Tedarikçiyi sen seç.', 1, 15000, (o) => o.siparisSayisi.toDouble()),
+  Gorev('🏷️', 'Satış fiyatını ayarla', 'Birim maliyetine bak, kârlı bir fiyat seç.', 1, 10000, (o) => o.fiyatDegisti ? 1 : 0),
+  Gorev('🧑‍💼', 'Bir kasiyer işe al', 'Kapasite artar, müşteri memnun olur.', 1, 20000, (o) => _personelVar(o, 'kasiyer')),
+  Gorev('⬆️', 'Dükkanını 2. seviyeye büyüt', '"Dükkanı büyüt" butonuna bas.', 2, 40000, _enYuksekSeviye),
+  Gorev('💰', 'Toplam ₺1 milyon ciro yap', 'Raflar boş kalmasın.', 1000000, 60000, (o) => o.toplamSatis),
+  Gorev('👔', 'Bir müdür işe al', 'Müdür stok azalınca siparişi kendisi verir.', 1, 50000, (o) => _personelVar(o, 'mudur')),
+  Gorev('🏭', 'İlk deponu aç', 'Lojistik sekmesinden. Tırla toplu alım daha ucuz.', 1, 80000, (o) => o.depolar.length.toDouble()),
+  Gorev('🚚', 'Depodan dükkana sevkiyat yap', 'Depo kartındaki SEVK ET ile.', 1, 30000, (o) => o.sevkSayisi.toDouble()),
+  Gorev('🗺️', 'İkinci şubeni aç', 'Harita sekmesinden bir il seç.', 2, 150000, (o) => o.subeler.length.toDouble()),
+  Gorev('🏦', 'Mevduat aç ya da fon al', 'Finans sekmesinde. Boşta duran para eriyor.', 1, 20000,
+      (o) => o.banka.mevduat > 0 || o.borsa.toplam > 0 ? 1 : 0),
+  Gorev('🔓', 'Şirket değerini ₺1,5 milyon yap', 'Yeni meslekler açılacak.', 1500000, 200000, (o) => o.deger),
+  Gorev('🏬', '3 şubeye ulaş', 'Zincir işletme ol.', 3, 300000, (o) => o.subeler.length.toDouble()),
+  Gorev('🌍', '3 farklı ilde şube aç', 'Türkiye\'ye yayıl.', 3, 400000, (o) => o.ilSayisi.toDouble()),
+  Gorev('💎', 'Şirket değerini ₺5 milyon yap', 'Usta işletmeler açılacak.', 5000000, 750000, (o) => o.deger),
+];
+
+class Basarim {
+  final String id, ikon, ad, aciklama;
+  final double odul;
+  final bool Function(Oyun) kosul;
+  const Basarim(this.id, this.ikon, this.ad, this.aciklama, this.odul, this.kosul);
+}
+
+final basarimlar = <Basarim>[
+  Basarim('siparis', '📦', 'İlk sipariş', 'Tedarikçiden ilk malını al.', 10000, (o) => o.siparisSayisi > 0),
+  Basarim('depo', '🏭', 'Depo sahibi', 'İlk deponu aç.', 25000, (o) => o.depolar.isNotEmpty),
+  Basarim('ag', '🕸️', 'Lojistik ağı', '3 ilde depon olsun.', 150000, (o) => o.depolar.length >= 3),
+  Basarim('ciro1', '💰', 'İlk milyon', '₺1 milyon ciroya ulaş.', 20000, (o) => o.toplamSatis >= 1e6),
+  Basarim('ciro100', '💎', 'Dev ciro', '₺100 milyon ciroya ulaş.', 500000, (o) => o.toplamSatis >= 1e8),
+  Basarim('yildiz', '⭐', 'Beş yıldız', 'Bir dükkanda memnuniyet 4,8 olsun.', 30000, (o) => o.subeler.any((s) => s.memnuniyet >= 4.8)),
+  Basarim('mulk', '🏠', 'Mülk sahibi', 'Bir dükkanın binasını satın al.', 50000, (o) => o.subeler.any((s) => s.mulk)),
+  Basarim('kadro', '👥', 'Tam kadro', 'Bir dükkanda dört çalışan da olsun.', 40000,
+      (o) => o.subeler.any((s) => calisanlar.every((c) => s.var_(c.id)))),
+  Basarim('yil', '📅', 'Bir yılı devirdin', '12 ayı geride bırak.', 60000, (o) => o.ay > 12),
+  Basarim('borsa', '📈', 'Borsacı', 'İlk hisseni al.', 10000, (o) => o.borsa.hisseler.any((h) => h.adet > 0)),
+  Basarim('borc', '✅', 'Borcunu kapattın', 'Bir krediyi tamamen öde.', 25000, (o) => o.banka.kapatilanKredi > 0),
+  Basarim('il5', '🗺️', 'Beş il', '5 farklı ilde şuben olsun.', 100000, (o) => o.ilSayisi >= 5),
+  Basarim('bolge7', '🇹🇷', 'Yedi bölge', 'Türkiye\'nin 7 bölgesinde de şuben olsun.', 1000000,
+      (o) => o.subeler.map((s) => s.il.bolge).toSet().length >= 7),
+  Basarim('gece', '🦉', 'Gece kuşu', 'Gece saatlerinde 5.000 ürün sat.', 15000, (o) => o.geceSatis >= 5000),
+  Basarim('viral', '🔥', 'Viral', 'Bir dükkanın sosyal medyada patlasın.', 20000, (o) => o.viralOldu),
+  Basarim('deger10', '🏆', 'On milyonluk şirket', 'Şirket değerini ₺10 milyona çıkar.', 100000, (o) => o.deger >= 1e7),
+];
+
+/// Her ay yenilenen hedefler.
+class AylikHedef {
+  final String tip;
+  final double hedef, baslangic, odul;
+  bool alindi;
+  AylikHedef(this.tip, this.hedef, this.baslangic, this.odul, {this.alindi = false});
+
+  String get ikon => const {'ciro': '💰', 'kar': '📊', 'islem': '🚚', 'memnuniyet': '⭐', 'reklam': '📣', 'yatirim': '🏦'}[tip]!;
+
+  String get ad => switch (tip) {
+        'ciro' => 'Bu ay ${tl(hedef)} ciro yap',
+        'kar' => 'Bu ay ${tl(hedef)} faaliyet kârı et',
+        'islem' => 'Bu ay ${hedef.round()} sipariş ya da sevkiyat yap',
+        'memnuniyet' => 'Bir dükkanda ${hedef.toStringAsFixed(1).replaceAll('.', ',')} yıldıza çık',
+        'reklam' => 'Bir reklam kampanyası başlat',
+        _ => 'Borsada ya da fonda işlem yap',
+      };
+
+  double durum(Oyun o) => switch (tip) {
+        'ciro' => o.subeler.fold(0.0, (t, s) => t + s.buAy.gelir),
+        'kar' => o.subeler.fold(0.0, (t, s) => t + s.buAy.net),
+        'islem' => (o.siparisSayisi + o.sevkSayisi) - baslangic,
+        'memnuniyet' => o.subeler.map((s) => s.memnuniyet).reduce(max),
+        'reklam' => o.reklamSayisi - baslangic,
+        _ => o.yatirimIslemi - baslangic,
+      };
+
+  bool tamam(Oyun o) => durum(o) >= hedef;
+
+  List<dynamic> toJson() => [tip, hedef, baslangic, odul, alindi];
+  factory AylikHedef.fromJson(List<dynamic> j) =>
+      AylikHedef(j[0], (j[1] as num).toDouble(), (j[2] as num).toDouble(), (j[3] as num).toDouble(), alindi: j[4]);
+}
+
+class Haber {
+  final int gun;
+  final String ikon, metin;
+  const Haber(this.gun, this.ikon, this.metin);
+  List<dynamic> toJson() => [gun, ikon, metin];
+}
+
+/// Ay sonunda ödenenlerin özeti.
+class AySonu {
+  final int ay;
+  double kira = 0, maas = 0, fatura = 0, depo = 0, taksit = 0, faiz = 0, kdv = 0, vergi = 0, mevduatFaizi = 0;
+  int ayrilan = 0, geciken = 0;
+  String? karar;
+  AySonu(this.ay);
+  double get toplam => kira + maas + fatura + depo + taksit + faiz + kdv + vergi;
+}
+
+/// Oyuncu yokken olanların özeti.
+class CevrimdisiRapor {
+  final double gun, ciro, paraFarki, degerFarki;
+  final int ay, siparis;
+  const CevrimdisiRapor(this.gun, this.ciro, this.paraFarki, this.degerFarki, this.ay, this.siparis);
+}
+
+/// Üst üste girilen günlere göre günlük ödül.
+const gunlukOduller = <double>[10000, 15000, 20000, 30000, 40000, 50000, 100000];
+
+int _gunNo(DateTime d) => DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
+
+class Oyun extends ChangeNotifier {
+  String sirketAdi;
+  int logo;
+  double para;
+
+  /// Toplam net satış (KDV hariç ciro).
+  double toplamSatis;
+  final List<Sube> subeler;
+  final List<Depo> depolar = [];
+  final List<Sevkiyat> sevkiyatlar = [];
+  int aktif = 0;
+
+  int ay = 1;
+  double aydaGecen = 0;
+  int _sonGun = 0;
+
+  /// Her oyun gününde bir kaydedilen şirket değeri.
+  final List<double> degerGecmisi = [];
+
+  /// Meslek kilitleri için: değer sonradan düşse de açılan meslek kapanmaz.
+  double enYuksekDeger = 0;
+
+  int gorevNo = 0;
+  int siparisSayisi = 0, sevkSayisi = 0, reklamSayisi = 0, yatirimIslemi = 0;
+  double geceSatis = 0;
+  bool fiyatDegisti = false, viralOldu = false;
+
+  int? sonOdulGunu;
+  int odulSerisi = 0;
+  bool sesAcik = true;
+
+  Banka banka = Banka();
+  Borsa borsa = Borsa();
+
+  /// Sektör adına göre toptan fiyat çarpanı (0,8 - 1,2) ve son 30 günü.
+  final Map<String, double> piyasa = {};
+  final Map<String, List<double>> piyasaGecmisi = {};
+
+  final List<Olay> olaylar = [];
+  final List<Haber> haberler = [];
+  final List<AyHesabi> merkez = [AyHesabi(1)];
+  final Set<String> kazanilan = {};
+  final List<AylikHedef> hedefler = [];
+
+  /// KDV: satıştan hesaplanan, alışta ödenen ve bir sonraki aya devreden.
+  double kdvHesaplanan = 0, kdvIndirilecek = 0, kdvDevreden = 0;
+
+  /// Kurumlar vergisinde mahsup edilecek geçmiş zarar.
+  double zararDevri = 0;
+  final Random _r;
+
+  /// Satış olduğunda arayüzün animasyon göstermesi için (tutar).
+  void Function(double tutar)? satisOldu;
+
+  /// Ay bittiğinde ödenenleri bildirir.
+  void Function(AySonu ozet)? ayBitti;
+  void Function(Olay olay)? olayBasladi;
+  void Function(Basarim b)? basarimKazanildi;
+
+  Oyun({
+    required this.sirketAdi,
+    required this.logo,
+    this.para = baslangicParasi,
+    this.toplamSatis = 0,
+    required this.subeler,
+    Random? rastgele,
+  }) : _r = rastgele ?? Random() {
+    for (final s in sektorler) {
+      piyasa[s.ad] = 0.92 + _r.nextDouble() * 0.16;
+      piyasaGecmisi[s.ad] = [piyasa[s.ad]!];
+    }
+    enYuksekDeger = deger;
+    degerGecmisi.add(deger);
+    _hedefleriYenile();
+  }
+
+  factory Oyun.yeni(String ad, int logo, Meslek meslek, Il il, String zincir, {Random? rastgele}) {
+    final s = Sube(meslekAdi: meslek.ad, plaka: il.plaka, zincir: zincir.trim());
+    final o = Oyun(sirketAdi: ad, logo: logo, subeler: [s], rastgele: rastgele);
+    // Açılışta raf üçte bir dolu gelir.
+    s
+      ..yatirim = o.subeUcreti(il, meslek)
+      ..stok = (s.kapasite * 0.35).roundToDouble()
+      ..birimMaliyet = o.tahminiMaliyet(s);
+    o.enYuksekDeger = o.deger;
+    o.degerGecmisi
+      ..clear()
+      ..add(o.deger);
+    o._hedefleriYenile();
+    return o;
+  }
+
+  Sube get sube => subeler[aktif];
+  double get endeks => banka.endeks;
+
+  /// Şubeler mesleğe göre zincirlerde toplanır (ilk açılış sırasıyla).
+  List<Zincir> get zincirler {
+    final m = <String, List<Sube>>{};
+    for (final s in subeler) {
+      m.putIfAbsent(s.meslekAdi, () => []).add(s);
+    }
+    return [for (final e in m.entries) Zincir(e.value.first.zincir, meslekBul(e.key), e.value)];
+  }
+
+  /// Oyunun başından beri geçen gün.
+  int get bugun => (ay - 1) * 30 + min(29, (aydaGecen / gunSuresi).floor());
+  Tarih get tarih => Tarih.gunden(bugun);
+
+  /// Sahnedeki gün ışığı (0-1): her ay bir tam gün döner, ekran yavaşça kararıp aydınlanır.
+  double get saat => (aydaGecen / aySuresi + 0.04) % 1.0;
+  bool get gece => saat >= 0.74 && saat < 0.99;
+
+  void _haber(String ikon, String metin) {
+    haberler.insert(0, Haber(bugun, ikon, metin));
+    if (haberler.length > 30) haberler.removeLast();
+  }
+
+  // --- Zincir adları ---
+
+  /// Bu mesleğin zinciri varsa adı, yoksa null.
+  String? zincirAdi(Meslek m) {
+    for (final s in subeler) {
+      if (s.meslekAdi == m.ad) return s.zincir;
+    }
+    return null;
+  }
+
+  /// Yeni zincir adı kullanılabilir mi (en az 3 harf, başka zincirde yok).
+  String? zincirAdiHatasi(String ad) {
+    final a = ad.trim();
+    if (a.length < 3) return 'En az 3 harf olmalı';
+    if (subeler.any((s) => sade(s.zincir) == sade(a))) return 'Bu isimde bir zincirin zaten var';
+    return null;
+  }
+
+  // --- Fiyatlar ---
+
+  double satisFiyati(Sube s) => s.meslek.sektor.fiyat * endeks * s.fiyatCarpani;
+  double piyasaSatisFiyati(Meslek m) => m.sektor.fiyat * endeks;
+  double netFiyat(Sube s) => satisFiyati(s) / (1 + s.meslek.sektor.kdv);
+
+  double _olayAlis(Meslek m) => olaylar.fold(1.0, (t, o) => t * o.alis(m));
+  double get _nakliyeUcretCarpani => olaylar.fold(1.0, (t, o) => t * o.tip.nakliye);
+  double get _nakliyeSureCarpani => olaylar.fold(1.0, (t, o) => t * o.tip.nakliyeSuresi);
+
+  /// Ülke geneli toptan alış fiyatı (KDV hariç, birim).
+  double piyasaAlis(Meslek m) {
+    final s = m.sektor;
+    return s.fiyat / (1 + s.kdv) * s.maliyet * endeks * piyasa[s.ad]! * _olayAlis(m);
+  }
+
+  /// Bir ildeki tedarikçinin birim fiyatı (toplu indirim dahil).
+  double alisFiyati(Meslek m, int plaka, double palet) => piyasaAlis(m) * bolgeCarpani(m, plaka) * (1 - topluIndirim(palet));
+
+  Nakliye nakliye(int a, int b, double palet, {bool tedarik = true}) => nakliyeHesapla(palet, mesafe(a, b),
+      endeks: endeks, ucretCarpani: _nakliyeUcretCarpani, sureCarpani: _nakliyeSureCarpani, hazirlik: tedarik ? 12 : 4);
+
+  Teklif teklif(Meslek m, int kaynak, int hedefPlaka, double adet) {
+    final palet = adet / m.sektor.paletBasi;
+    return Teklif(m, kaynak, hedefPlaka, adet, alisFiyati(m, kaynak, palet), topluIndirim(palet), nakliye(kaynak, hedefPlaka, palet));
+  }
+
+  /// Teslim birim maliyetine göre en iyi tedarikçiler; hedefin kendi ili her zaman listede.
+  List<Teklif> teklifler(Meslek m, int hedefPlaka, double adet, {int adetSiniri = 6}) {
+    final l = [for (final il in iller) teklif(m, il.plaka, hedefPlaka, max(1, adet))]
+      ..sort((a, b) => a.birimMaliyet.compareTo(b.birimMaliyet));
+    final sonuc = l.take(adetSiniri).toList();
+    if (!sonuc.any((t) => t.kaynak == hedefPlaka)) sonuc.add(l.firstWhere((t) => t.kaynak == hedefPlaka));
+    return sonuc;
+  }
+
+  // --- Satış ve talep ---
+
+  double _olayTalebi(Sube s) {
+    final i = subeler.indexOf(s);
+    return olaylar.fold(1.0, (t, o) => t * o.talep(s.meslek, s.plaka, i));
+  }
+
+  double reklamEtkisi(Sube s) => s.reklam != null && s.reklamBitis > bugun ? reklamlar.firstWhere((r) => r.ad == s.reklam).etki : 0;
+
+  /// Saniyede gelen müşteri (kapasite sınırı olmadan).
+  double talep(Sube s) {
+    final fiyatEtkisi = pow(2 - s.fiyatCarpani, 2).toDouble().clamp(0.1, 2.0);
+    return s.temelAdet *
+        s.il.talep *
+        (1 + 0.2 * (s.seviye - 1)) *
+        fiyatEtkisi *
+        (s.var_('pazarlamaci') ? 1.2 : 1) *
+        (0.75 + 0.1 * s.memnuniyet) *
+        mevsimCarpani(s.meslek, s.plaka, tarih.mevsim) *
+        _olayTalebi(s) *
+        (1 + reklamEtkisi(s));
+  }
+
+  /// Saniyede satılan ürün (stok varken): talep ya da kapasite, hangisi azsa.
+  double satisHizi(Sube s) => min(talep(s), s.hizmetKapasitesi);
+  bool kapasiteDolu(Sube s) => talep(s) > s.hizmetKapasitesi;
+
+  /// Satılan ürünün tahmini birim maliyeti; raf boşsa yerel tedarikçi fiyatı.
+  double tahminiMaliyet(Sube s) => s.birimMaliyet > 0
+      ? s.birimMaliyet
+      : alisFiyati(s.meslek, s.plaka, 1) + nakliye(s.plaka, s.plaka, 1).ucret / s.paletBasi;
+
+  void _sat(Sube s, int adet) {
+    final brut = adet * satisFiyati(s);
+    final net = brut / (1 + s.meslek.sektor.kdv);
+    kdvHesaplanan += brut - net;
+    s.stok -= adet;
+    s.buAy
+      ..gelir += net
+      ..smm += adet * s.birimMaliyet;
+    para += brut;
+    toplamSatis += net;
+    if (gece) geceSatis += adet;
+  }
+
+  // --- Giderler ---
+
+  double kiraBrut(Sube s) => (temelKira * s.il.kira * s.meslek.kademeBilgisi.gelir * (1 + 0.12 * (s.seviye - 1)) * endeks).roundToDouble();
+  double aylikKira(Sube s) => s.mulk ? 0 : kiraBrut(s);
+  double aylikFatura(Sube s) => (temelFatura * s.meslek.kademeBilgisi.gelir * (1 + 0.1 * (s.seviye - 1)) * endeks).roundToDouble();
+  double maas(Calisan c) => (c.maas * endeks).roundToDouble();
+  double aylikMaas(Sube s) => calisanlar.where((c) => s.var_(c.id)).fold(0.0, (t, c) => t + maas(c));
+  double depoKira(Depo d) => (depoKirasi * d.il.kira * (0.6 + 0.4 * d.seviye) * endeks).roundToDouble();
+  double depoMaas(Depo d) => ((depocuMaasi * (1 + 0.5 * (d.seviye - 1)) + (d.otomatik ? lojistikUzmaniMaasi : 0)) * endeks).roundToDouble();
+  double depoGideri(Depo d) => depoKira(d) + depoMaas(d);
+
+  // --- Yolda ve boş yer ---
+
+  double yoldaSube(Sube s) {
+    final i = subeler.indexOf(s);
+    return sevkiyatlar.where((v) => v.hedefSube == i).fold(0.0, (t, v) => t + v.adet);
+  }
+
+  double _yoldaDepoPalet(Depo d) {
+    final i = depolar.indexOf(d);
+    return sevkiyatlar.where((v) => v.hedefDepo == i).fold(0.0, (t, v) => t + v.adet / meslekBul(v.urun).sektor.paletBasi);
+  }
+
+  double yoldaDepo(Depo d, String urun) {
+    final i = depolar.indexOf(d);
+    return sevkiyatlar.where((v) => v.hedefDepo == i && v.urun == urun).fold(0.0, (t, v) => t + v.adet);
+  }
+
+  /// Hedefte bu ürün için kalan boş yer (adet).
+  double bosYer(Hedef h, Meslek m) {
+    if (h.sube != null) return max(0, h.sube!.kapasite - h.sube!.stok - yoldaSube(h.sube!)).floorToDouble();
+    final d = h.depo!;
+    return max(0, (d.kapasitePalet - d.doluPalet - _yoldaDepoPalet(d)) * m.sektor.paletBasi).floorToDouble();
+  }
+
+  /// Bu mesleğin malını alabilecek yerler: o mesleğin şubeleri ve tüm depolar.
+  List<Hedef> hedeflerFor(Meslek m) => [
+        for (final s in subeler)
+          if (s.meslekAdi == m.ad) Hedef.sube(s),
+        for (final d in depolar) Hedef.depo(d),
+      ];
+
+  // --- Sipariş ve sevkiyat ---
+
+  bool siparisVer(Teklif t, Hedef h, {bool otomatik = false}) {
+    if (t.adet < 1 || t.adet > bosYer(h, t.meslek) + 0.5) return false;
+    if (t.hedefPlaka != h.plaka) return false;
+    final tutar = t.odenecek;
+    if (para < tutar) return false;
+    para -= tutar;
+    kdvIndirilecek += t.alisToplam * t.meslek.sektor.kdv + t.nakliye.ucret * nakliyeKdv;
+    sevkiyatlar.add(Sevkiyat(t.meslek.ad, t.adet, t.birimMaliyet, t.tedarikci, t.nakliye.araclar, t.nakliye.sure,
+        hedefDepo: h.depo == null ? null : depolar.indexOf(h.depo!), hedefSube: h.sube == null ? null : subeler.indexOf(h.sube!)));
+    siparisSayisi++;
+    if (!otomatik) {
+      Ses.al();
+      notifyListeners();
+    }
+    return true;
+  }
+
+  Nakliye sevkNakliyesi(Depo d, Sube s, double adet) => nakliye(d.plaka, s.plaka, adet / s.paletBasi, tedarik: false);
+
+  bool sevkEt(Depo d, Sube s, double adet, {bool otomatik = false}) {
+    adet = adet.floorToDouble();
+    if (adet < 1 || adet > d.adet(s.meslekAdi) || adet > bosYer(Hedef.sube(s), s.meslek) + 0.5) return false;
+    final n = sevkNakliyesi(d, s, adet);
+    final tutar = n.ucret * (1 + nakliyeKdv);
+    if (para < tutar) return false;
+    para -= tutar;
+    kdvIndirilecek += n.ucret * nakliyeKdv;
+    final maliyet = d.maliyet[s.meslekAdi] ?? 0;
+    d.stok[s.meslekAdi] = d.adet(s.meslekAdi) - adet;
+    if (d.stok[s.meslekAdi]! < 0.5) {
+      d.stok.remove(s.meslekAdi);
+      d.maliyet.remove(s.meslekAdi);
+    }
+    sevkiyatlar.add(Sevkiyat(s.meslekAdi, adet, maliyet + n.ucret / adet, d.ad, n.araclar, n.sure, hedefSube: subeler.indexOf(s)));
+    sevkSayisi++;
+    if (!otomatik) notifyListeners();
+    return true;
+  }
+
+  void _teslimEt(Sevkiyat v) {
+    double ortalama(double eskiAdet, double eskiMaliyet) => (eskiAdet * eskiMaliyet + v.adet * v.birimMaliyet) / (eskiAdet + v.adet);
+    if (v.hedefSube != null && v.hedefSube! < subeler.length) {
+      final s = subeler[v.hedefSube!];
+      s.birimMaliyet = ortalama(max(0, s.stok), s.birimMaliyet);
+      s.stok = max(0, s.stok) + v.adet;
+    } else if (v.hedefDepo != null && v.hedefDepo! < depolar.length) {
+      final d = depolar[v.hedefDepo!];
+      d.maliyet[v.urun] = ortalama(d.adet(v.urun), d.maliyet[v.urun] ?? 0);
+      d.stok[v.urun] = d.adet(v.urun) + v.adet;
+    }
+  }
+
+  /// Müdürü olan dükkan, stoğu azalınca önce depodan ister, yoksa en ucuz tedarikçiden alır.
+  void _mudurCalisir(Sube s) {
+    final yolda = yoldaSube(s);
+    if (s.stok + yolda >= s.kapasite * 0.35) return;
+    final ihtiyac = (s.kapasite - s.stok - yolda).floorToDouble();
+    if (ihtiyac < 1) return;
+    final depolu = depolar.where((d) => d.adet(s.meslekAdi) >= min(ihtiyac, s.paletBasi)).toList()
+      ..sort((a, b) => mesafe(a.plaka, s.plaka).compareTo(mesafe(b.plaka, s.plaka)));
+    if (depolu.isNotEmpty && sevkEt(depolu.first, s, min(ihtiyac, depolu.first.adet(s.meslekAdi)), otomatik: true)) return;
+    for (final t in teklifler(s.meslek, s.plaka, ihtiyac, adetSiniri: 3)) {
+      if (siparisVer(t, Hedef.sube(s), otomatik: true)) return;
+    }
+  }
+
+  /// Otomatik depo: ürünler azalınca lojistik uzmanı yenisini sipariş eder.
+  void _depoCalisir(Depo d) {
+    final urunler = {...d.stok.keys, ...subeler.map((s) => s.meslekAdi)}.toList();
+    if (urunler.isEmpty) return;
+    final pay = d.kapasitePalet / urunler.length;
+    for (final u in urunler) {
+      final m = meslekBul(u);
+      final mevcut = (d.adet(u) + yoldaDepo(d, u)) / m.sektor.paletBasi;
+      if (mevcut >= pay * 0.35) continue;
+      final adet = min((pay * 0.9 - mevcut) * m.sektor.paletBasi, bosYer(Hedef.depo(d), m)).floorToDouble();
+      if (adet < 1) continue;
+      siparisVer(teklifler(m, d.plaka, adet, adetSiniri: 1).first, Hedef.depo(d), otomatik: true);
+    }
+  }
+
+  // --- Dükkan işlemleri ---
+
+  bool _ode(double tutar) {
+    if (para < tutar) return false;
+    para -= tutar;
+    return true;
+  }
+
+  double _bin(double v) => (v / 1000).roundToDouble() * 1000;
+
+  double yukseltmeUcreti(Sube s) => _bin(temelBuyutme * s.meslek.kademeBilgisi.maliyet * pow(1.55, s.seviye - 1) * endeks);
+
+  bool yukselt(Sube s) {
+    final u = yukseltmeUcreti(s);
+    if (!_ode(u)) return false;
+    s.seviye++;
+    s.yatirim += u;
+    notifyListeners();
+    return true;
+  }
+
+  /// İşe alım ücretsizdir; maaş ay sonunda ödenir.
+  bool iseAl(Sube s, Calisan c) {
+    if (s.var_(c.id)) return false;
+    s.personel.add(c.id);
+    notifyListeners();
+    return true;
+  }
+
+  void istenCikar(Sube s, Calisan c) {
+    if (s.personel.remove(c.id)) notifyListeners();
+  }
+
+  void fiyatAyarla(Sube s, double carpan) {
+    final yeni = carpan.clamp(0.7, 1.5);
+    if ((yeni - s.fiyatCarpani).abs() > 0.001) fiyatDegisti = true;
+    s.fiyatCarpani = yeni;
+    notifyListeners();
+  }
+
+  double reklamUcreti(Sube s, Reklam r) =>
+      (r.ucret * endeks * sqrt(s.il.kira) * sqrt(s.meslek.kademeBilgisi.gelir) / 100).roundToDouble() * 100;
+
+  bool reklamVer(Sube s, Reklam r) {
+    if (reklamEtkisi(s) > 0) return false;
+    final u = reklamUcreti(s, r);
+    if (!_ode(u)) return false;
+    // Reklamın KDV'si indirilir, gideri o ay yazılır.
+    kdvIndirilecek += u - u / 1.2;
+    s.buAy.reklam += u / 1.2;
+    s
+      ..reklam = r.ad
+      ..reklamBitis = bugun + r.gun;
+    reklamSayisi++;
+    notifyListeners();
+    return true;
+  }
+
+  double mulkFiyati(Sube s) => _bin(kiraBrut(s) * 12 * mulkKiraCarpani);
+
+  bool mulkAl(Sube s) {
+    if (s.mulk) return false;
+    final f = mulkFiyati(s);
+    if (!_ode(f)) return false;
+    s
+      ..mulk = true
+      ..mulkDegeri = f;
+    notifyListeners();
+    return true;
+  }
+
+  /// Satarken %3 emlakçı ve tapu masrafı düşülür.
+  double mulkSatisTutari(Sube s) => (s.mulkDegeri * 0.97).roundToDouble();
+
+  void mulkSat(Sube s) {
+    if (!s.mulk) return;
+    para += mulkSatisTutari(s);
+    s
+      ..mulk = false
+      ..mulkDegeri = 0;
+    notifyListeners();
+  }
+
+  void sesAyarla(bool acik) {
+    sesAcik = acik;
+    Ses.acik = acik;
+    notifyListeners();
+  }
+
+  /// Müşteri yorumları: memnuniyeti etkileyen şeylerden üretilir. (yorum, olumlu mu)
+  List<(String, bool)> yorumlar(Sube s) {
+    final l = <(String, bool)>[];
+    if (s.bosOrani > 0.3) l.add(('Raflar hep boş, aradığımı bulamıyorum.', false));
+    if (s.fiyatCarpani > 1.2) {
+      l.add(('Fiyatlar biraz pahalı.', false));
+    } else if (s.fiyatCarpani < 0.92) {
+      l.add(('Fiyatlar çok uygun, herkese tavsiye ederim.', true));
+    }
+    if (kapasiteDolu(s)) l.add(('Kuyruk çok uzun, beklemekten sıkıldım.', false));
+    if (s.var_('kasiyer')) l.add(('Kasa hızlı, çalışanlar güler yüzlü.', true));
+    if (s.seviye >= 4) l.add(('Geniş ve ferah bir yer.', true));
+    if (s.var_('mudur')) l.add(('Her şey düzenli, işini bilen bir müdür var.', true));
+    if (l.isEmpty) l.add(('Fena değil, idare eder.', true));
+    return l.take(3).toList();
+  }
+
+  // --- Depolar ---
+
+  double depoUcreti(Il il) => _bin(depoAcilisUcreti * endeks * (0.7 + 0.3 * il.kira));
+
+  bool depoAc(Il il) {
+    if (depolar.any((d) => d.plaka == il.plaka)) return false;
+    final u = depoUcreti(il);
+    if (!_ode(u)) return false;
+    depolar.add(Depo(il.plaka, yatirim: u));
+    notifyListeners();
+    return true;
+  }
+
+  double depoBuyutmeUcreti(Depo d) => _bin(200000 * endeks * pow(1.5, d.seviye - 1));
+
+  bool depoBuyut(Depo d) {
+    final u = depoBuyutmeUcreti(d);
+    if (!_ode(u)) return false;
+    d.seviye++;
+    d.yatirim += u;
+    notifyListeners();
+    return true;
+  }
+
+  void depoOtomatik(Depo d, bool acik) {
+    d.otomatik = acik;
+    notifyListeners();
+  }
+
+  // --- Şubeler ---
+
+  bool meslekAcik(Meslek m) => enYuksekDeger >= m.kademeBilgisi.gerekenDeger;
+
+  double subeUcreti(Il il, Meslek m) => _bin(temelSubeAcilis * m.kademeBilgisi.maliyet * (0.7 + 0.3 * il.kira) * endeks);
+
+  /// Zinciri olmayan meslekte yeni zincirin adı verilmelidir.
+  bool subeAc(Meslek m, Il il, {String? yeniZincir}) {
+    if (!meslekAcik(m)) return false;
+    final mevcut = zincirAdi(m);
+    if (mevcut == null && (yeniZincir == null || zincirAdiHatasi(yeniZincir) != null)) return false;
+    final u = subeUcreti(il, m);
+    if (!_ode(u)) return false;
+    final no = subeler.where((s) => s.meslekAdi == m.ad).length + 1;
+    subeler.add(Sube(meslekAdi: m.ad, plaka: il.plaka, zincir: mevcut ?? yeniZincir!.trim(), no: no, yatirim: u, ay: ay));
+    aktif = subeler.length - 1;
+    notifyListeners();
+    return true;
+  }
+
+  void subeSec(int i) {
+    aktif = i;
+    notifyListeners();
+  }
+
+  // --- Banka ve borsa ---
+
+  double get krediLimiti => banka.krediLimiti(deger, aylikKar);
+
+  bool krediCek(double tutar, int vade) {
+    if (tutar < 1000 || tutar > krediLimiti) return false;
+    banka.krediAc(tutar, vade);
+    para += tutar;
+    _haber('🏦', '${tl(tutar)} kredi çekildi. $vade ay, yıllık faiz ${yuzde(banka.krediler.last.faiz)}.');
+    notifyListeners();
+    return true;
+  }
+
+  bool krediKapat(Kredi k) {
+    final t = banka.kapatmaTutari(k);
+    if (!_ode(t)) return false;
+    merkez.last.faiz += t - k.kalan;
+    banka.krediKapat(k);
+    notifyListeners();
+    return true;
+  }
+
+  bool mevduatYatir(double t) {
+    if (t < 1 || !_ode(t)) return false;
+    banka.mevduataYatir(t);
+    yatirimIslemi++;
+    notifyListeners();
+    return true;
+  }
+
+  bool mevduatCek(double t) {
+    if (t < 1 || t > banka.mevduat + 0.5) return false;
+    t = min(t, banka.mevduat);
+    banka.mevduattanCek(t);
+    para += t;
+    notifyListeners();
+    return true;
+  }
+
+  bool hisseAl(Hisse h, int adet) {
+    if (adet < 1) return false;
+    final tutar = adet * h.fiyat * (1 + Borsa.komisyon);
+    if (!_ode(tutar)) return false;
+    h.maliyet = (h.adet * h.maliyet + adet * h.fiyat) / (h.adet + adet);
+    h.adet += adet;
+    yatirimIslemi++;
+    notifyListeners();
+    return true;
+  }
+
+  bool hisseSat(Hisse h, int adet) {
+    if (adet < 1 || adet > h.adet) return false;
+    para += adet * h.fiyat * (1 - Borsa.komisyon);
+    h.adet -= adet;
+    if (h.adet == 0) h.maliyet = 0;
+    yatirimIslemi++;
+    notifyListeners();
+    return true;
+  }
+
+  bool fonAl(Fon f, double tutar) {
+    if (tutar < 100 || !_ode(tutar)) return false;
+    f.pay += tutar / f.fiyat;
+    f.maliyet += tutar;
+    yatirimIslemi++;
+    notifyListeners();
+    return true;
+  }
+
+  double fonStopaji(Fon f, double tutar) {
+    if (f.deger <= 0) return 0;
+    final oran = min(1.0, tutar / f.deger);
+    return max(0.0, tutar - f.maliyet * oran) * f.stopaj;
+  }
+
+  /// Satılan kısmın kazancından stopaj kesilir. Kasaya giren tutarı döndürür.
+  double fonSat(Fon f, double tutar) {
+    if (tutar < 1 || f.pay <= 0) return 0;
+    tutar = min(tutar, f.deger);
+    final oran = tutar / f.deger;
+    final vergi = fonStopaji(f, tutar);
+    f.pay -= f.pay * oran;
+    f.maliyet -= f.maliyet * oran;
+    if (f.pay < 1e-9) {
+      f.pay = 0;
+      f.maliyet = 0;
+    }
+    para += tutar - vergi;
+    yatirimIslemi++;
+    notifyListeners();
+    return tutar - vergi;
+  }
+
+  // --- Şirketin durumu ---
+
+  double get stokDegeri =>
+      subeler.fold(0.0, (t, s) => t + s.stok * s.birimMaliyet) +
+      depolar.fold(0.0, (t, d) => t + d.stok.entries.fold(0.0, (u, e) => u + e.value * (d.maliyet[e.key] ?? 0))) +
+      sevkiyatlar.fold(0.0, (t, v) => t + v.adet * v.birimMaliyet);
+
+  double get mulkToplami => subeler.fold(0.0, (t, s) => t + (s.mulk ? s.mulkDegeri : 0));
+  double get yatirimToplami => subeler.fold(0.0, (t, s) => t + s.yatirim) + depolar.fold(0.0, (t, d) => t + d.yatirim);
+
+  /// Net varlık: nakit, mevduat, yatırımlar, stok, dükkan ve mülkler eksi borçlar.
+  double get deger => para + banka.mevduat + borsa.toplam + stokDegeri + mulkToplami + yatirimToplami - banka.toplamBorc;
+
+  int get ilSayisi => subeler.map((s) => s.plaka).toSet().length;
+
+  int get asama {
+    var a = 0;
+    for (var i = 1; i < asamalar.length; i++) {
+      final x = asamalar[i];
+      if (subeler.length >= x.sube && ilSayisi >= x.il && deger >= x.deger) a = i;
+    }
+    return a;
+  }
+
+  /// Bir dükkanın tahmini aylık faaliyet kârı.
+  double subeAylikKar(Sube s) {
+    final aktifMi = s.stok >= 1 || s.var_('mudur') || yoldaSube(s) > 0;
+    final satis = aktifMi ? satisHizi(s) * (netFiyat(s) - tahminiMaliyet(s)) * aySuresi : 0.0;
+    return satis - aylikKira(s) - aylikMaas(s) - aylikFatura(s);
+  }
+
+  /// Tahmini aylık kâr (vergi öncesi): dükkanlar, depolar, kredi faizi ve mevduat.
+  double get aylikKar {
+    var t = subeler.fold(0.0, (u, s) => u + subeAylikKar(s));
+    t -= depolar.fold(0.0, (u, d) => u + depoGideri(d));
+    t -= banka.krediler.fold(0.0, (u, k) => u + k.kalan * k.faiz / 12);
+    t += banka.mevduat * banka.mevduatFaizi / 12 * (1 - Banka.mevduatStopaji);
+    return t;
+  }
+
+  /// Bu ayın şirket geneli gelir tablosu (dükkanlar + merkez).
+  AyHesabi get buAyToplam {
+    final h = AyHesabi(ay);
+    for (final x in [...subeler.map((s) => s.buAy), merkez.last]) {
+      h
+        ..gelir += x.gelir
+        ..smm += x.smm
+        ..kira += x.kira
+        ..maas += x.maas
+        ..fatura += x.fatura
+        ..reklam += x.reklam
+        ..faiz += x.faiz
+        ..vergi += x.vergi;
+    }
+    return h;
+  }
+
+  /// Ay sonunda ödenecek KDV tahmini.
+  double get kdvTahmini => max(0, kdvHesaplanan - kdvIndirilecek - kdvDevreden);
+
+  // --- Görevler, hedefler, başarımlar, günlük ödül ---
+
+  Gorev? get gorev => gorevNo < gorevler.length ? gorevler[gorevNo] : null;
+  bool get gorevTamam => gorev != null && gorev!.durum(this) >= gorev!.hedef;
+
+  bool gorevOdulunuAl() {
+    if (!gorevTamam) return false;
+    para += gorev!.odul;
+    gorevNo++;
+    notifyListeners();
+    return true;
+  }
+
+  void _hedefleriYenile() {
+    hedefler.clear();
+    final tipler = ['ciro', 'kar', 'islem', 'memnuniyet', 'reklam', 'yatirim']..shuffle(_r);
+    final ciro = subeler.fold(0.0, (t, s) => t + satisHizi(s) * netFiyat(s) * aySuresi);
+    final odul = _bin(max(15000.0, aylikKar.abs() * 0.15) * (0.8 + subeler.length * 0.2));
+    double yuvarla(double v) {
+      final b = pow(10, max(0, v.abs().toStringAsFixed(0).length - 2)).toDouble();
+      return (v / b).roundToDouble() * b;
+    }
+
+    for (final t in tipler.take(3)) {
+      hedefler.add(switch (t) {
+        'ciro' => AylikHedef(t, yuvarla(ciro * 0.95), 0, odul),
+        'kar' => AylikHedef(t, yuvarla(max(20000 * endeks, aylikKar * 0.9)), 0, _bin(odul * 1.2)),
+        'islem' => AylikHedef(t, 3, (siparisSayisi + sevkSayisi).toDouble(), _bin(odul * 0.6)),
+        'memnuniyet' => AylikHedef(t, ((subeler.map((s) => s.memnuniyet).reduce(max) + 0.3) * 10).round().clamp(40, 48) / 10, 0, _bin(odul * 0.8)),
+        'reklam' => AylikHedef(t, 1, reklamSayisi.toDouble(), _bin(odul * 0.5)),
+        _ => AylikHedef(t, 1, yatirimIslemi.toDouble(), _bin(odul * 0.5)),
+      });
+    }
+  }
+
+  bool hedefOdulunuAl(AylikHedef h) {
+    if (h.alindi || !h.tamam(this)) return false;
+    h.alindi = true;
+    para += h.odul;
+    notifyListeners();
+    return true;
+  }
+
+  void _basarimlariKontrolEt() {
+    for (final b in basarimlar) {
+      if (kazanilan.contains(b.id) || !b.kosul(this)) continue;
+      kazanilan.add(b.id);
+      para += b.odul;
+      _haber(b.ikon, 'Başarım: ${b.ad} (+${tl(b.odul)})');
+      basarimKazanildi?.call(b);
+    }
+  }
+
+  bool odulHazir(DateTime simdi) => sonOdulGunu == null || _gunNo(simdi) > sonOdulGunu!;
+
+  /// Bugün ödül alınırsa serinin kaçıncı günü olur (1'den başlar).
+  int siradakiSeri(DateTime simdi) =>
+      sonOdulGunu != null && _gunNo(simdi) - sonOdulGunu! == 1 ? odulSerisi + 1 : 1;
+
+  double gunlukOdulAl(DateTime simdi) {
+    if (!odulHazir(simdi)) return 0;
+    odulSerisi = siradakiSeri(simdi);
+    sonOdulGunu = _gunNo(simdi);
+    final odul = gunlukOduller[min(odulSerisi, gunlukOduller.length) - 1];
+    para += odul;
+    notifyListeners();
+    return odul;
+  }
+
+  // --- Satın alma ve ödüllü reklam ---
+
+  /// Bir ödüllü reklamın kazandırdığı para (enflasyonla artar).
+  double get reklamOdulu => (25 * endeks).round() * 1000.0;
+
+  void paraEkle(double tutar) {
+    para += tutar;
+    notifyListeners();
+  }
+
+  /// Yoldaki bütün sevkiyatları hemen teslim eder.
+  void sevkiyatlariGetir() {
+    final yolda = [...sevkiyatlar];
+    sevkiyatlar.clear();
+    yolda.forEach(_teslimEt);
+    notifyListeners();
+  }
+
+  // --- Zaman ---
+
+  /// Zamanı ilerletir. Uzun süreler bir saniyelik adımlarla işlenir.
+  void ilerle(double sn) {
+    while (sn > 1e-9) {
+      final d = min(1.0, sn);
+      _adim(d);
+      sn -= d;
+    }
+    notifyListeners();
+  }
+
+  void _adim(double sn) {
+    for (final v in [...sevkiyatlar]) {
+      v.kalan -= sn;
+      if (v.kalan <= 0) {
+        sevkiyatlar.remove(v);
+        _teslimEt(v);
+      }
+    }
+    for (var i = 0; i < subeler.length; i++) {
+      final s = subeler[i];
+      if (s.var_('mudur')) {
+        s._otoSayac += sn;
+        if (s._otoSayac >= 1) {
+          s._otoSayac = 0;
+          _mudurCalisir(s);
+        }
+      }
+      if (s.stok >= 1) {
+        s._bekleyen += satisHizi(s) * sn;
+        final n = min(s._bekleyen.floor(), s.stok.floor());
+        if (n > 0) {
+          s._bekleyen -= n;
+          _sat(s, n);
+          if (i == aktif) satisOldu?.call(n * satisFiyati(s));
+        }
+      } else {
+        s._bekleyen = 0;
+        s._bosSure += sn;
+      }
+    }
+    aydaGecen += sn;
+    if (aydaGecen >= aySuresi - 1e-9) {
+      aydaGecen = max(0, aydaGecen - aySuresi);
+      _ayiKapat();
+    }
+    if (bugun != _sonGun) {
+      _sonGun = bugun;
+      _gunGecti();
+    }
+    enYuksekDeger = max(enYuksekDeger, deger);
+  }
+
+  void _gunGecti() {
+    // Toptan fiyatlar ortalamaya dönen rastgele yürüyüşle değişir.
+    for (final s in sektorler) {
+      final m = (piyasa[s.ad]! + (1 - piyasa[s.ad]!) * 0.12 + normal(_r) * 0.02).clamp(0.8, 1.2);
+      piyasa[s.ad] = m;
+      final g = piyasaGecmisi[s.ad]!..add(m);
+      if (g.length > 30) g.removeAt(0);
+    }
+    // Memnuniyet yavaşça hedefe yaklaşır.
+    for (final s in subeler) {
+      s.bosOrani = (s._bosSure / gunSuresi).clamp(0.0, 1.0);
+      s._bosSure = 0;
+      final hedef = (3.3 +
+              (s.var_('kasiyer') ? 0.5 : 0) +
+              (s.var_('mudur') ? 0.2 : 0) +
+              min(0.6, 0.12 * (s.seviye - 1)) -
+              2.4 * (s.fiyatCarpani - 1) -
+              2.5 * s.bosOrani -
+              (kapasiteDolu(s) ? 0.4 : 0))
+          .clamp(1.0, 5.0);
+      s.memnuniyet = (s.memnuniyet + (hedef - s.memnuniyet) * 0.15).clamp(1.0, 5.0);
+      if (s.reklam != null && s.reklamBitis <= bugun) s.reklam = null;
+    }
+    // Olaylar: bitenler çıkar, takvim olayları ve rastgele olaylar başlar.
+    olaylar.removeWhere((o) => o.bitis <= bugun);
+    var piyasaSoku = 0.0;
+    final sektorEtkisi = <String, double>{};
+    final yeni = takvimOlaylari(bugun);
+    final rastgeleSayisi = olaylar.where((o) => !o.tip.takvim).length;
+    if (rastgeleSayisi < 2 && _r.nextDouble() < 0.06) {
+      final m = tarih.mevsim;
+      final adaylar = olayTipleri
+          .where((t) => !t.takvim && (t.mevsimler.isEmpty || t.mevsimler.contains(m)) && !olaylar.any((o) => o.id == t.id))
+          .toList();
+      if (adaylar.isNotEmpty) {
+        final t = adaylar[_r.nextInt(adaylar.length)];
+        if (t.id == 'viral') {
+          final i = _r.nextInt(subeler.length);
+          yeni.add(Olay(t.id, bugun, bugun + t.sure, il: subeler[i].plaka, sube: i));
+        } else if (t.id == 'festival') {
+          final il = _r.nextBool() ? subeler[_r.nextInt(subeler.length)].plaka : iller[_r.nextInt(iller.length)].plaka;
+          yeni.add(Olay(t.id, bugun, bugun + t.sure, il: il));
+        } else {
+          yeni.add(Olay(t.id, bugun, bugun + t.sure));
+        }
+      }
+    }
+    for (final o in yeni) {
+      olaylar.add(o);
+      _haber(o.tip.ikon, '${o.baslik}: ${o.tip.aciklama}');
+      switch (o.id) {
+        case 'kur':
+          banka.sok(0.025, 0.03);
+          borsa.kurSoku();
+          piyasaSoku -= 0.04;
+        case 'durgunluk':
+          piyasaSoku -= 0.03;
+        case 'canlanma':
+          piyasaSoku += 0.02;
+        case 'kuraklik':
+          sektorEtkisi['Tarım ve hayvancılık'] = -0.04;
+        case 'bereket':
+          sektorEtkisi['Tarım ve hayvancılık'] = 0.03;
+        case 'akaryakit':
+          sektorEtkisi['Otomotiv ve ulaşım'] = -0.03;
+          sektorEtkisi['Enerji ve maden'] = 0.04;
+        case 'yilbasi' || 'ramazanBayrami':
+          sektorEtkisi['Perakende'] = 0.02;
+          sektorEtkisi['Turizm'] = 0.02;
+        case 'viral':
+          viralOldu = true;
+        case 'denetim':
+          _denetim();
+      }
+      olayBasladi?.call(o);
+    }
+    borsa.gun(_r, banka.politika, banka.enflasyon, piyasaSoku: piyasaSoku, sektorEtkisi: sektorEtkisi);
+    banka.gunlukFaiz();
+    degerGecmisi.add(deger);
+    if (degerGecmisi.length > 90) degerGecmisi.removeAt(0);
+    for (final d in depolar) {
+      if (d.otomatik) _depoCalisir(d);
+    }
+    _basarimlariKontrolEt();
+  }
+
+  /// Muhasebecisi olmayan dükkanlara, ayın cirosunun %3'ü kadar ceza.
+  void _denetim() {
+    var ceza = 0.0;
+    for (final s in subeler) {
+      if (s.var_('muhasebeci')) continue;
+      final onceki = s.hesaplar.length > 1 ? s.hesaplar[s.hesaplar.length - 2].gelir : 0.0;
+      ceza += max(s.buAy.gelir, onceki) * 0.03;
+    }
+    ceza = ceza.roundToDouble();
+    if (ceza <= 0) {
+      _haber('🧾', 'Vergi denetimi sorunsuz geçti.');
+      return;
+    }
+    para -= ceza;
+    merkez.last.vergi += ceza;
+    _haber('🧾', 'Vergi denetiminde ${tl(ceza)} ceza kesildi. Muhasebeci tutan dükkanlar ceza almaz.');
+  }
+
+  /// Ay sonu: kira, fatura, maaş, depo, kredi, KDV ve kurumlar vergisi ödenir.
+  void _ayiKapat() {
+    final o = AySonu(ay);
+    final kmh = banka.kmhLimiti(deger);
+    for (final s in subeler) {
+      final kira = aylikKira(s), fatura = aylikFatura(s);
+      para -= kira + fatura;
+      s.buAy
+        ..kira += kira
+        ..fatura += fatura;
+      o
+        ..kira += kira
+        ..fatura += fatura;
+      kdvIndirilecek += fatura * 0.2;
+    }
+    // Maaşı ödenemeyen dükkanın çalışanları ayrılır (kredili hesap sınırı aşılırsa).
+    for (final s in subeler) {
+      final m = aylikMaas(s);
+      if (m <= 0) continue;
+      if (para - m >= -kmh) {
+        para -= m;
+        s.buAy.maas += m;
+        o.maas += m;
+      } else {
+        o.ayrilan += s.personel.length;
+        s.personel.clear();
+      }
+    }
+    for (final d in depolar) {
+      final k = depoKira(d), m = depoMaas(d);
+      para -= k + m;
+      merkez.last
+        ..kira += k
+        ..maas += m;
+      o.depo += k + m;
+    }
+    final b = banka.ayKapat(para, kmh, _r);
+    para -= b.taksit + b.kmhFaizi;
+    merkez.last.faiz += b.faizGideri + b.kmhFaizi - b.mevduatFaizi;
+    o
+      ..taksit = b.taksit
+      ..faiz = b.faizGideri + b.kmhFaizi
+      ..mevduatFaizi = b.mevduatFaizi
+      ..geciken = b.geciken
+      ..karar = b.karar;
+    if (b.karar != null) _haber('🏛️', b.karar!);
+    if (b.geciken > 0) _haber('⚠️', '${b.geciken} kredi taksiti ödenemedi. Gecikme faizi işledi, kredi notun düştü.');
+    // KDV: satıştan hesaplanan, alışlarda ödenen KDV'den düşülür; fazlası devreder.
+    final kdv = kdvHesaplanan - kdvIndirilecek - kdvDevreden;
+    if (kdv > 0) {
+      para -= kdv;
+      o.kdv = kdv;
+      kdvDevreden = 0;
+    } else {
+      kdvDevreden = -kdv;
+    }
+    kdvHesaplanan = 0;
+    kdvIndirilecek = 0;
+    // Kurumlar vergisi: bu ayın kârının %25'i, geçmiş zararlar düşülür. Muhasebeci yükü azaltır.
+    final kar = subeler.fold(0.0, (t, s) => t + s.buAy.net) + merkez.last.net;
+    final matrah = kar - zararDevri;
+    if (matrah > 0) {
+      final muhasebe = subeler.where((s) => s.var_('muhasebeci')).length / subeler.length;
+      final vergi = (matrah * kurumlarVergisi * (1 - 0.15 * muhasebe)).roundToDouble();
+      para -= vergi;
+      merkez.last.vergi += vergi;
+      o.vergi = vergi;
+      zararDevri = 0;
+    } else {
+      zararDevri = -matrah;
+    }
+    for (final s in subeler) {
+      if (s.mulk) s.mulkDegeri *= 1 + banka.enflasyon / 12 + 0.004;
+    }
+    ay++;
+    for (final h in [...subeler.map((s) => s.hesaplar), merkez]) {
+      h.add(AyHesabi(ay));
+      if (h.length > 7) h.removeAt(0);
+    }
+    if (tarih.ay == 1) _haber('🎆', 'Mutlu yıllar! ${tarih.yil} yılına girdik.');
+    _hedefleriYenile();
+    ayBitti?.call(o);
+  }
+
+  /// Oyuncu yokken geçen süreyi işler (en fazla bir saat, yani 12 oyun ayı).
+  CevrimdisiRapor cevrimdisi(Duration gecen) {
+    final sn = min(gecen.inSeconds, 3600).toDouble();
+    if (sn <= 0) return const CevrimdisiRapor(0, 0, 0, 0, 0, 0);
+    final (ciro, p, d, a, s) = (toplamSatis, para, deger, ay, siparisSayisi);
+    final (b1, b2, b3, b4) = (satisOldu, ayBitti, olayBasladi, basarimKazanildi);
+    satisOldu = null;
+    ayBitti = null;
+    olayBasladi = null;
+    basarimKazanildi = null;
+    var kalan = sn;
+    while (kalan > 0) {
+      final x = min(1.0, kalan);
+      _adim(x);
+      kalan -= x;
+    }
+    satisOldu = b1;
+    ayBitti = b2;
+    olayBasladi = b3;
+    basarimKazanildi = b4;
+    notifyListeners();
+    return CevrimdisiRapor(sn / gunSuresi, toplamSatis - ciro, para - p, deger - d, ay - a, siparisSayisi - s);
+  }
+
+  // --- Kayıt ---
+
+  static const surum = 3;
+
+  String kaydet(DateTime simdi) => jsonEncode({
+        'surum': surum,
+        'ad': sirketAdi,
+        'logo': logo,
+        'para': para,
+        'satis': toplamSatis,
+        'aktif': aktif,
+        'zaman': simdi.millisecondsSinceEpoch,
+        'subeler': [for (final s in subeler) s.toJson()],
+        'depolar': [for (final d in depolar) d.toJson()],
+        'sevkiyatlar': [for (final v in sevkiyatlar) v.toJson()],
+        'ay': ay,
+        'aydaGecen': aydaGecen,
+        'degerler': degerGecmisi,
+        'enYuksek': enYuksekDeger,
+        'gorev': gorevNo,
+        'gorevSurum': 3,
+        'sayac': [siparisSayisi, sevkSayisi, reklamSayisi, yatirimIslemi],
+        'gece': geceSatis,
+        'viral': viralOldu,
+        'fiyatDegisti': fiyatDegisti,
+        'odulGunu': sonOdulGunu,
+        'seri': odulSerisi,
+        'ses': sesAcik,
+        'banka': banka.toJson(),
+        'borsa': borsa.toJson(),
+        'piyasa': piyasa,
+        'piyasaG': piyasaGecmisi,
+        'olaylar': [for (final o in olaylar) o.toJson()],
+        'haberler': [for (final h in haberler.take(15)) h.toJson()],
+        'merkez': [for (final h in merkez) h.toJson()],
+        'basarim': kazanilan.toList(),
+        'hedef': [for (final h in hedefler) h.toJson()],
+        'kdv': [kdvHesaplanan, kdvIndirilecek, kdvDevreden],
+        'zarar': zararDevri,
+      });
+
+  /// Eski sürümün kayıtlarında olmayan alanlar varsayılan değer alır.
+  /// 3. sürümden önceki kayıtlardaki paralar yeni fiyatlara ölçeklenir.
+  static (Oyun, DateTime) yukle(String veri) {
+    final j = jsonDecode(veri) as Map<String, dynamic>;
+    final eski = (j['surum'] ?? 0) < 3;
+    final k = eski ? 30.0 : 1.0;
+    double sayi(String a, [double v = 0]) => (j[a] as num?)?.toDouble() ?? v;
+    final o = Oyun(
+      sirketAdi: j['ad'],
+      logo: j['logo'],
+      para: sayi('para') * k,
+      toplamSatis: sayi('satis') * k,
+      subeler: [for (final s in j['subeler']) Sube.fromJson(s, k)],
+    )
+      ..aktif = j['aktif']
+      ..ay = j['ay'] ?? 1
+      ..aydaGecen = sayi('aydaGecen')
+      ..gorevNo = (j['gorevSurum'] ?? 0) < 3 ? 0 : j['gorev']
+      ..fiyatDegisti = j['fiyatDegisti'] ?? false
+      ..sonOdulGunu = j['odulGunu']
+      ..odulSerisi = j['seri'] ?? 0
+      ..sesAcik = j['ses'] ?? true
+      ..geceSatis = sayi('gece')
+      ..viralOldu = j['viral'] ?? false
+      ..zararDevri = sayi('zarar');
+    o._sonGun = o.bugun;
+    if (j['sayac'] case [final int a, final int b, final int c, final int d]) {
+      o
+        ..siparisSayisi = a
+        ..sevkSayisi = b
+        ..reklamSayisi = c
+        ..yatirimIslemi = d;
+    }
+    if (j['banka'] != null) o.banka = Banka.fromJson(j['banka']);
+    if (j['borsa'] != null) o.borsa = Borsa.fromJson(j['borsa']);
+    for (final d in j['depolar'] ?? const []) {
+      o.depolar.add(Depo.fromJson(d));
+    }
+    for (final v in j['sevkiyatlar'] ?? const []) {
+      o.sevkiyatlar.add(Sevkiyat.fromJson(v));
+    }
+    if (j['piyasa'] is Map) {
+      for (final e in (j['piyasa'] as Map).entries) {
+        if (o.piyasa.containsKey(e.key)) o.piyasa[e.key] = (e.value as num).toDouble();
+      }
+      for (final e in (j['piyasaG'] as Map? ?? const {}).entries) {
+        if (o.piyasaGecmisi.containsKey(e.key)) o.piyasaGecmisi[e.key] = [for (final x in e.value) (x as num).toDouble()];
+      }
+    }
+    for (final x in j['olaylar'] ?? const []) {
+      o.olaylar.add(Olay.fromJson(x));
+    }
+    for (final x in j['haberler'] ?? const []) {
+      o.haberler.add(Haber(x[0], x[1], x[2]));
+    }
+    o.merkez
+      ..clear()
+      ..addAll(j['merkez'] == null ? [AyHesabi(o.ay)] : [for (final h in j['merkez']) AyHesabi.fromJson(h)]);
+    o.kazanilan.addAll([for (final b in j['basarim'] ?? const []) b as String]);
+    if (j['kdv'] case [final num a, final num b, final num c]) {
+      o
+        ..kdvHesaplanan = a.toDouble()
+        ..kdvIndirilecek = b.toDouble()
+        ..kdvDevreden = c.toDouble();
+    }
+    if (j['degerler'] != null) {
+      o.degerGecmisi
+        ..clear()
+        ..addAll([for (final d in j['degerler']) (d as num).toDouble() * k]);
+    }
+    final sayac = <String, int>{};
+    final adlar = <String, String>{};
+    for (final s in o.subeler) {
+      final n = sayac[s.meslekAdi] = (sayac[s.meslekAdi] ?? 0) + 1;
+      if (s.zincir.isEmpty) {
+        // Eski sürümde tabelada şirket adı yazıyordu; ilk meslek o adı alır.
+        s.zincir = adlar.putIfAbsent(s.meslekAdi, () => adlar.isEmpty ? o.sirketAdi : '${o.sirketAdi} ${s.meslek.ad}');
+      }
+      if (s.no == 0) s.no = n;
+      if (eski) {
+        // Eski stok adetleri yeni ölçekte anlamsız; raf üçte bir dolu başlar.
+        s.birimMaliyet = 0;
+        s.stok = (s.kapasite * 0.35).roundToDouble();
+        s.birimMaliyet = o.tahminiMaliyet(s);
+      }
+    }
+    if (j['hedef'] != null) {
+      o.hedefler
+        ..clear()
+        ..addAll([for (final h in j['hedef']) AylikHedef.fromJson(h)]);
+    } else {
+      o._hedefleriYenile();
+    }
+    o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
+    return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
+  }
+}

@@ -1,0 +1,29 @@
+# Mac'in yoksa iOS uygulamasını bulutta derlemek için (codemagic.io).
+# Codemagic'te App Store Connect API anahtarını "ticaron_asc" adıyla eklemen gerekir.
+workflows:
+  ios:
+    name: Ticaron iOS (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: ticaron_asc
+    environment:
+      flutter: stable
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.ticaron.ticaron
+    scripts:
+      - name: Paketler
+        script: flutter pub get
+      - name: Testler
+        script: flutter test
+      - name: İmzalama
+        script: xcode-project use-profiles
+      - name: Derle
+        script: flutter build ipa --release --build-number=$PROJECT_BUILD_NUMBER --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
