@@ -91,6 +91,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('30 gün'));
     await t.pump();
+    await t.scrollUntilVisible(find.text('Vade farkı'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Vade farkı'), findsOneWidget);
     final para = o.para;
     final buton = find.textContaining('VADELİ SİPARİŞ VER');
