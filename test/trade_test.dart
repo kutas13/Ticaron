@@ -54,9 +54,10 @@ class SahteSunucu implements TicaretArka {
   dynamic _isle(String ad, Map<String, dynamic> p) {
     final a = p['p_anahtar'];
     final ak = '$kim|$a';
-    if (a is String && anahtarlar.containsKey(ak)) return {...anahtarlar[ak]!, 'tekrar': true, 'onaylandi': onay.contains(ak)};
+    // ticaret_onayla anahtarı yeniden kullanır ama idempotency kaydına bakmaz (SQL'de de öyle).
+    if (ad != 'ticaret_onayla' && a is String && anahtarlar.containsKey(ak)) return {...anahtarlar[ak]!, 'tekrar': true, 'onaylandi': onay.contains(ak)};
     final r = _islem(ad, p);
-    if (a is String && r is Map<String, dynamic>) anahtarlar[ak] = r;
+    if (ad != 'ticaret_onayla' && a is String && r is Map<String, dynamic>) anahtarlar[ak] = r;
     return r;
   }
 
@@ -469,10 +470,11 @@ void main() {
     expect(o.para.isFinite, isTrue);
 
     s.giris = false;
+    final para1 = o.para;
     await TicaretServisi.calis(o, zorla: true);
     expect(TicaretServisi.baglanti.value, TicaretBaglanti.kapali);
     expect(await TicaretServisi.paraYatir(o, 1000), isNotNull);
-    expect(o.para, para0);
+    expect(o.para, para1);
     expect(o.ticaretYerel.kuyruk, isEmpty);
   });
 
