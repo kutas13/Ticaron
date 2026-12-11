@@ -113,8 +113,8 @@ const insaatKaliteDeger = [0.93, 1.0, 1.18];
 const insaatKaliteSure = [0.95, 1.0, 1.15];
 
 /// Brüt m² başına inşaat malzemesi (temel miktar; tür maliyet çarpanı ve kaliteyle çarpılır).
-/// Kimlikler fabrika/ticaret mal kimlikleridir: Nalbur:3 çimento, Nalbur:1 boya.
-const insaatMalzemesi = <String, double>{'Nalbur:3': 12.0, 'celik': 0.25, 'kum': 8.0, 'kereste': 0.35, 'Nalbur:1': 0.4};
+/// Kimlikler fabrika/ticaret mal kimlikleridir: Nalbur:3 çimento, Nalbur:1 boya (dükkân ürünleri sektör birimiyle, ~2.500 TL/birim; çelik ton, kum ton, kereste m³).
+const insaatMalzemesi = <String, double>{'Nalbur:3': 1.0, 'celik': 0.25, 'kum': 8.0, 'kereste': 0.35, 'Nalbur:1': 0.15};
 
 /// Brüt m² başına işçilik ve diğer giderler (proje, ruhsat, ekipman, taşeron payı), oyun başı TL.
 const insaatIscilikM2 = 6600.0, insaatDigerM2 = 2500.0;

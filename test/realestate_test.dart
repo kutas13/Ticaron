@@ -158,12 +158,12 @@ void main() {
     final o = hazir();
     o.depoAc(ilBul(34));
     final arsa = al(o, MulkTuru.arsa, 34, 1000);
-    o.ticaretMalKoy('d34', 'Nalbur:3', 1, 34, 50, 200);
-    expect(o.ihaleMalStogu('Nalbur:3'), 50);
+    o.ticaretMalKoy('d34', 'Nalbur:3', 1, 34, 5, 2000);
+    expect(o.ihaleMalStogu('Nalbur:3'), 5);
     final plan = o.insaatPlani(MulkTuru.apartman, 1000, 34, 1);
     expect(plan.brut, 1600);
     expect(plan.adet, 12);
-    expect(plan.malzeme['Nalbur:3'], greaterThan(10000));
+    expect(plan.malzeme['Nalbur:3'], 1600);
     expect(plan.beklenenKar, greaterThan(0), reason: 'İstanbul apartmanı kârlı olmalı');
     final p0 = o.para, d0 = o.deger;
     expect(o.insaatBaslat(arsa, MulkTuru.apartman, 1), isNull);
@@ -180,12 +180,12 @@ void main() {
     gun(o, 1);
     expect(p.ruhsat, 0);
     expect(o.gmInsaatYuku, 0.25);
-    // İlk iş günü: 50 çimento stoktan düşer, fazlası piyasadan alınır; maliyet = nakit + stok.
+    // İlk iş günü: 5 çimento stoktan düşer, fazlası piyasadan alınır; maliyet = nakit + stok.
     final para1 = o.para, stokD = o.stokDegeri, kdvI = o.kdvIndirilecek, wip = p.maliyet;
     gun(o, 1);
     expect(p.ilerleme, greaterThan(0));
     expect(o.ihaleMalStogu('Nalbur:3'), 0);
-    expect(p.malTeslim['Nalbur:3'], greaterThan(50));
+    expect(p.malTeslim['Nalbur:3'], greaterThan(5));
     expect(p.maliyet - wip, closeTo((para1 - o.para) - (o.kdvIndirilecek - kdvI) + (stokD - o.stokDegeri), 2));
     // Müteahhit şubesi yok: taşeron hızı 0,75.
     expect(o.gmInsaatHizi, 0.75);
@@ -406,7 +406,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Satın al'));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('AL').first);
+    await t.scrollUntilVisible(find.text('AL').first, 200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.text('AL').first);
     await t.pumpAndSettle();
     expect(o.gayrimenkul.mulkler, hasLength(1));
