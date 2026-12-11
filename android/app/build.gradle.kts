@@ -34,6 +34,10 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // Kod küçültme kapalı: shared_preferences Android sınıflarını adıyla arıyor,
+            // R8 adları değiştirince uygulama açılışta takılıyordu.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

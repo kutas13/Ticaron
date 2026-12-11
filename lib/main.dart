@@ -28,7 +28,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await Online.baslat();
-  await Kimlik.yukle();
+  try {
+    await Kimlik.yukle();
+  } catch (e) {
+    // Kayıt okunamasa da uygulama beyaz ekranda kalmasın.
+    debugPrint('Oyuncu ID okunamadı: $e');
+  }
   runApp(const Ticaron());
   // Reklam izni penceresi uygulama göründükten sonra sorulur.
   WidgetsBinding.instance.addPostFrameCallback((_) {
