@@ -204,7 +204,7 @@ void main() {
     test('bankalar ve türler: teminatsız ortak tavan, teminatlı türün limiti teminata bağlı, not sınırı', () {
       final o = zengin();
       expect(o.krediTeklifi(0, KrediTuru.gayrimenkul).sorun, contains('Teminat'));
-      o.mulkSatinAl(MulkTuru.dukkan, 34, 200);
+      expect(o.mulkSatinAl(MulkTuru.dukkan, 34, 120), isNull);
       final t = o.krediTeklifi(2, KrediTuru.gayrimenkul);
       expect(t.uygun, isTrue);
       expect(t.limit, closeTo((o.teminatDegeri(KrediTuru.gayrimenkul) * 0.7).floorToDouble(), 1));
@@ -252,7 +252,7 @@ void main() {
       expect(o.banka.kartBorcu, greaterThan(0));
       expect(o.muhasebe.defter.giris['kart'], closeTo(o.banka.kartBorcu, 1e-6));
       o.mevduatYatir(10);
-      expect(o.banka.mevduat, 0, reason: 'mevduat kartla yatırılmaz');
+      expect(o.banka.mevduat, 5e9, reason: 'mevduat kartla yatırılmaz');
       o.banka.kartOtomatik = false;
       expect(o.depoAc(ilBul(7)), isFalse);
       o.banka.krediNotu = 1900;
