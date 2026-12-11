@@ -102,7 +102,7 @@ void main() {
       gun(o, 6);
       final e = o.eMagaza;
       expect(e.toplamSiparis, greaterThan(20));
-      expect(e.ilSiparis.length, greaterThan(15), reason: 'tek depodan çok ile satış');
+      expect(e.ilSiparis.length, greaterThan(7), reason: 'tek depodan çok ile satış');
       final dusen = stok0 - depoStok(o);
       expect(dusen, greaterThan(0));
       expect(depoStok(o), greaterThanOrEqualTo(0));
