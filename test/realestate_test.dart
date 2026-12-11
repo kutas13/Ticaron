@@ -76,7 +76,7 @@ void main() {
     expect(o.merkez.last.fatura, closeTo(fiyat * emlakKomisyonu, 1));
     final p1 = o.para, gelir0 = o.merkez.last.gelir, smm0 = o.merkez.last.smm;
     final deger = o.mulkDegeri(m);
-    expect(o.mulkSat(m), isNull);
+    expect(o.gayrimenkulSat(m), isNull);
     expect(o.gayrimenkul.mulkler, isEmpty);
     expect(o.para, closeTo(p1 + deger * (1 - tapuHarci - emlakKomisyonu), 1));
     expect(o.merkez.last.gelir - gelir0, closeTo(deger, 1));
@@ -150,7 +150,7 @@ void main() {
     expect(o.aylikKira(s), greaterThan(0));
     // Satınca kullanım biter.
     o.mulkKullan(depo, 'd34');
-    o.mulkSat(depo);
+    o.gayrimenkulSat(depo);
     expect(o.depoKira(o.depolar.first), greaterThan(0));
   });
 
@@ -212,7 +212,7 @@ void main() {
     // Yeni daireler KDV'li satılır: gelir net, KDV hesaplanan.
     final kdv0 = o.kdvHesaplanan, gelir0 = o.merkez.last.gelir;
     final v = o.mulkDegeri(bina) * 4 / 12;
-    expect(o.mulkSat(bina, 4), isNull);
+    expect(o.gayrimenkulSat(bina, 4), isNull);
     expect(o.kdvHesaplanan - kdv0, closeTo(v - v / 1.1, 1));
     expect(o.merkez.last.gelir - gelir0, closeTo(v / 1.1, 1));
     expect(bina.adet, 8);

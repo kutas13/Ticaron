@@ -166,7 +166,7 @@ extension GayrimenkulOps on Oyun {
   }
 
   /// Satar (konutta [adet] birim). Gelir = satış bedeli (KDV hariç), SMM = defter maliyeti; hata yazısı ya da null.
-  String? mulkSat(Mulk m, [int? adet]) {
+  String? gayrimenkulSat(Mulk m, [int? adet]) {
     if (!gayrimenkul.mulkler.contains(m)) return 'Bu gayrimenkul artık yok.';
     final n = (adet ?? m.adet);
     if (n < 1 || n > m.adet) return 'Geçersiz adet.';
@@ -327,17 +327,17 @@ extension GayrimenkulOps on Oyun {
     final brut = (arsaM2 * b.emsal / 10).floor() * 10.0;
     final adet = b.konut ? max(1, (brut / b.birimM2).floor()) : 1;
     final v = ilBul(plaka).veri;
-    final olcek = brut * b.maliyet * kaliteMaliyet[k];
+    final olcek = brut * b.maliyet * insaatKaliteMaliyet[k];
     final mal = {for (final e in insaatMalzemesi.entries) e.key: (e.value * olcek).ceilToDouble()};
     final isc = olcek * insaatIscilikM2 * v.maas * endeks * haberEtkisi.maas * gmIscilikCarpani;
     final dgr = olcek * insaatDigerM2 * (0.9 + 0.1 * ilBul(plaka).kira) * endeks;
-    final sure = ((b.sure + sqrt(brut) * 0.9) * kaliteSure[k]).round();
+    final sure = ((b.sure + sqrt(brut) * 0.9) * insaatKaliteSure[k]).round();
     final arsaDegeri = arsaM2 * mulkM2Fiyati(MulkTuru.arsa, plaka);
     var malTutar = 0.0;
     for (final e in mal.entries) {
       malTutar += e.value * malDegeri(e.key, plaka) * 1.10;
     }
-    final beklenen = brut * mulkM2Fiyati(t, plaka) * kaliteDeger[k];
+    final beklenen = brut * mulkM2Fiyati(t, plaka) * insaatKaliteDeger[k];
     return GmPlan(brut, adet, sure, b.ruhsat, mal, isc.roundToDouble(), dgr.roundToDouble(), arsaDegeri, malTutar, beklenen);
   }
 
@@ -371,7 +371,7 @@ extension GayrimenkulOps on Oyun {
   }
 
   /// Ön satışta bir birimin fiyatı (KDV dahil): piyasa değerinin %92'si.
-  double onSatisBirimFiyati(GmProje p) => (p.brut * mulkM2Fiyati(p.tur, p.plaka) * kaliteDeger[p.kalite] / p.adet * 0.92).roundToDouble();
+  double onSatisBirimFiyati(GmProje p) => (p.brut * mulkM2Fiyati(p.tur, p.plaka) * insaatKaliteDeger[p.kalite] / p.adet * 0.92).roundToDouble();
 
   /// Ön satışa açılabilecek en çok birim (konut türleri, ruhsat sonrası, toplamın %60'ı).
   int onSatisEnCok(GmProje p) {
@@ -467,7 +467,7 @@ extension GayrimenkulOps on Oyun {
     if (kalan > 0) {
       final oran = kalan / p.adet;
       final m = Mulk(++gayrimenkul.sayac, p.tur, p.plaka, p.brut * oran, kalan,
-          kalite: kaliteDeger[p.kalite], maliyet: p.maliyet * oran, alisGunu: bugun, sonGun: bugun, yeni: true)
+          kalite: insaatKaliteDeger[p.kalite], maliyet: p.maliyet * oran, alisGunu: bugun, sonGun: bugun, yeni: true)
         ..kiradaAdet = kalan;
       gayrimenkul.mulkler.add(m);
     }

@@ -107,10 +107,10 @@ extension MulkTuruBilgi on MulkTuru {
 }
 
 /// Kalite düzeyi (inşaat): maliyet, değer ve süre çarpanı.
-const kaliteAdlari = ['Ekonomik', 'Standart', 'Lüks'];
-const kaliteMaliyet = [0.82, 1.0, 1.3];
-const kaliteDeger = [0.93, 1.0, 1.18];
-const kaliteSure = [0.95, 1.0, 1.15];
+const insaatKaliteAdlari = ['Ekonomik', 'Standart', 'Lüks'];
+const insaatKaliteMaliyet = [0.82, 1.0, 1.3];
+const insaatKaliteDeger = [0.93, 1.0, 1.18];
+const insaatKaliteSure = [0.95, 1.0, 1.15];
 
 /// Brüt m² başına inşaat malzemesi (temel miktar; tür maliyet çarpanı ve kaliteyle çarpılır).
 /// Kimlikler fabrika/ticaret mal kimlikleridir: Nalbur:3 çimento, Nalbur:1 boya.

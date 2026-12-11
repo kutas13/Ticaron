@@ -346,7 +346,7 @@ class _GayrimenkulSayfasiState extends State<GayrimenkulSayfasi> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${p.tur.ad} • ${ilBul(p.plaka).ad}', style: baslikStili.copyWith(fontSize: 14)),
-                Text('${kaliteAdlari[p.kalite]} • ${_alan(p.brut, p.adet)} • $bitis', style: bilgiStili.copyWith(fontSize: 11.5)),
+                Text('${insaatKaliteAdlari[p.kalite]} • ${_alan(p.brut, p.adet)} • $bitis', style: bilgiStili.copyWith(fontSize: 11.5)),
               ]),
             ),
             Text(_yuzde(p.ilerleme, 0), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: turuncu)),
@@ -413,7 +413,7 @@ class _GayrimenkulSayfasiState extends State<GayrimenkulSayfasi> {
       ]),
       const SizedBox(height: 8),
       Row(children: [
-        for (final (i, ad) in kaliteAdlari.indexed)
+        for (final (i, ad) in insaatKaliteAdlari.indexed)
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
@@ -594,7 +594,7 @@ class _MulkSayfasiState extends State<MulkSayfasi> {
                 ),
               );
               if (evet == true) {
-                final h = o.mulkSat(m, n);
+                final h = o.gayrimenkulSat(m, n);
                 if (!context.mounted) return;
                 if (h != null) bildir(context, h, ikon: Icons.error_rounded, renk: kirmizi);
                 if (h == null && !o.gayrimenkul.mulkler.contains(m)) Navigator.of(context).pop();
