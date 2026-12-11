@@ -1,5 +1,5 @@
-// G14: Gelişmiş bankacılık ekranları (Finans sekmesi > Banka). Kademeli: kart 750 bin, bankalar ve kredi türleri
-// 1,5 Mn, yatırım araçları (vadeli, döviz, altın, tahvil) 3 Mn en yüksek şirket değerinde açılır.
+// G14: Gelişmiş bankacılık ekranları (Finans sekmesi > Banka). Kademeli: kart 2 Mn, bankalar ve kredi türleri
+// 3 Mn, yatırım araçları (vadeli, döviz, altın, tahvil) 5 Mn en yüksek şirket değerinde açılır.
 import 'dart:math';
 
 import 'package:flutter/material.dart';

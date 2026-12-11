@@ -27,11 +27,11 @@ class KrediTuruBilgi {
 
 const krediTurleri = <KrediTuru, KrediTuruBilgi>{
   KrediTuru.isletme: KrediTuruBilgi('İşletme kredisi', 'Teminatsız, kısa vadeli. Stok, maaş, günlük nakit için.', 0, [6, 12, 24, 36]),
-  KrediTuru.yatirim: KrediTuruBilgi('Yatırım kredisi', 'Uzun vade, biraz daha ucuz. Yatırım teşviki haberinde ek indirim.', -0.01, [24, 36, 48, 60], acilis: 1e6),
-  KrediTuru.arac: KrediTuruBilgi('Araç kredisi', 'Filo ve galeri araçları teminat. Teminatın %70\'i kadar.', -0.02, [12, 24, 36, 48], ltv: 0.7, acilis: 1e6),
-  KrediTuru.fabrika: KrediTuruBilgi('Fabrika kredisi', 'Fabrika makine, bina ve arsası teminat. Değerin %60\'ı kadar.', -0.03, [24, 48, 72, 84], ltv: 0.6, acilis: 1.5e6),
-  KrediTuru.gayrimenkul: KrediTuruBilgi('Gayrimenkul kredisi', 'Mülkler teminat (ipotek). Değerin %70\'i kadar, en uzun vade.', -0.04, [36, 60, 96, 120], ltv: 0.7, acilis: 1.5e6),
-  KrediTuru.leasing: KrediTuruBilgi('Leasing', 'Dükkân, depo ve fabrika ekipmanı finansmanı. Değerin %50\'si kadar.', -0.03, [12, 24, 36, 48], ltv: 0.5, erkenUcret: 0.04, acilis: 1.5e6),
+  KrediTuru.yatirim: KrediTuruBilgi('Yatırım kredisi', 'Uzun vade, biraz daha ucuz. Yatırım teşviki haberinde ek indirim.', -0.01, [24, 36, 48, 60], acilis: 2e6),
+  KrediTuru.arac: KrediTuruBilgi('Araç kredisi', 'Filo ve galeri araçları teminat. Teminatın %70\'i kadar.', -0.02, [12, 24, 36, 48], ltv: 0.7, acilis: 2e6),
+  KrediTuru.fabrika: KrediTuruBilgi('Fabrika kredisi', 'Fabrika makine, bina ve arsası teminat. Değerin %60\'ı kadar.', -0.03, [24, 48, 72, 84], ltv: 0.6, acilis: 3e6),
+  KrediTuru.gayrimenkul: KrediTuruBilgi('Gayrimenkul kredisi', 'Mülkler teminat (ipotek). Değerin %70\'i kadar, en uzun vade.', -0.04, [36, 60, 96, 120], ltv: 0.7, acilis: 3e6),
+  KrediTuru.leasing: KrediTuruBilgi('Leasing', 'Dükkân, depo ve fabrika ekipmanı finansmanı. Değerin %50\'si kadar.', -0.03, [12, 24, 36, 48], ltv: 0.5, erkenUcret: 0.04, acilis: 3e6),
 };
 
 extension KrediTuruAd on KrediTuru {

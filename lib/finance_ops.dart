@@ -14,7 +14,7 @@
 part of 'game.dart';
 
 /// Kademeli açılış: ticari kart, bankalar ve kredi türleri, yatırım araçları (vadeli, döviz, altın, tahvil).
-const kartAcilisDegeri = 750000.0, bankalarAcilisDegeri = 1.5e6, yatirimAraclariAcilisDegeri = 3e6;
+const kartAcilisDegeri = 2e6, bankalarAcilisDegeri = 3e6, yatirimAraclariAcilisDegeri = 5e6;
 
 /// Bir hesapta tutulabilecek en çok vadeli hesap ve tahvil (kayıt boyutu sınırlı).
 const enCokVadeli = 8, enCokTahvil = 8;

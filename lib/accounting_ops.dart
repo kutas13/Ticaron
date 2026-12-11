@@ -11,7 +11,7 @@
 part of 'game.dart';
 
 /// Kademeli açılış: nakit akışı ve kırılımlar; bilanço, vergi, yıllık raporlar, tutarlılık ve risk.
-const muhasebeDetayDegeri = 1e6, gelismisMuhasebeDegeri = 5e6;
+const muhasebeDetayDegeri = 2e6, gelismisMuhasebeDegeri = 5e6;
 
 class BilancoKalemi {
   final String ad;
