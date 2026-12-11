@@ -104,7 +104,7 @@ extension FabrikaYonetimi on Oyun {
       (f.turu.elektrik * f.hat * (1 + 0.12 * f.otomasyon) * (1 + 0.08 * (f.seviye - 1)) * endeks * haberEtkisi.elektrik).roundToDouble();
   double fabrikaBakimi(Fabrika f) => (f.turu.bakim * f.hat * (1 + 0.1 * f.otomasyon) * (1 + 0.1 * (f.seviye - 1)) * endeks).roundToDouble();
   double fabrikaKiraBrut(Fabrika f) => (f.turu.kira * (0.5 + 0.5 * f.il.kira) * (1 + 0.25 * (f.seviye - 1)) * endeks * haberEtkisi.kiraIl(f.plaka)).roundToDouble();
-  double fabrikaKirasi(Fabrika f) => f.arsa ? 0 : fabrikaKiraBrut(f);
+  double fabrikaKirasi(Fabrika f) => f.arsa || gayrimenkul.kullanilanlar.contains('f${f.id}') ? 0 : fabrikaKiraBrut(f);
 
   /// Makine ve bina 72 ayda (36 saat) yatırımın %60'ı kadar eskir; defter değeri %40'ın altına inmez.
   double fabrikaAmortismani(Fabrika f) => f.yatirim > f.toplamYatirim * 0.4 + 1e-6 ? f.toplamYatirim / 72 : 0;

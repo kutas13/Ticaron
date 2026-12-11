@@ -14,6 +14,7 @@ import 'market_share.dart';
 import 'news.dart';
 import 'products.dart';
 import 'provinces.dart';
+import 'realestate.dart';
 import 'sound.dart';
 import 'staff.dart';
 import 'stock.dart';
@@ -44,6 +45,7 @@ part 'jobs_ops4.dart';
 part 'market_share_ops.dart';
 part 'news_ops.dart';
 part 'provinces_ops.dart';
+part 'realestate_ops.dart';
 part 'staff_ops.dart';
 part 'stock_ops.dart';
 part 'tender_ops.dart';
@@ -672,6 +674,7 @@ class Oyun extends ChangeNotifier {
 
   /// İhaleler ve ticari sözleşmeler (G10): teklifler, sözleşmeler, itibar, geçmiş (lib/tender.dart).
   final IhaleDurumu ihaleDurumu = IhaleDurumu();
+  final GayrimenkulDurumu gayrimenkul = GayrimenkulDurumu();
 
   /// İthalat ve ihracat (G13): yoldaki sevkiyatlar, ihracat sözleşmeleri, geçmiş (lib/trade_intl.dart).
   final DisTicaretDurumu disTicaret = DisTicaretDurumu();
@@ -1043,11 +1046,11 @@ class Oyun extends ChangeNotifier {
   // --- Giderler ---
 
   double kiraBrut(Sube s) => (temelKira * s.il.kira * pow(ilEndeksi(s.plaka), 0.8) * s.meslek.kademeBilgisi.gelir * (1 + 0.12 * (s.seviye - 1)) * endeks * haberEtkisi.kiraIl(s.plaka)).roundToDouble();
-  double aylikKira(Sube s) => s.mulk ? 0 : kiraBrut(s);
+  double aylikKira(Sube s) => s.mulk || (gayrimenkul.kullanilanlar.isNotEmpty && gmKullaniliyor(gmSubeAnahtari(s))) ? 0 : kiraBrut(s);
   double aylikFatura(Sube s) => (temelFatura * s.meslek.kademeBilgisi.gelir * (1 + 0.1 * (s.seviye - 1)) * endeks * haberEtkisi.elektrik).roundToDouble();
   double maas(Calisan c) => (c.maas * endeks).roundToDouble();
   double aylikMaas(Sube s) => s.kadro.fold(0.0, (t, k) => t + kisiMaasi(k));
-  double depoKira(Depo d) => (depoKirasi * d.il.kira * (0.6 + 0.4 * d.seviye) * endeks * haberEtkisi.kiraIl(d.plaka)).roundToDouble();
+  double depoKira(Depo d) => gayrimenkul.kullanilanlar.contains('d${d.plaka}') ? 0 : (depoKirasi * d.il.kira * (0.6 + 0.4 * d.seviye) * endeks * haberEtkisi.kiraIl(d.plaka)).roundToDouble();
   double depoMaas(Depo d) => ((depocuMaasi * (1 + 0.5 * (d.seviye - 1)) + (d.otomatik ? lojistikUzmaniMaasi : 0)) * endeks * haberEtkisi.maas).roundToDouble();
   double depoGideri(Depo d) => depoKira(d) + depoMaas(d) + depoEnerji(d);
 
@@ -1455,7 +1458,8 @@ class Oyun extends ChangeNotifier {
       fabrikaYariMamul +
       mekanikDegeri +
       ticaretDegeri +
-      disTicaretDegeri -
+      disTicaretDegeri +
+      gayrimenkulDegeri -
       banka.toplamBorc -
       ticariBorcToplam;
 
@@ -1730,6 +1734,7 @@ class Oyun extends ChangeNotifier {
     _mekanikGunu();
     _ihaleGunu();
     _disTicaretGunu();
+    _gayrimenkulGunu();
     _ikGunu();
     if (!pazar.bos) rakipEtkileriniGuncelle();
     for (final d in depolar) {
@@ -1796,6 +1801,7 @@ class Oyun extends ChangeNotifier {
         ..fatura += e;
       o.depo += k + m + e;
     }
+    _gayrimenkulAyi();
     final b = banka.ayKapat(para, kmh, _r);
     para -= b.taksit + b.kmhFaizi;
     merkez.last.faiz += b.faizGideri + b.kmhFaizi - b.mevduatFaizi;
@@ -1924,6 +1930,7 @@ class Oyun extends ChangeNotifier {
         ..._ticaretKaydi(),
         ..._ihaleKaydi(),
         ..._disTicaretKaydi(),
+        ..._gayrimenkulKaydi(),
       });
 
   /// Eski sürümün kayıtlarında olmayan alanlar varsayılan değer alır.
@@ -2037,6 +2044,7 @@ class Oyun extends ChangeNotifier {
     o._ticaretYukle(j);
     o._ihaleYukle(j);
     o._disTicaretYukle(j);
+    o._gayrimenkulYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }

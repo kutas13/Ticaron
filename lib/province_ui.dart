@@ -5,6 +5,7 @@ import 'data.dart';
 import 'game.dart';
 import 'map.dart';
 import 'parts.dart';
+import 'realestate_ui.dart';
 import 'theme.dart';
 
 /// Haritada açılıp kapanabilen katman. Yeni katman (ör. G07 rakipler) [haritaKatmanlari]na eklenir:
@@ -215,6 +216,7 @@ class IlEkonomiKarti extends StatelessWidget {
         Satir('Arsa m²', tl(o.ilMulkFiyati(il.plaka, arsa: true)), alt: 'Fabrika arsası ve müteahhit arsaları'),
         Satir('Konut m²', tl(o.ilMulkFiyati(il.plaka)), alt: 'Daire satış fiyatı'),
         Satir('Ekonomi endeksi', '×${idx.toStringAsFixed(3).replaceAll('.', ',')}', alt: 'Yıllık büyüme birikimi: talep ve kira buna göre kayar'),
+        IlGayrimenkulSatiri(o, il),
         const Divider(color: cizgi, height: 18),
         Text('Sektör fırsatları', style: baslikStili.copyWith(fontSize: 13.5)),
         const SizedBox(height: 4),

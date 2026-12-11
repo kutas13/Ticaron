@@ -150,7 +150,7 @@ extension IhaleOps on Oyun {
     for (final s in subeler) {
       toplam += ihaleSubeKapasitesi(s, i.tur);
     }
-    final serbest = toplam - _ihaleToplamYuk(i.tur);
+    final serbest = toplam - _ihaleToplamYuk(i.tur) - (i.tur == IhaleTuru.insaat ? gmInsaatYuku : 0);
     return (serbest / i.gunlukYuk).clamp(0.0, 1.0);
   }
 
