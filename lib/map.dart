@@ -110,10 +110,28 @@ class _Olcek {
   Path yol(List<Offset> noktalar) => Path()..addPolygon(noktalar.map(uygula).toList(), true);
 }
 
+/// Haritaya eklenebilen ek katman işareti (G06). Depo, lojistik merkezi ve G07'de rakip şirketler buradan çizilir.
+class HaritaIsareti {
+  /// 0: kare (depo), 1: baklava (lojistik), 2: daire (rakip vb.).
+  final int sekil;
+  final Color renk;
+  final Set<int> iller;
+  const HaritaIsareti(this.iller, this.renk, {this.sekil = 0});
+}
+
 class HaritaPainter extends CustomPainter {
   final int? secili;
   final Set<int> subeli;
-  HaritaPainter({this.secili, this.subeli = const {}});
+
+  /// Fabrikası olan iller (turuncu fabrika işareti).
+  final Set<int> fabrikali;
+
+  /// Ek işaretler (depo, lojistik merkezi, ileride rakipler).
+  final List<HaritaIsareti> ekler;
+
+  /// Doluysa iller 0-100 fırsat skoruna göre kırmızıdan yeşile boyanır.
+  final Map<int, double>? firsat;
+  HaritaPainter({this.secili, this.subeli = const {}, this.fabrikali = const {}, this.ekler = const [], this.firsat});
 
   static Offset konum(Il il, Size s) => _Olcek(s).uygula(_duz([il.boylam, il.enlem]));
 
@@ -169,7 +187,12 @@ class HaritaPainter extends CustomPainter {
       final m = konum(il, s);
       // Doğuya ve güneye gittikçe hafifçe değişen ton: kabartma hissi
       final ton = Color.lerp(const Color(0xFF2C3D76), const Color(0xFF3A3F7E), ((m.dx - r.left) / r.width).clamp(0.0, 1.0))!;
-      final renk = bende ? Color.lerp(yesil, const Color(0xFF1C8F6A), 0.35)! : Color.lerp(ton, Colors.white, (il.plaka * 37 % 10) / 160)!;
+      final skor = firsat?[il.plaka];
+      final renk = skor != null
+          ? _firsatRengi(skor)
+          : bende
+              ? Color.lerp(yesil, const Color(0xFF1C8F6A), 0.35)!
+              : Color.lerp(ton, Colors.white, (il.plaka * 37 % 10) / 160)!;
       for (final p in _bolgeler[il.plaka]!) {
         final yol = o.yol(p);
         if (sec) {
@@ -210,6 +233,19 @@ class HaritaPainter extends CustomPainter {
           ..strokeWidth = 1.1
           ..color = const Color(0xFFA9C4FF).withValues(alpha: 0.5));
 
+    // Fabrika işaretleri: testere dişi çatılı küçük bina
+    for (final p in fabrikali) {
+      _fabrikaIsareti(c, konum(ilBul_(p), s) + (subeli.contains(p) ? const Offset(9, 2) : Offset.zero));
+    }
+
+    // Ek katmanlar: depo, lojistik merkezi, rakipler
+    for (final k in ekler) {
+      for (final p in k.iller) {
+        final a = k.sekil == 0 ? const Offset(-9, 5) : (k.sekil == 1 ? const Offset(9, 5) : const Offset(0, 10));
+        _kucukIsaret(c, konum(ilBul_(p), s) + a, k.renk, k.sekil);
+      }
+    }
+
     // Şube iğneleri
     for (final p in subeli) {
       if (p == secili) continue;
@@ -240,6 +276,61 @@ class HaritaPainter extends CustomPainter {
     }
   }
 
+  /// Fırsat skoru renkleri: zayıf kırmızı, orta sarı, kârlı yeşil.
+  static Color _firsatRengi(double skor) {
+    final t = ((skor - 20) / 70).clamp(0.0, 1.0);
+    return t < 0.5 ? Color.lerp(const Color(0xFFB4413C), const Color(0xFFC9A227), t * 2)! : Color.lerp(const Color(0xFFC9A227), const Color(0xFF1F9D6B), (t - 0.5) * 2)!;
+  }
+
+  static Color firsatRengi(double skor) => _firsatRengi(skor);
+
+  void _kucukIsaret(Canvas c, Offset m, Color renk, int sekil) {
+    final dolgu = Paint()..color = renk;
+    final cerceve = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white;
+    switch (sekil) {
+      case 0:
+        final r = Rect.fromCenter(center: m, width: 8, height: 8);
+        c.drawRect(r, dolgu);
+        c.drawRect(r, cerceve);
+      case 1:
+        final y = Path()
+          ..moveTo(m.dx, m.dy - 5)
+          ..lineTo(m.dx + 5, m.dy)
+          ..lineTo(m.dx, m.dy + 5)
+          ..lineTo(m.dx - 5, m.dy)
+          ..close();
+        c.drawPath(y, dolgu);
+        c.drawPath(y, cerceve);
+      default:
+        c.drawCircle(m, 4, dolgu);
+        c.drawCircle(m, 4, cerceve);
+    }
+  }
+
+  void _fabrikaIsareti(Canvas c, Offset m) {
+    final g = Rect.fromCenter(center: m - const Offset(0, 4), width: 13, height: 8);
+    c.drawRRect(RRect.fromRectAndRadius(g.inflate(1.6).shift(const Offset(0, 1.5)), const Radius.circular(2)), Paint()..color = Colors.black54);
+    final cati = Path()
+      ..moveTo(g.left, g.top)
+      ..lineTo(g.left, g.top - 3)
+      ..lineTo(g.left + 4.3, g.top)
+      ..lineTo(g.left + 4.3, g.top - 3)
+      ..lineTo(g.left + 8.6, g.top)
+      ..lineTo(g.right, g.top - 3)
+      ..lineTo(g.right, g.top)
+      ..close();
+    c.drawPath(cati, Paint()..color = turuncu);
+    c.drawRect(g, Paint()..color = turuncu);
+    c.drawRect(Rect.fromLTWH(g.right - 3, g.top - 7, 2, 5), Paint()..color = turuncu);
+    c.drawRect(g, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white);
+  }
+
   /// Damla biçiminde konum iğnesi; ucu [m] noktasında.
   void _igne(Canvas c, Offset m, Color renk) {
     c.drawOval(Rect.fromCenter(center: m, width: 8, height: 3), Paint()..color = Colors.black45);
@@ -266,7 +357,13 @@ class HaritaPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(HaritaPainter o) => o.secili != secili || o.subeli.length != subeli.length;
+  bool shouldRepaint(HaritaPainter o) =>
+      o.secili != secili ||
+      o.subeli.length != subeli.length ||
+      o.fabrikali.length != fabrikali.length ||
+      !identical(o.firsat, firsat) ||
+      o.ekler.length != ekler.length ||
+      [for (final k in o.ekler) k.iller.length].toString() != [for (final k in ekler) k.iller.length].toString();
 }
 
 Il ilBul_(int plaka) => ilBul(plaka);
@@ -274,9 +371,12 @@ Il ilBul_(int plaka) => ilBul(plaka);
 /// Dokunulan ili seçen Türkiye haritası.
 class TurkiyeHaritasi extends StatelessWidget {
   final int? secili;
-  final Set<int> subeli;
+  final Set<int> subeli, fabrikali;
+  final List<HaritaIsareti> ekler;
+  final Map<int, double>? firsat;
   final ValueChanged<Il> onSec;
-  const TurkiyeHaritasi({super.key, this.secili, this.subeli = const {}, required this.onSec});
+  const TurkiyeHaritasi(
+      {super.key, this.secili, this.subeli = const {}, this.fabrikali = const {}, this.ekler = const [], this.firsat, required this.onSec});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -299,7 +399,7 @@ class TurkiyeHaritasi extends StatelessWidget {
               label: 'Türkiye haritası. Bir ile dokun.',
               child: GestureDetector(
                 onTapUp: (d) => onSec(HaritaPainter.ilBul(d.localPosition, s)),
-                child: CustomPaint(size: s, painter: HaritaPainter(secili: secili, subeli: subeli)),
+                child: CustomPaint(size: s, painter: HaritaPainter(secili: secili, subeli: subeli, fabrikali: fabrikali, ekler: ekler, firsat: firsat)),
               ),
             );
           }),

@@ -1,31 +1,29 @@
 // Oyunun sabit verileri: iller, sektörler, meslekler, çalışanlar, aşamalar.
 import 'dart:ui';
 
+import 'provinces.dart';
+
 class Il {
   final int plaka;
   final String ad;
   final double enlem, boylam;
   const Il(this.plaka, this.ad, this.enlem, this.boylam);
 
-  static const _buyuk = {34: 1.6, 6: 1.4, 35: 1.35};
-  static const _orta = {16, 7, 1, 42, 27, 41, 33, 38, 26, 55, 21, 54, 20, 63, 31, 45, 10, 61, 48, 59, 9};
+  /// Bu ilin ekonomi tablosu satırı (lib/provinces.dart).
+  IlVerisi get veri => ilVerileri[plaka - 1];
 
-  /// Müşteri çarpanı.
-  double get talep => _buyuk[plaka] ?? (_orta.contains(plaka) ? 1.15 : 0.95);
+  /// Müşteri çarpanı (lib/provinces.dart tablosundan).
+  double get talep => veri.musteri;
 
-  /// Kira çarpanı.
-  double get kira => _buyuk.containsKey(plaka) ? talep * 1.5 : (_orta.contains(plaka) ? 1.1 : 0.6);
+  /// Kira çarpanı (tablodan).
+  double get kira => veri.kira;
 
-  /// 2: büyükşehir, 1: orta, 0: küçük il.
-  int get buyukluk => _buyuk.containsKey(plaka) ? 2 : (_orta.contains(plaka) ? 1 : 0);
+  /// 2: büyükşehir (4 milyon+), 1: orta (800 bin+), 0: küçük il.
+  int get buyukluk => veri.nufusBin >= 4000 ? 2 : (veri.nufusBin >= 800 ? 1 : 0);
 
   String get bolge => bolgeler.entries.firstWhere((e) => e.value.contains(plaka)).key;
 
-  String get ozet => _buyuk.containsKey(plaka)
-      ? 'Çok müşteri, yüksek kira'
-      : _orta.contains(plaka)
-          ? 'Dengeli müşteri ve kira'
-          : 'Ucuz kira, sakin rekabet';
+  String get ozet => this.uzmanlik.isEmpty ? (buyukluk == 0 ? 'Ucuz kira, sakin rekabet' : 'Dengeli müşteri ve kira') : this.uzmanlik.join(' • ');
 }
 
 /// Yedi coğrafi bölge ve illeri.

@@ -22,7 +22,12 @@ const enDusukCarpan = 0.7;
 const tavanCarpan = 1.5;
 
 /// Fiyata göre müşterinin isteği (piyasa fiyatında 1). Pahalandıkça hızla düşer.
-double istek(double carpan) => carpan <= 1 ? 1 + (1 - carpan) * 1.2 : max(0.06, pow(max(0.0, (1.6 - carpan) / 0.6), 1.5).toDouble());
+/// [hassasiyet] 1 standart; temel ihtiyaçta (<1) düşüş yavaş, lüks üründe (>1) hızlıdır.
+double istek(double carpan, [double hassasiyet = 1]) {
+  if (carpan <= 1) return 1 + (1 - carpan) * 1.2 * hassasiyet;
+  final x = (carpan - 1) * hassasiyet;
+  return max(0.06, pow(max(0.0, (0.6 - x) / 0.6), 1.5).toDouble());
+}
 const urunSayisi = 6;
 
 /// Dükkan seviyesine göre raf sayısı: 3'ten başlar, her seviyede bir artar.

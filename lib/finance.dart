@@ -4,13 +4,81 @@ import 'dart:math';
 
 import 'economy.dart';
 
+/// Kredi türleri (G14). Teminatlı türlerin faizi düşük, limiti teminatın değerine bağlıdır.
+enum KrediTuru { isletme, yatirim, arac, fabrika, gayrimenkul, leasing }
+
+class KrediTuruBilgi {
+  final String ad, aciklama;
+
+  /// Politika faizine göre ek (eksi: indirim).
+  final double marj;
+  final List<int> vadeler;
+
+  /// Teminat değerinin ne kadarı kadar kredi verilir (0: teminatsız).
+  final double ltv;
+
+  /// Erken kapatma ücreti.
+  final double erkenUcret;
+
+  /// Açılması için en yüksek şirket değeri.
+  final double acilis;
+  const KrediTuruBilgi(this.ad, this.aciklama, this.marj, this.vadeler, {this.ltv = 0, this.erkenUcret = 0.02, this.acilis = 0});
+}
+
+const krediTurleri = <KrediTuru, KrediTuruBilgi>{
+  KrediTuru.isletme: KrediTuruBilgi('İşletme kredisi', 'Teminatsız, kısa vadeli. Stok, maaş, günlük nakit için.', 0, [6, 12, 24, 36]),
+  KrediTuru.yatirim: KrediTuruBilgi('Yatırım kredisi', 'Uzun vade, biraz daha ucuz. Yatırım teşviki haberinde ek indirim.', -0.01, [24, 36, 48, 60], acilis: 2e6),
+  KrediTuru.arac: KrediTuruBilgi('Araç kredisi', 'Filo ve galeri araçları teminat. Teminatın %70\'i kadar.', -0.02, [12, 24, 36, 48], ltv: 0.7, acilis: 2e6),
+  KrediTuru.fabrika: KrediTuruBilgi('Fabrika kredisi', 'Fabrika makine, bina ve arsası teminat. Değerin %60\'ı kadar.', -0.03, [24, 48, 72, 84], ltv: 0.6, acilis: 3e6),
+  KrediTuru.gayrimenkul: KrediTuruBilgi('Gayrimenkul kredisi', 'Mülkler teminat (ipotek). Değerin %70\'i kadar, en uzun vade.', -0.04, [36, 60, 96, 120], ltv: 0.7, acilis: 3e6),
+  KrediTuru.leasing: KrediTuruBilgi('Leasing', 'Dükkân, depo ve fabrika ekipmanı finansmanı. Değerin %50\'si kadar.', -0.03, [12, 24, 36, 48], ltv: 0.5, erkenUcret: 0.04, acilis: 3e6),
+};
+
+extension KrediTuruAd on KrediTuru {
+  KrediTuruBilgi get bilgi => krediTurleri[this]!;
+  bool get teminatli => bilgi.ltv > 0;
+}
+
+/// Oyun içi kurgusal bankalar (gerçek bir bankayı temsil etmez).
+class BankaKurumu {
+  final String ad, kisa, aciklama;
+
+  /// Bankanın genel marjı (politika faizine ek) ve kredi türüne göre ek indirim/zam.
+  final double marj;
+  final Map<KrediTuru, double> turMarji;
+
+  /// Kredi vermek için en düşük kredi notu ve teminatsız limitin en çok ne kadarını tek başına verir.
+  final int enAzNot;
+  final double limitPayi;
+
+  /// Vadeli mevduata ek faiz.
+  final double mevduatPrimi;
+  const BankaKurumu(this.ad, this.kisa, this.aciklama, this.marj, this.turMarji, this.enAzNot, this.limitPayi, this.mevduatPrimi);
+}
+
+const bankaKurumlari = <BankaKurumu>[
+  BankaKurumu('Ticaron Ticaret Bankası', 'TTB', 'Ana banka. Her türde standart fiyat.', 0, {}, 0, 1.0, 0),
+  BankaKurumu('Anadolu Kalkınma Bankası', 'AKB', 'Yatırım ve fabrika kredisinde ucuz; işletme kredisinde pahalı.', 0.01,
+      {KrediTuru.yatirim: -0.03, KrediTuru.fabrika: -0.03, KrediTuru.leasing: -0.015, KrediTuru.isletme: 0.01}, 900, 0.7, 0.002),
+  BankaKurumu('Ege Katılım Bankası', 'EKB', 'Gayrimenkul ve araçta uygun kâr payı.', 0.005, {KrediTuru.gayrimenkul: -0.025, KrediTuru.arac: -0.02}, 700, 0.6, 0.004),
+  BankaKurumu('Karadeniz Esnaf Bankası', 'KEB', 'Notu düşük küçük işletmelere de kredi verir; faizi yüksek.', 0.04, {}, 300, 0.5, 0.008),
+  BankaKurumu('Başkent Yatırım Bankası', 'BYB', 'Yalnız notu yüksek şirketlere; en düşük faiz.', -0.015, {KrediTuru.isletme: -0.005}, 1450, 0.8, 0.006),
+];
+
 class Kredi {
   double kalan;
   final double faiz; // yıllık
   int kalanAy;
   final int vade;
   double taksit;
-  Kredi(this.kalan, this.faiz, this.vade, {int? kalanAy, double? taksit})
+
+  /// G14: tür, banka (bankaKurumlari sırası), üst üste gecikme sayısı, yeniden yapılandırıldı mı.
+  final KrediTuru tur;
+  final int banka;
+  int gecikme;
+  bool yapilandi;
+  Kredi(this.kalan, this.faiz, this.vade,
+      {int? kalanAy, double? taksit, this.tur = KrediTuru.isletme, this.banka = 0, this.gecikme = 0, this.yapilandi = false})
       : kalanAy = kalanAy ?? vade,
         taksit = taksit ?? taksitHesapla(kalan, faiz, vade);
 
@@ -22,22 +90,82 @@ class Kredi {
   }
 
   double get toplamGeriOdeme => taksit * kalanAy;
+  BankaKurumu get kurum => bankaKurumlari[banka.clamp(0, bankaKurumlari.length - 1)];
 
-  List<num> toJson() => [kalan, faiz, vade, kalanAy, taksit];
-  factory Kredi.fromJson(List<dynamic> j) =>
-      Kredi((j[0] as num).toDouble(), (j[1] as num).toDouble(), j[2], kalanAy: j[3], taksit: (j[4] as num).toDouble());
+  List<num> toJson() => [kalan, faiz, vade, kalanAy, taksit, if (tur != KrediTuru.isletme || banka != 0 || gecikme != 0 || yapilandi) ...[tur.index, banka, gecikme, yapilandi ? 1 : 0]];
+  factory Kredi.fromJson(List<dynamic> j) {
+    int i(int n) => n < j.length && j[n] is num ? (j[n] as num).toInt() : 0;
+    return Kredi((j[0] as num).toDouble(), (j[1] as num).toDouble(), j[2], kalanAy: j[3], taksit: (j[4] as num).toDouble(),
+        tur: KrediTuru.values[i(5).clamp(0, KrediTuru.values.length - 1)], banka: i(6).clamp(0, bankaKurumlari.length - 1), gecikme: i(7), yapilandi: i(8) == 1);
+  }
 }
+
+/// Vadeli mevduat hesabı: vade sonunda anapara + net faiz kasaya döner; erken bozulursa faiz yanar.
+class VadeliHesap {
+  final int banka, baslangic, gun;
+  final double tutar, faiz;
+  VadeliHesap(this.banka, this.tutar, this.faiz, this.baslangic, this.gun);
+  int get bitis => baslangic + gun;
+  double get brutFaiz => tutar * faiz * gun / 360;
+  double get netFaiz => brutFaiz * (1 - Banka.mevduatStopaji);
+  List<num> toJson() => [banka, tutar.round(), (faiz * 10000).round() / 10000, baslangic, gun];
+  static VadeliHesap? dene(dynamic j) {
+    if (j is! List || j.length < 5) return null;
+    return VadeliHesap((j[0] as num).toInt().clamp(0, bankaKurumlari.length - 1), (j[1] as num).toDouble(), (j[2] as num).toDouble(), (j[3] as num).toInt(), (j[4] as num).toInt());
+  }
+}
+
+/// Oyun içi devlet tahvili / hazine bonosu (kurgusal). Kupon alış günündeki faize sabitlenir;
+/// faizler sonradan yükselirse piyasa değeri düşer, inerse artar.
+class Tahvil {
+  final double nominal, kupon, maliyet;
+  final int alis, gun;
+  Tahvil(this.nominal, this.kupon, this.maliyet, this.alis, this.gun);
+  int get bitis => alis + gun;
+  double get odeme => nominal * (1 + kupon * gun / 360);
+
+  /// Bugünkü piyasa değeri: vadedeki ödemenin güncel faizle iskontosu.
+  double deger(int bugun, double faiz) {
+    final kalan = max(0, bitis - bugun) / 360;
+    return odeme / (1 + max(0.0, faiz) * kalan);
+  }
+
+  List<num> toJson() => [nominal.round(), (kupon * 10000).round() / 10000, maliyet.round(), alis, gun];
+  static Tahvil? dene(dynamic j) {
+    if (j is! List || j.length < 5) return null;
+    return Tahvil((j[0] as num).toDouble(), (j[1] as num).toDouble(), (j[2] as num).toDouble(), (j[3] as num).toInt(), (j[4] as num).toInt());
+  }
+}
+
+/// Tahvil vadeleri (gün) ve politika faizine göre kupon farkı.
+const tahvilVadeleri = <int, double>{90: -0.03, 180: -0.02, 360: -0.01, 720: 0.0};
+const tahvilStopaji = 0.10;
+
+/// Vadeli mevduat vadeleri (gün) ve ek faiz.
+const vadeliVadeler = <int, double>{30: 0.005, 90: 0.015, 180: 0.025, 360: 0.035};
+
+/// Döviz ve altın alış-satış makası.
+const dovizMakasi = 0.01, altinMakasi = 0.015;
+
+/// Döviz hesabının yıllık faizi (dolar, euro).
+const dovizFaizi = [0.02, 0.015];
 
 /// Ay sonunda bankanın yaptıkları.
 class BankaAySonu {
-  double taksit = 0, faizGideri = 0, mevduatFaizi = 0, kmhFaizi = 0;
-  int geciken = 0;
+  /// taksit: ödenen toplam taksit (anapara + faizOdenen); faizGideri: ödenen ve geciken kredilere tahakkuk eden faiz.
+  double taksit = 0, faizGideri = 0, faizOdenen = 0, mevduatFaizi = 0, kmhFaizi = 0, gecikmeCezasi = 0, mahsup = 0;
+  int geciken = 0, takip = 0;
   String? karar;
 }
 
 class Banka {
   /// Merkez bankası politika faizi ve yıllık enflasyon.
   double politika, enflasyon;
+
+  /// G08 haber olaylarının geçici etkisi (politika faizine ve yıllık enflasyona puan); kaydedilmez, olay bitince 0.
+  double olayFaizi = 0, olayEnflasyon = 0;
+  double get etkinPolitika => (politika + olayFaizi).clamp(0.03, 0.95).toDouble();
+  double get etkinEnflasyon => (enflasyon + olayEnflasyon).clamp(0.0, 0.95).toDouble();
 
   /// Fiyat endeksi: oyunun başında 1. Kira, maaş, fiyatlar bununla çarpılır.
   double endeks;
@@ -49,6 +177,23 @@ class Banka {
   int kapatilanKredi;
   final List<Kredi> krediler;
   final List<double> faizGecmisi;
+
+  /// G14: ödeme geçmişi (zamanında ödenen / geciken taksit), takip bitişi (ay; o aya kadar yeni kredi yok).
+  int odenenTaksit = 0, gecikenTaksit = 0, takipBitis = 0;
+
+  /// Vadeli hesaplar, tahviller, döviz hesabı (dolar, euro; TL maliyetleriyle), altın hesabı (gram, TL maliyet).
+  final List<VadeliHesap> vadeliler = [];
+  final List<Tahvil> tahviller = [];
+  final List<double> doviz = [0, 0], dovizMaliyet = [0, 0];
+  double altinGram = 0, altinMaliyet = 0;
+
+  /// Ticari kredi kartı: açık mı, borç, kasada para yetmezse ödemeyi karta alsın mı, üst üste asgari ödenmeyen ay.
+  bool kartAcik = false, kartOtomatik = true;
+  double kartBorcu = 0;
+  int kartGecikme = 0;
+
+  /// Gelişmiş bankacılık tanıtımı gösterildi mi.
+  bool tanitildi = false;
 
   Banka({
     this.politika = 0.38,
@@ -64,11 +209,25 @@ class Banka {
 
   static const mevduatStopaji = 0.15;
 
-  double get mevduatFaizi => max(0.05, politika - 0.04);
-  double get krediFaizi => politika + 0.07 + (1900 - krediNotu) / 15000;
-  double get kmhFaizi => politika + 0.15;
-  double get toplamBorc => krediler.fold(0.0, (t, k) => t + k.kalan);
+  /// Üst üste bu kadar taksit gecikince kredi takibe düşer.
+  static const takipGecikmesi = 3;
+
+  /// Geciken taksite işleyen ceza (taksitin oranı) ve gecikme faizi çarpanı.
+  static const gecikmeCezasi = 0.02, gecikmeFaizi = 1.3;
+
+  double get mevduatFaizi => max(0.05, etkinPolitika - 0.04);
+  double get krediFaizi => etkinPolitika + 0.07 + (1900 - krediNotu) / 15000;
+  double get kmhFaizi => etkinPolitika + 0.15;
+  double get kartFaizi => etkinPolitika + 0.22;
+  double get krediBorcu => krediler.fold(0.0, (t, k) => t + k.kalan);
+  double get toplamBorc => krediBorcu + kartBorcu;
+  double get teminatsizBorc => krediler.fold(0.0, (t, k) => t + (k.tur.teminatli ? 0 : k.kalan));
   double get aylikTaksit => krediler.fold(0.0, (t, k) => t + k.taksit);
+  double get vadeliToplam => vadeliler.fold(0.0, (t, v) => t + v.tutar);
+  bool takipte(int ay) => ay < takipBitis;
+
+  /// Zamanında ödenen taksit oranı (gecikme üç kat ağır); geçmiş yoksa 0,7.
+  double get odemeOrani => odenenTaksit + gecikenTaksit == 0 ? 0.7 : odenenTaksit / (odenenTaksit + gecikenTaksit * 3);
 
   String get notAdi => krediNotu >= 1700
       ? 'Çok iyi'
@@ -80,28 +239,48 @@ class Banka {
                   ? 'Riskli'
                   : 'Çok riskli';
 
-  /// Çekilebilecek en yüksek kredi.
-  double krediLimiti(double sirketDegeri, double aylikKar) {
-    final taban = max(0.0, sirketDegeri * 0.35 + max(0.0, aylikKar) * 6) * (krediNotu / 1900);
-    return max(0.0, taban - toplamBorc).floorToDouble();
-  }
+  /// Teminatsız (işletme ve yatırım) kredilerin toplam tavanı; teminatlı krediler kendi teminatına bağlıdır.
+  double krediTavani(double sirketDegeri, double aylikKar) => max(0.0, sirketDegeri * 0.35 + max(0.0, aylikKar) * 6) * (krediNotu / 1900);
+
+  /// Çekilebilecek en yüksek teminatsız kredi.
+  double krediLimiti(double sirketDegeri, double aylikKar) => max(0.0, krediTavani(sirketDegeri, aylikKar) - teminatsizBorc).floorToDouble();
 
   /// Hesabın eksiye düşebileceği sınır (kredili mevduat hesabı).
   double kmhLimiti(double sirketDegeri) => max(50000 * endeks, sirketDegeri * 0.05).roundToDouble();
 
-  Kredi krediAc(double tutar, int vade) {
-    final k = Kredi(tutar, krediFaizi, vade);
+  /// Ticari kredi kartı limiti: şirket değeri ve nota bağlı.
+  double kartLimiti(double sirketDegeri) => (max(30000 * endeks, sirketDegeri * 0.04) * (krediNotu / 1900)).roundToDouble();
+
+  /// Bir bankanın bir kredi türü için yıllık faizi.
+  double teklifFaizi(int banka, KrediTuru tur, {double tesvik = 0}) {
+    final b = bankaKurumlari[banka];
+    return max(0.02, krediFaizi + b.marj + (b.turMarji[tur] ?? 0) + tur.bilgi.marj - tesvik);
+  }
+
+  Kredi krediAc(double tutar, int vade, {KrediTuru tur = KrediTuru.isletme, int banka = 0, double? faiz}) {
+    final k = Kredi(tutar, faiz ?? teklifFaizi(banka, tur), vade, tur: tur, banka: banka);
     krediler.add(k);
     return k;
   }
 
-  /// Krediyi erken kapatma tutarı (kalan anapara + %2 erken ödeme ücreti).
-  double kapatmaTutari(Kredi k) => (k.kalan * 1.02).roundToDouble();
+  /// Krediyi erken kapatma tutarı (kalan anapara + türün erken ödeme ücreti; leasing %4, diğerleri %2).
+  double kapatmaTutari(Kredi k) => (k.kalan * (1 + k.tur.bilgi.erkenUcret)).roundToDouble();
 
   void krediKapat(Kredi k) {
     krediler.remove(k);
     kapatilanKredi++;
     krediNotu = min(1900, krediNotu + 40);
+  }
+
+  /// Yeniden yapılandırma: kalan borca %1 ücret eklenir, vade uzar, faiz 2 puan artar, gecikme sıfırlanır; not 25 düşer.
+  /// Her kredi bir kez yapılandırılabilir. Yeni krediyi döndürür.
+  Kredi? yapilandir(Kredi k, int ekAy) {
+    if (k.yapilandi || !krediler.contains(k) || ekAy <= 0) return null;
+    final yeni = Kredi(k.kalan * 1.01, max(k.faiz, teklifFaizi(k.banka, k.tur)) + 0.02, k.kalanAy + ekAy,
+        tur: k.tur, banka: k.banka, yapilandi: true);
+    krediler[krediler.indexOf(k)] = yeni;
+    krediNotu = max(0, krediNotu - 25);
+    return yeni;
   }
 
   void mevduataYatir(double t) => mevduat += t;
@@ -111,8 +290,9 @@ class Banka {
   /// Faiz her oyun günü, o günkü bakiyeye işler.
   void gunlukFaiz() => birikenFaiz += mevduat * mevduatFaizi / 360;
 
-  /// Ay sonu. para: kasadaki para (eksi olabilir). odeyebilir: taksit ödenirse kasa sınırı aşmıyor mu.
-  BankaAySonu ayKapat(double para, double kmhLimiti, Random r) {
+  /// Ay sonu. para: kasadaki para (eksi olabilir); kmhLimiti: kasanın inebileceği en düşük değer (eksi).
+  /// ay: oyunun ayı (takip süresi için).
+  BankaAySonu ayKapat(double para, double kmhLimiti, Random r, {int ay = 0}) {
     final s = BankaAySonu();
     s.mevduatFaizi = birikenFaiz * (1 - mevduatStopaji);
     mevduat += s.mevduatFaizi;
@@ -126,35 +306,65 @@ class Banka {
     for (final k in [...krediler]) {
       final faiz = k.kalan * k.faiz / 12;
       if (kasa - k.taksit < -kmhLimiti) {
-        // Taksit ödenemedi: faiz anaparaya eklenir, gecikme faizi işler, not düşer.
-        k.kalan += faiz * 1.3;
-        k.taksit = Kredi.taksitHesapla(k.kalan, k.faiz, max(1, k.kalanAy));
+        // Taksit ödenemedi: faiz ve gecikme faizi anaparaya eklenir, gecikme cezası işler, not düşer.
+        final ceza = k.taksit * gecikmeCezasi;
+        k.kalan += faiz * gecikmeFaizi + ceza;
+        s.faizGideri += faiz * gecikmeFaizi + ceza;
+        s.gecikmeCezasi += ceza;
+        k.gecikme++;
+        gecikenTaksit++;
         s.geciken++;
-        krediNotu = max(0, krediNotu - 80);
+        krediNotu = max(0, krediNotu - (k.gecikme >= 2 ? 120 : 80));
+        if (k.gecikme >= takipGecikmesi) {
+          // Takip: banka hesaplardaki parayı (mevduat, sonra vadeli) borca mahsup eder; 6 ay yeni kredi yok.
+          s.takip++;
+          takipBitis = max(takipBitis, ay + 6);
+          var al = min(mevduat, k.kalan);
+          mevduat -= al;
+          for (final v in [...vadeliler]) {
+            if (al >= k.kalan - 1e-6) break;
+            final x = min(v.tutar, k.kalan - al);
+            vadeliler.remove(v);
+            if (v.tutar - x > 1) vadeliler.add(VadeliHesap(v.banka, v.tutar - x, v.faiz, v.baslangic, v.gun));
+            al += x;
+          }
+          s.mahsup += al;
+          k.kalan -= al;
+          k.gecikme = 0;
+          if (k.kalan < 1) {
+            krediler.remove(k);
+            continue;
+          }
+        }
+        k.taksit = Kredi.taksitHesapla(k.kalan, k.faiz, max(1, k.kalanAy));
         continue;
       }
       kasa -= k.taksit;
       s.taksit += k.taksit;
       s.faizGideri += faiz;
+      s.faizOdenen += min(faiz, k.taksit);
       k.kalan = max(0, k.kalan + faiz - k.taksit);
       k.kalanAy--;
+      k.gecikme = 0;
+      odenenTaksit++;
       krediNotu = min(1900, krediNotu + 6);
       if (k.kalanAy <= 0 || k.kalan < 1) {
+        // Son taksitte kalan küçük artık da kapanır (kalan anapara taksitle ödendi sayılır).
         krediler.remove(k);
         kapatilanKredi++;
         krediNotu = min(1900, krediNotu + 30);
       }
     }
     // Enflasyon ve para politikası. Enflasyon yavaşça hedefe iner; ara sıra şok gelir.
-    endeks *= 1 + enflasyon / 12;
+    endeks *= 1 + etkinEnflasyon / 12;
     enflasyon = (enflasyon + (0.15 - enflasyon) * 0.03 + normal(r) * 0.006).clamp(0.05, 0.9);
     final hedef = enflasyon + 0.05;
     final fark = hedef - politika;
     final adim = fark.abs() < 0.0075 ? 0.0 : (fark.abs() < 0.02 ? 0.01 : (fark.abs() < 0.05 ? 0.025 : 0.05)) * fark.sign;
     politika = (politika + adim).clamp(0.08, 0.9);
     s.karar = adim == 0
-        ? 'Merkez Bankası politika faizini ${yuzde(politika)} seviyesinde sabit bıraktı.'
-        : 'Merkez Bankası politika faizini ${(adim.abs() * 10000).round()} baz puan ${adim > 0 ? 'artırdı' : 'indirdi'}: ${yuzde(politika)}.';
+        ? 'Oyun içi Merkez Bankası politika faizini ${yuzde(politika)} seviyesinde sabit bıraktı.'
+        : 'Oyun içi Merkez Bankası politika faizini ${(adim.abs() * 10000).round()} baz puan ${adim > 0 ? 'artırdı' : 'indirdi'}: ${yuzde(politika)}.';
     faizGecmisi.add(politika);
     if (faizGecmisi.length > 24) faizGecmisi.removeAt(0);
     return s;
@@ -176,18 +386,64 @@ class Banka {
         'k': [for (final k in krediler) k.toJson()],
         'kk': kapatilanKredi,
         'g': faizGecmisi,
+        if (odenenTaksit + gecikenTaksit + takipBitis > 0) 'og': [odenenTaksit, gecikenTaksit, takipBitis],
+        if (vadeliler.isNotEmpty) 'v': [for (final v in vadeliler) v.toJson()],
+        if (tahviller.isNotEmpty) 't': [for (final t in tahviller) t.toJson()],
+        if (doviz.any((x) => x > 0)) 'd': [for (final x in [...doviz, ...dovizMaliyet]) (x * 100).round() / 100],
+        if (altinGram > 0) 'au': [(altinGram * 1000).round() / 1000, altinMaliyet.round()],
+        if (kartAcik || kartBorcu > 0) 'kr': [kartAcik ? 1 : 0, kartOtomatik ? 1 : 0, kartBorcu.round(), kartGecikme],
+        if (tanitildi) 'tn': 1,
       };
 
-  factory Banka.fromJson(Map<String, dynamic> j) => Banka(
-        politika: (j['p'] as num).toDouble(),
-        enflasyon: (j['e'] as num).toDouble(),
-        endeks: (j['x'] as num).toDouble(),
-        krediNotu: j['n'],
-        mevduat: (j['m'] as num).toDouble(),
-        kapatilanKredi: j['kk'] ?? 0,
-        krediler: [for (final k in j['k']) Kredi.fromJson(k)],
-        faizGecmisi: [for (final f in j['g'] ?? const []) (f as num).toDouble()],
-      )..birikenFaiz = (j['a'] as num).toDouble();
+  factory Banka.fromJson(Map<String, dynamic> j) {
+    double d(dynamic v) => v is num ? v.toDouble() : 0;
+    final b = Banka(
+      politika: (j['p'] as num).toDouble(),
+      enflasyon: (j['e'] as num).toDouble(),
+      endeks: (j['x'] as num).toDouble(),
+      krediNotu: j['n'],
+      mevduat: (j['m'] as num).toDouble(),
+      kapatilanKredi: j['kk'] ?? 0,
+      krediler: [for (final k in j['k']) Kredi.fromJson(k)],
+      faizGecmisi: [for (final f in j['g'] ?? const []) (f as num).toDouble()],
+    )..birikenFaiz = (j['a'] as num).toDouble();
+    if (j['og'] case [final num a, final num c, final num t]) {
+      b
+        ..odenenTaksit = a.toInt()
+        ..gecikenTaksit = c.toInt()
+        ..takipBitis = t.toInt();
+    }
+    for (final x in j['v'] ?? const []) {
+      final v = VadeliHesap.dene(x);
+      if (v != null && v.tutar > 0) b.vadeliler.add(v);
+    }
+    for (final x in j['t'] ?? const []) {
+      final t = Tahvil.dene(x);
+      if (t != null && t.nominal > 0) b.tahviller.add(t);
+    }
+    if (j['d'] case [final a, final e, final am, final em]) {
+      b.doviz
+        ..[0] = max(0.0, d(a))
+        ..[1] = max(0.0, d(e));
+      b.dovizMaliyet
+        ..[0] = max(0.0, d(am))
+        ..[1] = max(0.0, d(em));
+    }
+    if (j['au'] case [final g, final m]) {
+      b
+        ..altinGram = max(0.0, d(g))
+        ..altinMaliyet = max(0.0, d(m));
+    }
+    if (j['kr'] case [final a, final o, final borc, final gec]) {
+      b
+        ..kartAcik = a == 1
+        ..kartOtomatik = o == 1
+        ..kartBorcu = max(0.0, d(borc))
+        ..kartGecikme = gec is num ? gec.toInt() : 0;
+    }
+    b.tanitildi = j['tn'] == 1;
+    return b;
+  }
 }
 
 // --- Borsa ---

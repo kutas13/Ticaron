@@ -209,6 +209,30 @@ class Online {
     }
   }
 
+  // --- G09: ticaret pazarı (supabase/ticaret.sql). Karşı taraf = gerçek oyuncular. ---
+
+  /// Ticaret RPC'si; sunucu doğrular, hata 'tic:<kod>' biçiminde gelir.
+  static Future<dynamic> rpc(String ad, Map<String, dynamic> parametreler) => _db.rpc(ad, params: parametreler);
+
+  // --- G07: pazar payları (supabase/pazar.sql). Rakip = gerçek oyuncular. ---
+
+  /// Kendi il x sektör özetini gönderir; sunucu doğrular ve sınırlar. Dönüş: tamam/sinirlandi/ayni/cok_sik.
+  static Future<String> pazarOzetiGonder(List<PazarSatiri> satirlar, String anahtar) async =>
+      await _db.rpc('pazar_ozet_gonder', params: {'satirlar': [for (final s in satirlar) s.toJson()], 'anahtar': anahtar}) as String;
+
+  /// Bütün il x sektör hücreleri ve Türkiye sektör özetleri (yalnız herkese açık bilgi).
+  static Future<Map<String, dynamic>> pazarHaritasi() async => Map<String, dynamic>.from(await _db.rpc('pazar_haritasi') as Map);
+
+  /// Bir il (null: Türkiye) ve sektörün oyuncu listesi.
+  static Future<Map<String, dynamic>> pazarDetay(int? il, int sk) async =>
+      Map<String, dynamic>.from(await _db.rpc('pazar_detay', params: {'p_il': il, 'p_sk': sk}) as Map);
+
+  /// Şirket profili önizlemesi (yalnız herkese açık bilgi); şirket yoksa null.
+  static Future<Map<String, dynamic>?> sirketProfili(String id) async {
+    final r = await _db.rpc('pazar_sirket', params: {'p_id': id});
+    return r is Map ? Map<String, dynamic>.from(r) : null;
+  }
+
   /// En değerli 50 şirket. plaka verilirse yalnızca o il.
   static Future<List<Skor>> siralama({int? plaka}) async {
     var sorgu = _db.from('companies').select('user_id, name, logo, value');

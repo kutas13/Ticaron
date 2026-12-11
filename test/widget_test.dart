@@ -144,7 +144,9 @@ void main() {
     expect(o.ay, 2);
     expect(ozet!.kira, kira);
     expect(ozet!.maas, maas);
-    expect(o.sube.hesaplar.first.maas, 32000);
+    // G08: o aya küresel bir haber (ör. asgari ücret) düşmüşse maaş gideri onunla çarpılır; taban 32000.
+    expect(o.sube.hesaplar.first.maas, maas);
+    expect(maas, closeTo(32000 * o.haberEtkisi.maas, 1));
     expect(o.banka.endeks, greaterThan(1), reason: 'enflasyon işler');
   });
 
@@ -265,17 +267,9 @@ void main() {
     expect(o.sube.ad, 'Eski', reason: 'eski kayıtta zincir adı şirket adı olur');
   });
 
-  test('kapalı özelliklerin kuralları hazır', () {
-    expect(Ozellikler.ticaret || Ozellikler.ortaklik || Ozellikler.ihale, isFalse);
-    final p = Ortaklik('Köprü', 100)
-      ..katkiYap('a', 75)
-      ..katkiYap('b', 25);
-    expect(p.tamamlandi, isTrue);
-    expect(p.pay('a', 200), 150);
-    final i = Ihale('Yol', 100, DateTime(2027));
-    expect(i.teklifVer('a', 100, DateTime(2026)), isTrue);
-    expect(i.teklifVer('b', 101, DateTime(2026)), isFalse);
-    expect(i.teklifVer('b', 200, DateTime(2028)), isFalse);
+  test('çok oyunculu özellik bayrakları açık', () {
+    // G09 ticaret, G10 ihale, G13 dış ticaret ve G15 ortaklık açıldı (kademeli); eski "yakında" ortaklık sınıfı G15'te kaldırıldı.
+    expect(Ozellikler.ticaret && Ozellikler.ihale && Ozellikler.disTicaret && Ozellikler.ortaklik, isTrue);
   });
 
   testWidgets('her meslek her seviyede hatasız çizilir', (t) async {
@@ -334,7 +328,7 @@ void main() {
     for (final i in s.raftakiler) {
       o.urunFiyatAyarla(s, i, tavanCarpan);
     }
-    expect(o.stokSuresi(s), greaterThan(yavas * 5), reason: 'her şey tavandaysa neredeyse satmaz');
+    expect(o.stokSuresi(s), greaterThan(yavas * 2), reason: 'her şey tavandaysa temel ihtiyaçta bile belirgin yavaşlar');
     final (yuklenen, _) = Oyun.yukle(o.kaydet(DateTime(2027)));
     expect(yuklenen.sube.fiyatlar, s.fiyatlar);
   });

@@ -3,11 +3,18 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'accounting_ui.dart';
+import 'banking_ui.dart';
 import 'charts.dart';
 import 'data.dart';
+import 'franchise_ui.dart';
 import 'game.dart';
 import 'logistics_ui.dart' show tlKurus;
+import 'news_ui.dart';
+import 'ownership_ui.dart';
 import 'parts.dart';
+import 'realestate_ui.dart';
+import 'risk_ui.dart';
 import 'theme.dart';
 
 String _yuzdeIsaretli(double v) => '${v >= 0 ? '+' : ''}${(v * 100).toStringAsFixed(2).replaceAll('.', ',')}%';
@@ -28,8 +35,8 @@ class FinansSayfasi extends StatelessWidget {
       Kutu(
         child: Column(children: [
           Row(children: [
-            Expanded(child: _Makro('Politika faizi', yuzde(b.politika), Icons.account_balance_rounded, mor)),
-            Expanded(child: _Makro('Yıllık enflasyon', yuzde(b.enflasyon), Icons.local_fire_department_rounded, turuncu)),
+            Expanded(child: _Makro('Politika faizi', yuzde(b.etkinPolitika), Icons.account_balance_rounded, mor)),
+            Expanded(child: _Makro('Yıllık enflasyon', yuzde(b.etkinEnflasyon), Icons.local_fire_department_rounded, turuncu)),
             Expanded(child: _Makro('Kredi notu', '${b.krediNotu}', Icons.speed_rounded, b.krediNotu >= 1400 ? yesil : (b.krediNotu >= 1100 ? altin : kirmizi))),
           ]),
           const SizedBox(height: 12),
@@ -48,12 +55,15 @@ class FinansSayfasi extends StatelessWidget {
           Satir('Mevduat', tl(b.mevduat)),
           Satir('Borsa ve fonlar', tl(bo.toplam)),
           Satir('Kredi borcu', '-${tl(b.toplamBorc)}', renk: b.toplamBorc > 0 ? kirmizi : soluk),
+          Satir('Dolar • gram altın', '${tlKurus(o.dovizKuru(0))} • ${tl(o.altinGramFiyati)}', alt: 'Kur haberleri ve enflasyonla değişir'),
         ]),
       ),
-      const Bolum('Banka', alt: 'Ticari kredi ve vadeli mevduat'),
+      const SizedBox(height: 12),
+      MuhasebeOzetKarti(o),
+      const Bolum('Banka', alt: 'Kredi ve mevduat'),
       Kutu(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Baslik(Icons.savings_rounded, 'Vadeli mevduat',
+          Baslik(Icons.savings_rounded, 'Mevduat',
               renk: yesil,
               alt: 'Yıllık ${yuzde(b.mevduatFaizi)} • %15 stopaj kesilir',
               sag: Text(tl(b.mevduat), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, fontFeatures: rakam))),
@@ -90,7 +100,7 @@ class FinansSayfasi extends StatelessWidget {
           OyunButonu(
             renk: mor,
             ikon: Icons.add_card_rounded,
-            onTap: o.krediLimiti >= 10000 ? () => alttanAc(context, (_) => _KrediFormu(o)) : null,
+            onTap: o.krediLimiti >= 10000 && !b.takipte(o.ay) ? () => alttanAc(context, (_) => KrediFormu(o)) : null,
             child: const Text('KREDİ ÇEK'),
           ),
           for (final k in b.krediler) ...[
@@ -99,7 +109,9 @@ class FinansSayfasi extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Kalan ${tl(k.kalan)}', style: baslikStili),
-                  Text('${k.kalanAy}/${k.vade} taksit kaldı • ${tl(k.taksit)} • ${yuzde(k.faiz)}', style: bilgiStili.copyWith(fontSize: 11.5)),
+                  Text('${o.bankalarAcik ? '${k.kurum.kisa} ${k.tur.bilgi.ad} • ' : ''}${k.kalanAy}/${k.vade} taksit kaldı • ${tl(k.taksit)} • ${yuzde(k.faiz)}',
+                      style: bilgiStili.copyWith(fontSize: 11.5)),
+                  if (k.gecikme > 0) Text('${k.gecikme} taksit gecikti', style: bilgiStili.copyWith(fontSize: 11.5, color: kirmizi)),
                   const SizedBox(height: 6),
                   Ilerleme(1 - k.kalanAy / k.vade, renk: mor, kalinlik: 5),
                 ]),
@@ -112,7 +124,7 @@ class FinansSayfasi extends StatelessWidget {
                           context: context,
                           builder: (c) => AlertDialog(
                             title: const Text('Krediyi kapat?'),
-                            content: Text('Kalan anapara ve %2 erken ödeme ücreti: ${tl(b.kapatmaTutari(k))}', style: const TextStyle(color: soluk)),
+                            content: Text('Kalan anapara ve erken ödeme ücreti: ${tl(b.kapatmaTutari(k))}', style: const TextStyle(color: soluk)),
                             actions: [
                               TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
                               TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Kapat')),
@@ -131,6 +143,7 @@ class FinansSayfasi extends StatelessWidget {
               'Bu sınırı aşarsan maaşlar ödenmez, taksitler gecikir.', style: bilgiStili.copyWith(fontSize: 11.5)),
         ]),
       ),
+      GelismisBankaKarti(o),
       Bolum('Borsa', alt: 'Hayali şirketler • komisyon %0,2'),
       Kutu(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -205,8 +218,35 @@ class FinansSayfasi extends StatelessWidget {
             ),
           ),
         ),
+      GayrimenkulGirisi(o),
+      FranchiseGirisi(o),
+      OrtaklikGirisi(o),
+      RiskGirisi(o),
+      const Bolum('Haberler'),
+      Kutu(
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () => alttanAc(context, (_) => HaberlerSayfasi(o)),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              const Icon(Icons.newspaper_rounded, color: turuncu),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Ekonomi haberleri ve öngörü', style: baslikStili.copyWith(fontSize: 14)),
+                  Text(o.aktifHaberSayisi > 0 ? '${o.aktifHaberSayisi} oyun içi haber sürüyor • ön haberleri gör' : 'Kurgusal oyun içi haberler ve olasılıklı ön haberler',
+                      style: bilgiStili.copyWith(fontSize: 11.5)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: soluk),
+            ]),
+          ),
+        ),
+      ),
       if (o.haberler.isNotEmpty) ...[
-        const Bolum('Haberler'),
+        const SizedBox(height: 10),
         Kutu(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
           child: Column(children: [
@@ -283,72 +323,6 @@ class _MevduatFormuState extends State<_MevduatFormu> {
                   }
                 : null,
             child: Text('${widget.yatir ? 'YATIR' : 'ÇEK'}  •  ${tl(t)}'),
-          ),
-        ]),
-      ),
-    ]);
-  }
-}
-
-class _KrediFormu extends StatefulWidget {
-  final Oyun o;
-  const _KrediFormu(this.o);
-
-  @override
-  State<_KrediFormu> createState() => _KrediFormuState();
-}
-
-class _KrediFormuState extends State<_KrediFormu> {
-  double? tutar;
-  int vade = 12;
-
-  @override
-  Widget build(BuildContext context) {
-    final o = widget.o;
-    final limit = o.krediLimiti;
-    final t = (tutar ?? (limit / 2 / 1000).floorToDouble() * 1000).clamp(0.0, limit);
-    final faiz = o.banka.krediFaizi;
-    final taksit = Kredi.taksitHesapla(max(1, t), faiz, vade);
-    final toplam = taksit * vade;
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      SayfaBasligi('Kredi çek', alt: 'Yıllık ${yuzde(faiz)} • limit ${tl(limit)}', sol: const Simge(Icons.request_quote_rounded, renk: mor, boyut: 44)),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          MiktarSecici(deger: t, enCok: limit, onChanged: (v) => setState(() => tutar = (v / 1000).floorToDouble() * 1000), etiket: tl),
-          const Text('VADE', style: TextStyle(color: soluk, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-          const SizedBox(height: 8),
-          Row(children: [
-            for (final v in const [6, 12, 24, 36])
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: SecimCipi('$v taksit', secili: v == vade, renk: mor, onTap: () => setState(() => vade = v)),
-                ),
-              ),
-          ]),
-          const SizedBox(height: 14),
-          Kutu(
-            child: Column(children: [
-              Satir('Taksit', tl(taksit), kalin: true),
-              Satir('Toplam geri ödeme', tl(toplam)),
-              Satir('Toplam faiz', tl(toplam - t), renk: kirmizi),
-            ]),
-          ),
-          const SizedBox(height: 8),
-          Text('Taksitler 30 dakikada bir kasadan otomatik ödenir.', style: bilgiStili.copyWith(fontSize: 11.5)),
-          const SizedBox(height: 14),
-          OyunButonu(
-            renk: mor,
-            onTap: t >= 1000
-                ? () {
-                    if (o.krediCek(t, vade)) {
-                      Navigator.of(context).pop();
-                      bildir(context, '${tl(t)} kredi hesabına geçti.', ikon: Icons.account_balance_rounded, renk: mor);
-                    }
-                  }
-                : null,
-            child: Text('KREDİYİ ÇEK  •  ${tl(t)}'),
           ),
         ]),
       ),
@@ -518,11 +492,14 @@ class GelirTablosu extends StatelessWidget {
         Satir('Maaşlar', '-${tl(h.maas)}', renk: kirmizi),
         Satir('Elektrik, su, internet', '-${tl(h.fatura)}', renk: kirmizi),
         Satir('Reklam', '-${tl(h.reklam)}', renk: kirmizi),
+        if (h.amortisman > 0) Satir('Amortisman', '-${tl(h.amortisman)}', renk: kirmizi, alt: 'Filo araçlarının eskimesi'),
         Satir('Faiz (net)', isaretli(-h.faiz, tl), renk: h.faiz > 0 ? kirmizi : yesil),
+        if (h.finans != 0) Satir('Finansal gelir', isaretli(h.finans, tl), renk: h.finans >= 0 ? yesil : kirmizi, alt: 'Hisse, fon, döviz, altın, tahvil'),
         Satir('Vergi ve cezalar', '-${tl(h.vergi)}', renk: kirmizi),
         const Divider(height: 14),
         Satir('Net kâr', isaretli(h.net, tl), kalin: true, renk: h.net >= 0 ? yesil : kirmizi),
         Satir('Ödenecek KDV (tahmini)', tl(o.kdvTahmini), renk: turuncu, alt: 'Satıştaki KDV eksi alışlarda ödenen KDV'),
+        Satir('Kâr vergisi (tahmini)', tl(o.karVergisiTahmini), renk: turuncu, alt: o.vergiTuruAdi),
       ]),
     );
   }

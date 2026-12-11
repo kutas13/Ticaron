@@ -6,14 +6,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ads.dart';
 import 'data.dart';
+import 'franchise.dart';
 import 'game.dart';
 import 'home.dart';
+import 'market_sync.dart';
 import 'onboarding.dart';
+import 'ownership.dart';
 import 'online.dart';
 import 'parts.dart';
 import 'sound.dart';
 import 'store.dart';
 import 'theme.dart';
+import 'trade.dart';
 
 const _anahtar = 'ticaron_kayit';
 // Bu cihazın en son hangi hesaba, ne zaman kayıt gönderdiği.
@@ -155,6 +159,14 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     final o = oyun;
     if (o == null || !_esitlendi || !Online.girisYapildi) return;
     await Online.gonder(o);
+    // G07: pazar özeti ve gerçek oyuncu pazar payları (kendi aralığıyla; hata oyunu etkilemez).
+    await PazarEsitleme.calis(o);
+    // G09: ticaret pazarı bekleyen işlem kuyruğu ve durum (yalnız pazar açıksa; hata oyunu etkilemez).
+    if (o.ticaretAcik) await TicaretServisi.calis(o);
+    // G12: franchise ay sonu bildirimleri ve sözleşme durumu (yalnız franchise açıksa; hata oyunu etkilemez).
+    if (o.franchiseAcik) await FranchiseServisi.calis(o);
+    // G15: değerleme bildirimi, ay sonu temettüleri, gelen teklifler (5 Mn üstü; hata oyunu etkilemez).
+    if (o.ortaklikEsitlensin) await OrtaklikServisi.calis(o);
     final p = await SharedPreferences.getInstance();
     await p.setString(_hesapAnahtari, Online.kullanici?.id ?? '');
     await p.setInt(_gonderimAnahtari, DateTime.now().millisecondsSinceEpoch);

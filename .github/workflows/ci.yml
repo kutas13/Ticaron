@@ -1,0 +1,32 @@
+name: CI
+on:
+  push:
+    branches: [gelistirme]
+  workflow_dispatch:
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Analiz
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos > analiz.txt 2>&1
+          kod=$?
+          cat analiz.txt
+          grep -E "^\s+(error|warning) •" analiz.txt | head -40 | while IFS= read -r satir; do echo "::error::${satir}"; done
+          exit $kod
+      - name: Test
+        run: |
+          set +e
+          flutter test > test.txt 2>&1
+          kod=$?
+          tail -80 test.txt
+          grep -E "Expected|Actual|Exception|Error|_test\.dart|\[E\]| -[0-9]+: " test.txt | grep -v "✅" | head -150 | while IFS= read -r satir; do echo "::error::${satir}"; done
+          grep -B3 -A14 "\[E\]" test.txt | head -60 | while IFS= read -r satir; do echo "::error::${satir}"; done
+          exit $kod
