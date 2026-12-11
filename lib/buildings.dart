@@ -562,7 +562,7 @@ class BinaCizici {
     _cokgen([Offset(120, tepe - 2), Offset(170, tepe - 36), Offset(220, tepe - 2)], const Color(0xFFB4532A));
     _daire(170, tepe - 14, 11, Colors.white);
     final kol = Paint()
-      ..color = zemin
+      ..color = const Color(0xFF070B18)
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
     c.drawLine(Offset(170, tepe - 14), Offset(170 + sin(t) * 7, tepe - 14 - cos(t) * 7), kol);

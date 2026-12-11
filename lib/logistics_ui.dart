@@ -172,7 +172,7 @@ class _SiparisFormuState extends State<SiparisFormu> {
                 Satir('Şimdi ödenecek', tl(0), kalin: true),
                 Satir('${t.vade} dk sonra ödenecek', tl(t.toplamBorc), kalin: true, renk: turuncu),
               ] else
-                Satir('Toplam ödenecek', tl(t.odenecek), kalin: true, renk: o.para >= t.odenecek ? Colors.white : kirmizi),
+                Satir('Toplam ödenecek', tl(t.odenecek), kalin: true, renk: o.para >= t.odenecek ? yazi1 : kirmizi),
               Satir('Birim maliyet', tlKurus(t.birimMaliyet), renk: altin),
               if (net != null)
                 Satir('Birim kâr (net satış ${tlKurus(net)})', '${tlKurus(net - t.birimMaliyet)}  ${yuzde((net - t.birimMaliyet) / net, basamak: 0)}',
@@ -353,7 +353,7 @@ class _SevkFormuState extends State<SevkFormu> {
               Satir('Nakliye', tl(n.ucret), alt: '${n.araclar.isEmpty ? '-' : n.araclar}, ${n.km.round()} km, ${_gun(n.saat)}'),
               Satir('Dükkana gelince birim maliyet', tlKurus(birim), renk: altin),
               const Divider(height: 16),
-              Satir('Ödenecek (KDV dahil)', tl(tutar), kalin: true, renk: o.para >= tutar ? Colors.white : kirmizi),
+              Satir('Ödenecek (KDV dahil)', tl(tutar), kalin: true, renk: o.para >= tutar ? yazi1 : kirmizi),
             ]),
           ),
           const SizedBox(height: 14),
@@ -449,7 +449,7 @@ class _DepoAcFormuState extends State<DepoAcFormu> {
                       ]),
                     ),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(tl(ucret), style: TextStyle(fontWeight: FontWeight.w800, color: o.para >= ucret ? Colors.white : kirmizi, fontFeatures: rakam)),
+                      Text(tl(ucret), style: TextStyle(fontWeight: FontWeight.w800, color: o.para >= ucret ? yazi1 : kirmizi, fontFeatures: rakam)),
                       if (subeli.contains(il.plaka))
                         const Cip('Şuben var', renk: yesil)
                       else if (merkezIller.contains(il.plaka))
@@ -665,7 +665,7 @@ class LojistikSayfasi extends StatelessWidget {
               'Dükkanın rafı yaklaşık 12 dakikalık mal alır; her seferinde kamyonetle az az almak pahalıdır. '
               'Depoda 60 palet saklarsın: tırla toplu alım %5-8 indirim getirir, üretim bölgesinden (ör. Antalya hali, Konya un fabrikası) '
               'ucuza alıp şubelerine dağıtırsın.',
-              style: TextStyle(color: Color(0xFFC9D0EC), fontSize: 13, height: 1.4),
+              style: TextStyle(color: yazi2, fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 14),
             OyunButonu(renk: mavi, ikon: Icons.add_business_rounded, onTap: () => alttanAc(context, (_) => DepoAcFormu(o)), child: const Text('DEPO AÇ')),

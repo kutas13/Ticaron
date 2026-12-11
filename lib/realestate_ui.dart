@@ -192,7 +192,7 @@ class _GayrimenkulSayfasiState extends State<GayrimenkulSayfasi> {
             '2) Kiraya ver ya da aynı ildeki şubende, deponda, fabrikanda kullan: o işletme kira ödemez.\n'
             '3) Alış ve satışta %2 tapu harcı + %2 komisyon ödersin; bakım ve emlak vergisi her ay işlenir.\n'
             '4) Şirket büyüyünce inşaat açılır: arsadan proje başlat, malzemeyi stoğundan ya da piyasadan karşıla, daireleri ön satışa çıkar.',
-            style: TextStyle(color: Color(0xFFC9D0EC), fontSize: 12.5, height: 1.4),
+            style: TextStyle(color: yazi2, fontSize: 12.5, height: 1.4),
           ),
           Align(
             alignment: Alignment.centerRight,

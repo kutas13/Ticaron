@@ -43,7 +43,7 @@ class MuhasebeOzetKarti extends StatelessWidget {
               sag: Row(mainAxisSize: MainAxisSize.min, children: [if (yeni) const Cip('Yeni', renk: yesil), const Icon(Icons.chevron_right_rounded, color: soluk)])),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: _Ozet('Ciro', tl(h.gelir), Colors.white)),
+            Expanded(child: _Ozet('Ciro', tl(h.gelir), yazi1)),
             Expanded(child: _Ozet('Net kâr', isaretli(h.net, tl), _renk(h.net))),
             Expanded(child: _Ozet('Kasa değişimi', isaretli(kasa, tl), _renk(kasa))),
           ]),

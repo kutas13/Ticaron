@@ -909,7 +909,7 @@ class TicaretServisi {
   /// Oyuncuya gösterilecek durum açıklaması (pazar kullanılamıyorken).
   static String aciklama() => switch (baglanti.value) {
         TicaretBaglanti.kapali => Online.hazir
-            ? 'Ticaret pazarı gerçek oyuncularla çalışır. Holding sekmesinden giriş yap.'
+            ? 'Ticaret pazarı gerçek oyuncularla çalışır. Merkez binasından giriş yap.'
             : 'Sunucuya bağlı değilsin. Tek oyunculu oyun etkilenmez; pazar için internet ve giriş gerekir.',
         TicaretBaglanti.kurulumYok => 'Sunucu kurulumu gerekli: ticaret pazarı için supabase/ticaret.sql çalıştırılmalı.',
         TicaretBaglanti.hata => 'Pazara şu an ulaşılamıyor. İnternetini kontrol et.',

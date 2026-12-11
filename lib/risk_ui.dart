@@ -141,7 +141,7 @@ class _RiskSayfasiState extends State<RiskSayfasi> {
             'Yangın, hırsızlık, arıza, bozulma, gecikme, talep düşüşü gibi olaylar ara sıra olur. Tek olay şirket değerinin %12\'sini '
             'geçemez; ilk dönemde riskler hafiftir. Önlemler olasılığı düşürür, sigorta zararı karşılar (muafiyet payın sende kalır, '
             'yeni poliçe 7 dk sonra başlar). Borcunu ödeyemezsen yapılandırma, varlık satışı, küçülme ve son çare olarak yeniden başlama vardır.',
-            style: TextStyle(color: Color(0xFFC9D0EC), fontSize: 12.5, height: 1.4),
+            style: TextStyle(color: yazi2, fontSize: 12.5, height: 1.4),
           ),
           Align(
             alignment: Alignment.centerRight,
@@ -384,7 +384,7 @@ class _RiskSayfasiState extends State<RiskSayfasi> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(mesaj, style: baslikStili.copyWith(fontSize: 14)),
           const SizedBox(height: 8),
-          Satir('Toplam borç', tl(o.borcToplami), renk: o.borcToplami > 0 ? kirmizi : Colors.white),
+          Satir('Toplam borç', tl(o.borcToplami), renk: o.borcToplami > 0 ? kirmizi : yazi1),
           Satir('Likit varlık (kasa, mevduat, borsa)', tl(o.likitVarlik)),
           Satir('Satılabilir varlık', tl(liste.fold(0.0, (t, v) => t + v.net))),
           if (r.iflasSayisi > 0) Satir('Yeniden başlama sayısı', '${r.iflasSayisi}'),

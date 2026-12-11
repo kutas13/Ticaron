@@ -164,7 +164,7 @@ class _UrunSatiri extends StatelessWidget {
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(adetYazi(q), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: q < 1 ? kirmizi : Colors.white, fontFeatures: rakam)),
+            Text(adetYazi(q), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: q < 1 ? kirmizi : yazi1, fontFeatures: rakam)),
             if (yolda > 0) Text('+${adetYazi(yolda)} yolda', style: const TextStyle(color: mavi, fontSize: 11, fontWeight: FontWeight.w700)),
           ]),
         ]),
@@ -1074,7 +1074,7 @@ class _TransferFormuState extends State<TransferFormu> {
               Satir('Nakliye', tl(n.ucret), alt: '${n.araclar.isEmpty ? '-' : n.araclar}, ${n.km.round()} km, ${sureYazi(n.sure)}'),
               Satir('Birim başına', a >= 1 ? tlKurus(n.ucret / a) : '-', renk: altin, alt: 'maliyete eklenir'),
               const Divider(height: 16),
-              Satir('Ödenecek (KDV dahil)', tl(tutar), kalin: true, renk: o.para >= tutar ? Colors.white : kirmizi),
+              Satir('Ödenecek (KDV dahil)', tl(tutar), kalin: true, renk: o.para >= tutar ? yazi1 : kirmizi),
             ]),
           ),
           const SizedBox(height: 14),

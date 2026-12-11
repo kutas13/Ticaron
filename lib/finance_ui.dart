@@ -51,7 +51,7 @@ class FinansSayfasi extends StatelessWidget {
             ),
           ]),
           const Divider(height: 22),
-          Satir('Nakit', tl(o.para), renk: o.para >= 0 ? Colors.white : kirmizi, alt: o.para < 0 ? 'Kredili mevduat hesabı kullanılıyor (${yuzde(b.kmhFaizi)})' : null),
+          Satir('Nakit', tl(o.para), renk: o.para >= 0 ? yazi1 : kirmizi, alt: o.para < 0 ? 'Kredili mevduat hesabı kullanılıyor (${yuzde(b.kmhFaizi)})' : null),
           Satir('Mevduat', tl(b.mevduat)),
           Satir('Borsa ve fonlar', tl(bo.toplam)),
           Satir('Kredi borcu', '-${tl(b.toplamBorc)}', renk: b.toplamBorc > 0 ? kirmizi : soluk),
@@ -82,7 +82,7 @@ class FinansSayfasi extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: OyunButonu(
-                  yukseklik: 44, renk: const Color(0xFF2B3463), onTap: b.mevduat >= 1 ? () => alttanAc(context, (_) => _MevduatFormu(o, yatir: false)) : null, child: const Text('ÇEK')),
+                  yukseklik: 44, renk: ikincil, onTap: b.mevduat >= 1 ? () => alttanAc(context, (_) => _MevduatFormu(o, yatir: false)) : null, child: const Text('ÇEK')),
             ),
           ]),
         ]),

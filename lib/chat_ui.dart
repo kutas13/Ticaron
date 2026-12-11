@@ -260,7 +260,7 @@ class MesajBalonu extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         decoration: BoxDecoration(
-          color: m.benim ? ana.withValues(alpha: 0.28) : Colors.white.withValues(alpha: 0.06),
+          color: m.benim ? ana.withValues(alpha: 0.28) : kontur.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: m.benim ? ana.withValues(alpha: 0.5) : cizgi),
         ),

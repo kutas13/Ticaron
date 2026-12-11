@@ -17,7 +17,7 @@ class Satir extends StatelessWidget {
   final Color renk;
   final bool kalin;
   final String? alt;
-  const Satir(this.ad, this.deger, {super.key, this.renk = Colors.white, this.kalin = false, this.alt});
+  const Satir(this.ad, this.deger, {super.key, this.renk = yazi1, this.kalin = false, this.alt});
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -25,7 +25,7 @@ class Satir extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ad, style: TextStyle(color: kalin ? Colors.white : soluk, fontSize: 13.5, fontWeight: kalin ? FontWeight.w700 : FontWeight.w500)),
+              Text(ad, style: TextStyle(color: kalin ? yazi1 : soluk, fontSize: 13.5, fontWeight: kalin ? FontWeight.w700 : FontWeight.w500)),
               if (alt != null) Text(alt!, style: const TextStyle(color: soluk, fontSize: 11)),
             ]),
           ),
@@ -92,12 +92,12 @@ class SecimCipi extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: secili ? renk.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.04),
+            color: secili ? renk.withValues(alpha: 0.22) : kontur.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: secili ? renk.withValues(alpha: 0.7) : cizgi),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(yazi, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: secili ? Colors.white : soluk)),
+            Text(yazi, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: secili ? yazi1 : soluk)),
             if (alt != null) Text(alt!, style: const TextStyle(color: soluk, fontSize: 10.5)),
           ]),
         ),

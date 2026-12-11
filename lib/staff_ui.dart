@@ -406,7 +406,7 @@ class _Islem extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ActionChip(
         avatar: Icon(ikon, size: 16, color: onTap == null ? soluk : renk),
-        label: Text(ad, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: onTap == null ? soluk : Colors.white)),
+        label: Text(ad, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: onTap == null ? soluk : yazi1)),
         backgroundColor: renk.withValues(alpha: onTap == null ? 0.05 : 0.16),
         side: BorderSide(color: renk.withValues(alpha: 0.4)),
         visualDensity: VisualDensity.compact,

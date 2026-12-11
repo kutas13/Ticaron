@@ -155,7 +155,7 @@ class _IhaleSayfasiState extends State<IhaleSayfasi> {
             've teslimat geçmişine göre sabit bir puanla belirlenir.\n'
             '3) Kazanırsan teslim et: mal gerçek stoktan düşer. Zamanında bitirirsen gelir ve itibar, bitirmezsen ceza ve itibar kaybı.\n'
             'Alıcılar kurgusaldır; yarıştığın başka şirket yoktur.',
-            style: TextStyle(color: Color(0xFFC9D0EC), fontSize: 12.5, height: 1.4),
+            style: TextStyle(color: yazi2, fontSize: 12.5, height: 1.4),
           ),
           Align(
             alignment: Alignment.centerRight,

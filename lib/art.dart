@@ -147,7 +147,7 @@ class SehirPainter extends CustomPainter {
         Paint()
           ..shader = const RadialGradient(colors: [Color(0x33FFE7B0), Color(0x00FFE7B0)]).createShader(Rect.fromCircle(center: ay, radius: 70)));
     c.drawCircle(ay, 15, Paint()..color = const Color(0xFFFFF1CF));
-    c.drawCircle(ay + const Offset(6.5, -4), 13, Paint()..color = zemin2);
+    c.drawCircle(ay + const Offset(6.5, -4), 13, Paint()..color = const Color(0xFF0C1229));
 
     // Ufuk parıltısı
     final ufuk = Rect.fromLTWH(0, s.height * 0.5, s.width, s.height * 0.5);
@@ -166,7 +166,7 @@ class SehirPainter extends CustomPainter {
     c.drawRect(
         alt,
         Paint()
-          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00070B18), zemin])
+          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00070B18), Color(0xFF070B18)])
               .createShader(alt));
   }
 

@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'art.dart';
 import 'data.dart';
 import 'game.dart';
 import 'map.dart';
@@ -40,11 +39,13 @@ class _AcilisEkraniState extends State<AcilisEkrani> with TickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    return Arkaplan(
+    return DefaultTextStyle.merge(
+      style: const TextStyle(color: Colors.white),
+      child: DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(center: Alignment(0, -0.35), radius: 1.1, colors: [Color(0xFF12326A), Color(0xFF050C1D)]),
+      ),
       child: Stack(children: [
-        Positioned.fill(
-          child: AnimatedBuilder(animation: _a, builder: (_, _) => CustomPaint(painter: SehirPainter(_a.value))),
-        ),
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
@@ -55,30 +56,22 @@ class _AcilisEkraniState extends State<AcilisEkrani> with TickerProviderStateMix
                 AnimatedBuilder(
                   animation: _a,
                   builder: (_, c) => Transform.translate(offset: Offset(0, sin(_a.value * 2 * pi) * 5), child: c),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: turuncu.withValues(alpha: 0.25), blurRadius: 80, spreadRadius: 10)],
-                    ),
-                    child: const TicaronLogo(boyut: 112),
-                  ),
+                  child: const TicaronLogo(boyut: 220),
                 ),
               ),
-              const SizedBox(height: 28),
-              _belir(0.15, const FittedBox(child: TicaronYazisi(boyut: 44))),
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
               _belir(
                 0.25,
                 const Text('Bakkaldan holdinge, 81 ilde ticaret',
-                    style: TextStyle(fontSize: 15.5, color: soluk, fontWeight: FontWeight.w500)),
+                    style: TextStyle(fontSize: 15.5, color: Color(0xFFC9D6FF), fontWeight: FontWeight.w500)),
               ),
               const SizedBox(height: 22),
               _belir(
                 0.35,
                 const Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-                  Cip('81 il', renk: mavi, ikon: Icons.place_rounded),
-                  Cip('99 meslek', renk: altin, ikon: Icons.work_rounded),
-                  Cip('Canlı sıralama', renk: yesil, ikon: Icons.emoji_events_rounded),
+                  Cip('81 il', renk: altinAcik, ikon: Icons.place_outlined),
+                  Cip('99 meslek', renk: altinAcik, ikon: Icons.work_outline_rounded),
+                  Cip('Canlı sıralama', renk: altinAcik, ikon: Icons.emoji_events_outlined),
                 ]),
               ),
               const Spacer(flex: 5),
@@ -86,13 +79,13 @@ class _AcilisEkraniState extends State<AcilisEkrani> with TickerProviderStateMix
               const SizedBox(height: 12),
               _belir(
                 0.7,
-                const Text('Oynamak için giriş yap. İlerlemen bulutta saklanır.', style: TextStyle(color: soluk, fontSize: 12)),
+                const Text('Oynamak için giriş yap. İlerlemen bulutta saklanır.', style: TextStyle(color: Color(0xFFC9D6FF), fontSize: 12)),
               ),
             ]),
           ),
         ),
       ]),
-    );
+    ));
   }
 }
 
@@ -234,7 +227,7 @@ class _KurulumEkraniState extends State<KurulumEkrani> {
                             height: 5,
                             decoration: BoxDecoration(
                               gradient: i <= adim ? anaGecis : null,
-                              color: i <= adim ? null : Colors.white.withValues(alpha: 0.08),
+                              color: i <= adim ? null : kontur.withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(3),
                               boxShadow: [if (i == adim) BoxShadow(color: ana.withValues(alpha: 0.6), blurRadius: 8)],
                             ),
@@ -244,7 +237,7 @@ class _KurulumEkraniState extends State<KurulumEkrani> {
                               style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: i == adim ? Colors.white : (i < adim ? ana : soluk))),
+                                  color: i == adim ? yazi1 : (i < adim ? ana : soluk))),
                         ]),
                       ),
                     ),
@@ -302,7 +295,7 @@ class _KurulumEkraniState extends State<KurulumEkrani> {
             Text(_ad.text.trim().isEmpty ? 'Şirket adın' : _ad.text.trim(),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontSize: 21, fontWeight: FontWeight.w800, color: _ad.text.trim().isEmpty ? soluk : Colors.white)),
+                    fontSize: 21, fontWeight: FontWeight.w800, color: _ad.text.trim().isEmpty ? soluk : yazi1)),
             const SizedBox(height: 2),
             const Text('Esnaf • 0 şube', style: TextStyle(color: soluk, fontSize: 12.5)),
           ]),
@@ -349,7 +342,7 @@ class _KurulumEkraniState extends State<KurulumEkrani> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: logoRenkleri[i]),
-                    border: Border.all(color: renk == i ? Colors.white : Colors.transparent, width: 2.5),
+                    border: Border.all(color: renk == i ? kontur : Colors.transparent, width: 2.5),
                     boxShadow: [if (renk == i) BoxShadow(color: logoRenkleri[i][1].withValues(alpha: 0.7), blurRadius: 12)],
                   ),
                   child: renk == i ? const Icon(Icons.check_rounded, size: 18, color: Colors.white) : null,
@@ -369,7 +362,7 @@ class _KurulumEkraniState extends State<KurulumEkrani> {
             duration: const Duration(milliseconds: 200),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              color: secili ? Colors.white.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.02),
+              color: secili ? kontur.withValues(alpha: 0.08) : kontur.withValues(alpha: 0.02),
               border: Border.all(color: secili ? ana : cizgi, width: secili ? 2 : 1),
             ),
             child: child,
@@ -456,7 +449,7 @@ class _MeslekSeciciState extends State<MeslekSecici> {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
-                color: ara.isEmpty && sektor == i ? renk.withValues(alpha: 0.25) : Colors.white.withValues(alpha: 0.04),
+                color: ara.isEmpty && sektor == i ? renk.withValues(alpha: 0.25) : kontur.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: ara.isEmpty && sektor == i ? renk.withValues(alpha: 0.7) : cizgi),
               ),
@@ -477,8 +470,8 @@ class _MeslekSeciciState extends State<MeslekSecici> {
       SizedBox(
         height: 40,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-          sekme(-1, 'Açık olanlar', yesil),
-          for (var i = 0; i < sektorler.length; i++) sekme(i, '${sektorler[i].ikon} ${sektorler[i].ad}', sektorler[i].renk),
+          sekme(-1, 'Açık olanlar', ana),
+          for (var i = 0; i < sektorler.length; i++) sekme(i, sektorler[i].ad, ana),
         ]),
       ),
       Padding(
@@ -516,17 +509,9 @@ class _MeslekSeciciState extends State<MeslekSecici> {
                     duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          acik ? m.sektor.renk.withValues(alpha: secili ? 0.42 : 0.18) : Colors.white.withValues(alpha: 0.03),
-                          kart.withValues(alpha: 0.9),
-                        ],
-                      ),
-                      border: Border.all(color: secili ? ana : (acik ? m.sektor.renk.withValues(alpha: 0.25) : cizgi), width: secili ? 2 : 1),
-                      boxShadow: [if (secili) BoxShadow(color: ana.withValues(alpha: 0.45), blurRadius: 16)],
+                      borderRadius: BorderRadius.circular(14),
+                      color: secili ? const Color(0xFFFBF4E2) : (acik ? kart : kartAcik),
+                      border: Border.all(color: secili ? altin : cizgi, width: secili ? 2 : 1),
                     ),
                     child: Stack(children: [
                       Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -539,7 +524,7 @@ class _MeslekSeciciState extends State<MeslekSecici> {
                             textAlign: TextAlign.center,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.15, color: acik ? Colors.white : soluk)),
+                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.15, color: acik ? yazi1 : soluk)),
                         const SizedBox(height: 5),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -694,7 +679,7 @@ class _GeriButonu extends StatelessWidget {
             height: 42,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.06),
+              color: kontur.withValues(alpha: 0.06),
               border: Border.all(color: cizgi),
             ),
             child: const Icon(Icons.arrow_back_rounded, size: 21),
@@ -710,29 +695,31 @@ String _ornekZincir(Meslek m) => switch (m.yapi) {
       _ => 'Yıldız ${m.ad}',
     };
 
-/// Zincir adı yazılırken gösterilen tabela önizlemesi.
+/// Zincir adı yazılırken gösterilen marka kartı önizlemesi.
 class ZincirOnizleme extends StatelessWidget {
   final Meslek meslek;
   final String ad;
   const ZincirOnizleme({super.key, required this.meslek, required this.ad});
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: AspectRatio(
-          aspectRatio: 1.6,
-          child: CustomPaint(
-            painter: DukkanPainter(
-              t: 2,
-              meslek: meslek,
-              tabela: ad.isEmpty ? meslek.ad : ad,
-              seviye: 1,
-              stokVar: true,
-              yogunluk: 0.4,
-              saat: 0.62,
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: anaGecis, boxShadow: kartGolgesi),
+        child: Column(children: [
+          Icon(meslekIkonu(meslek.ikon), color: altinAcik, size: 44),
+          const SizedBox(height: 12),
+          Text(ad.isEmpty ? meslek.ad : ad,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+          const SizedBox(height: 8),
+          Container(width: 44, height: 2, color: altinAcik),
+          const SizedBox(height: 8),
+          Text(meslek.sektor.ad.toUpperCase(),
+              style: const TextStyle(color: Color(0xFF9FB0CC), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 2)),
+        ]),
       );
 }
 

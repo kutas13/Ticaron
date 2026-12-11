@@ -224,10 +224,10 @@ void main() {
 
   test('günlük ödül günde bir kez, üst üste gelince büyür', () {
     final o = yeni();
-    expect(o.gunlukOdulAl(DateTime(2026, 12, 10, 9)), 2000);
+    expect(o.gunlukOdulAl(DateTime(2026, 12, 10, 9)), gunlukOduller[0]);
     expect(o.gunlukOdulAl(DateTime(2026, 12, 10, 23)), 0);
-    expect(o.gunlukOdulAl(DateTime(2026, 12, 11, 1)), 3000);
-    expect(o.gunlukOdulAl(DateTime(2026, 12, 14)), 2000);
+    expect(o.gunlukOdulAl(DateTime(2026, 12, 11, 1)), gunlukOduller[1]);
+    expect(o.gunlukOdulAl(DateTime(2026, 12, 14)), gunlukOduller[0]);
   });
 
   test('müdür yoksa sen yokken eldeki stok kadar satılır', () {
@@ -391,10 +391,25 @@ void main() {
     await bekle();
     await t.tap(find.text('İLK ŞUBEYİ AÇ'));
     await bekle();
+    // Oyun yönetim panelinde açılır; kasada toplanacak para vardır.
+    expect(find.text('Kasa'), findsOneWidget);
+    expect(find.text('KASAYI TOPLA'), findsOneWidget);
+    Future<void> bas(Finder f) async {
+      await t.scrollUntilVisible(f, 150, scrollable: find.byType(Scrollable).hitTestable().first);
+      await t.ensureVisible(f);
+      await bekle();
+      await t.tap(f);
+      await bekle();
+    }
+
+    await bas(find.text('Görevler'));
     expect(find.text('Günlük ödül'), findsOneWidget);
-    final tabela = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is DukkanPainter && (w.painter as DukkanPainter).tabela == 'Köşe Bakkal');
-    await t.scrollUntilVisible(tabela, 200, scrollable: find.byType(Scrollable).hitTestable().first);
-    expect(tabela, findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('anaEkran')));
+    await bekle();
+    await t.drag(find.byType(ListView).hitTestable().first, const Offset(0, 900));
+    await bekle();
+    await bas(find.text('Köşe Bakkal'));
+    expect(find.byType(IsletmeOzeti), findsOneWidget);
     Future<void> sonunaKadar(String ad) async {
       for (var i = 0; i < 12; i++) {
         await t.drag(find.byType(ListView).hitTestable().first, const Offset(0, -450));
@@ -419,6 +434,23 @@ void main() {
       await bekle();
     }
 
+    // Her bölüme ana ekrandan girilir.
+    Future<void> sekmeAc(String ad) async {
+      final don = find.byKey(const ValueKey('anaEkran'));
+      if (don.evaluate().isNotEmpty) {
+        await t.tap(don);
+        await bekle();
+      }
+      await basaDon();
+      if (ad == 'Panel') return;
+      final bina = find.text(ad == 'Dükkan' ? 'Köşe Bakkal' : ad).first;
+      await t.scrollUntilVisible(find.text(ad == 'Dükkan' ? 'Köşe Bakkal' : ad), 150, scrollable: find.byType(Scrollable).hitTestable().first);
+      await t.ensureVisible(bina);
+      await bekle();
+      await t.tap(bina);
+      await bekle();
+    }
+
     Future<void> kapat() async {
       await t.tap(find.byTooltip('Kapat').last);
       await bekle();
@@ -436,16 +468,14 @@ void main() {
     await basaDon();
 
     // Her sayfayı sonuna kadar kaydırıp taşma olmadığını doğrula.
-    for (final sekme in ['Dükkan', 'Lojistik', 'Harita', 'Finans', 'Holding']) {
-      await t.tap(find.text(sekme).last);
-      await bekle();
+    for (final sekme in ['Panel', 'Dükkan', 'Görevler', 'Depo', 'Harita', 'Banka', 'Merkez']) {
+      await sekmeAc(sekme);
       await sonunaKadar(sekme);
       await basaDon();
     }
 
     // Gizli kartlar açılınca da taşma olmamalı.
-    await t.tap(find.text('Dükkan').last);
-    await bekle();
+    await sekmeAc('Dükkan');
     await bulVeBas(find.byKey(const ValueKey('dahaFazla')));
     await basaDon();
     await sonunaKadar('Dükkan açık');
@@ -454,23 +484,20 @@ void main() {
     // Şirket büyüyünce depo, borsa ve diğer ileri bölümler açılır.
     t.widget<AnaEkran>(find.byType(AnaEkran)).oyun.enYuksekDeger = 2e6;
     await t.pump(const Duration(seconds: 2));
-    for (final sekme in ['Lojistik', 'Harita', 'Finans']) {
-      await t.tap(find.text(sekme).last);
-      await bekle();
+    for (final sekme in ['Depo', 'Harita', 'Banka']) {
+      await sekmeAc(sekme);
       await sonunaKadar('$sekme ileri');
       await basaDon();
     }
 
     // Depo açma listesi.
-    await t.tap(find.text('Lojistik').last);
-    await bekle();
+    await sekmeAc('Depo');
     await bulVeBas(find.text('DEPO AÇ'));
     expect(t.takeException(), isNull, reason: 'depo formu');
     await kapat();
 
     // Finans formları.
-    await t.tap(find.text('Finans').last);
-    await bekle();
+    await sekmeAc('Banka');
     await bulVeBas(find.text('KREDİ ÇEK'));
     expect(find.text('VADE'), findsOneWidget);
     expect(t.takeException(), isNull, reason: 'kredi formu');
@@ -482,9 +509,8 @@ void main() {
     expect(t.takeException(), isNull, reason: 'fon formu');
     await kapat();
 
-    // Sıralama Holding sayfasından açılır.
-    await t.tap(find.text('Holding').last);
-    await bekle();
+    // Sıralama Merkez sayfasından açılır.
+    await sekmeAc('Merkez');
     await basaDon();
     await bulVeBas(find.text('Türkiye ve il sıralamasında yerini gör'));
     expect(find.text('Şirket değerine göre en büyükler'), findsOneWidget);

@@ -9,6 +9,7 @@ import 'data.dart';
 import 'franchise.dart';
 import 'game.dart';
 import 'home.dart';
+import 'intro.dart';
 import 'market_sync.dart';
 import 'onboarding.dart';
 import 'ownership.dart';
@@ -34,7 +35,7 @@ Future<void> main() async {
     // Kayıt okunamasa da uygulama beyaz ekranda kalmasın.
     debugPrint('Oyuncu ID okunamadı: $e');
   }
-  runApp(const Ticaron());
+  runApp(const Ticaron(ipuclu: true));
   // Reklam izni penceresi uygulama göründükten sonra sorulur.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     ReklamServisi.baslat();
@@ -45,7 +46,9 @@ Future<void> main() async {
 class Ticaron extends StatelessWidget {
   /// Oyuna girmek için hesap şart. Yalnızca testler kapatır.
   final bool girisGerekli;
-  const Ticaron({super.key, this.girisGerekli = true});
+  /// Açılışta logolu ipucu ekranı gösterilsin mi.
+  final bool ipuclu;
+  const Ticaron({super.key, this.girisGerekli = true, this.ipuclu = false});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -58,8 +61,24 @@ class Ticaron extends StatelessWidget {
           color: const Color(0xFF03050C),
           child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: child)),
         ),
-        home: Kok(girisGerekli: girisGerekli),
+        home: ipuclu ? _Perdeli(Kok(girisGerekli: girisGerekli)) : Kok(girisGerekli: girisGerekli),
       );
+}
+
+/// Önce ipucu ekranını, sonra oyunu gösterir.
+class _Perdeli extends StatefulWidget {
+  final Widget child;
+  const _Perdeli(this.child);
+
+  @override
+  State<_Perdeli> createState() => _PerdeliState();
+}
+
+class _PerdeliState extends State<_Perdeli> {
+  bool _acik = true;
+
+  @override
+  Widget build(BuildContext context) => _acik ? IpucuEkrani(onBitti: () => setState(() => _acik = false)) : widget.child;
 }
 
 enum _Ekran { yukleniyor, acilis, baglanti, kurulum, oyun }
@@ -205,7 +224,7 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     try {
       final (o, zaman) = Oyun.yukle(veri);
       final gecen = DateTime.now().difference(zaman);
-      final rapor = o.cevrimdisi(gecen);
+      final rapor = o.cevrimdisi(o.cevrimdisiSuresi(gecen));
       _baslat(o);
       if (gecen.inMinutes >= 1) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _hosGeldin(rapor));
@@ -217,34 +236,43 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     }
   }
 
-  /// Oyuncu yokken olanları özetler.
+  /// Oyuncu yokken olanları özetler ve biriken kasayı toplatır.
   void _hosGeldin(CevrimdisiRapor r) {
-    if (!mounted) return;
+    final o = oyun;
+    if (!mounted || o == null) return;
+    final birikim = o.kasaBirikimi(DateTime.now());
     showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: kart,
         title: const Text('Hoş geldin patron! 👋', textAlign: TextAlign.center),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(
-            'Sen yokken ${sureYazi(r.gun * gunSuresi)} çalıştı.',
-            style: const TextStyle(color: soluk),
-          ),
-          const SizedBox(height: 12),
-          const Text('Şirket değerindeki değişim', style: TextStyle(color: soluk, fontSize: 12.5)),
-          Text('${r.degerFarki >= 0 ? '+' : ''}${tl(r.degerFarki)}',
-              style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: r.degerFarki >= 0 ? altin : kirmizi)),
-          const Divider(height: 24),
-          Satir('Satış (ciro)', tl(r.ciro), renk: yesil),
-          Satir('Kasadaki değişim', '${r.paraFarki >= 0 ? '+' : ''}${tl(r.paraFarki)}', renk: r.paraFarki >= 0 ? yesil : kirmizi),
-          Satir('Verilen sipariş', '${r.siparis}'),
-          if (r.siparis == 0)
+          const Text('💰', style: TextStyle(fontSize: 54)),
+          const Text('Sen yokken kasada biriken', style: TextStyle(color: soluk)),
+          FittedBox(child: Text(tl(birikim), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: altin))),
+          if (r.ciro >= 1) ...[
+            const SizedBox(height: 8),
+            Text('Dükkanların ayrıca ${tl(r.ciro)} satış yaptı.', textAlign: TextAlign.center, style: const TextStyle(color: yesil, fontSize: 13)),
+          ],
+          if (o.subeler.any((s) => s.stok < 1))
             const Padding(
               padding: EdgeInsets.only(top: 8),
-              child: Text('Müdür tutarsan sen yokken de siparişleri verir.', style: TextStyle(color: soluk, fontSize: 12)),
+              child: Text('Raf boşalmış, mal almayı unutma.', textAlign: TextAlign.center, style: TextStyle(color: kirmizi, fontSize: 13)),
             ),
         ]),
-        actions: [SizedBox(width: double.infinity, child: OyunButonu(onTap: () => Navigator.pop(c), child: const Text('DEVAM ET')))],
+        actions: [
+          SizedBox(
+            width: double.infinity,
+            child: OyunButonu(
+              renk: altin,
+              onTap: () {
+                if (o.kasaTopla(DateTime.now()) > 0) Ses.odul();
+                Navigator.pop(c);
+              },
+              child: Text(birikim >= 1000 ? 'KASAYI TOPLA' : 'DEVAM ET'),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -259,7 +287,7 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
       _son = simdi;
       // Uygulama uyuduysa aradaki süre çevrimdışı kazanç olarak işlenir.
       if (gecen.inSeconds > 5) {
-        o.cevrimdisi(gecen);
+        o.cevrimdisi(o.cevrimdisiSuresi(gecen));
       } else {
         o.ilerle(gecen.inMicroseconds / 1e6);
         ReklamServisi.sureEkle(gecen.inMicroseconds / 1e6);

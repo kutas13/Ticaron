@@ -59,7 +59,7 @@ class _CubukPainter extends CustomPainter {
     final w = s.width - sol;
     final enBuyuk = max(1.0, aylar.fold(0.0, (m, a) => max(m, max(a.gelir, a.gider)))) * 1.1;
     final kilavuz = Paint()
-      ..color = Colors.white.withValues(alpha: 0.07)
+      ..color = kontur.withValues(alpha: 0.07)
       ..strokeWidth = 1;
     for (var i = 0; i <= 3; i++) {
       final y = ust + h * i / 3;
@@ -110,7 +110,7 @@ class _CubukPainter extends CustomPainter {
         )..layout();
         final kutu = RRect.fromRectAndRadius(
             Rect.fromCenter(center: Offset(x, max(10, tepe)), width: tp.width + 12, height: tp.height + 6), const Radius.circular(6));
-        c.drawRRect(kutu, Paint()..color = const Color(0xFF0B1028));
+        c.drawRRect(kutu, Paint()..color = Colors.white);
         c.drawRRect(
             kutu,
             Paint()
@@ -120,7 +120,7 @@ class _CubukPainter extends CustomPainter {
         tp.dispose();
       }
       yazi(c, buAy ? 'Şimdi' : '${a.ay}. dönem', Offset(x, s.height - 8), 10,
-          renk: buAy ? Colors.white : soluk, kalinlik: buAy ? FontWeight.w800 : FontWeight.w600);
+          renk: buAy ? yazi1 : soluk, kalinlik: buAy ? FontWeight.w800 : FontWeight.w600);
     }
   }
 
@@ -160,7 +160,7 @@ class _CizgiPainter extends CustomPainter {
     Offset nokta(int i) => Offset(i / (veri.length - 1) * (w - 6) + 3, ust + h - (veri[i] - enAz) / aralik * h * 0.9 - h * 0.05);
 
     final kilavuz = Paint()
-      ..color = Colors.white.withValues(alpha: 0.07)
+      ..color = kontur.withValues(alpha: 0.07)
       ..strokeWidth = 1;
     for (var i = 0; i <= 3; i++) {
       _kesikCizgi(c, Offset(0, ust + h * i / 3), Offset(s.width, ust + h * i / 3), kilavuz);

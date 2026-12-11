@@ -120,7 +120,7 @@ class _EticaretSayfasiState extends State<EticaretSayfasi> {
             '2) Siparişler 81 ilden gelir. Mal, stoğu olan en yakın depodan kargolanır; uzak ile geç teslim, yüksek kargo ve düşük puan demektir.\n'
             '3) Puan talebi, iade oranı ve pazaryeri komisyonunu etkiler. Reklam ve marka bilinirliği trafiği artırır.\n'
             'Her şey gelir tablona ve kasana işlenir; gelir ve gider tek yerden akar.',
-            style: TextStyle(color: Color(0xFFC9D0EC), fontSize: 12.5, height: 1.4),
+            style: TextStyle(color: yazi2, fontSize: 12.5, height: 1.4),
           ),
           Align(
             alignment: Alignment.centerRight,

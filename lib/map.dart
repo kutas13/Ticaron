@@ -258,7 +258,7 @@ class HaritaPainter extends CustomPainter {
       _igne(c, m, altin);
       final tp = TextPainter(
         text: TextSpan(
-            text: il.ad, style: const TextStyle(fontFamily: yaziTipi, color: zemin, fontSize: 11, fontWeight: FontWeight.w800)),
+            text: il.ad, style: const TextStyle(fontFamily: yaziTipi, color: yazi1, fontSize: 11, fontWeight: FontWeight.w800)),
         textDirection: TextDirection.ltr,
       )..layout();
       final x = m.dx.clamp(tp.width / 2 + 10, s.width - tp.width / 2 - 10);

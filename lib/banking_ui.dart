@@ -340,7 +340,7 @@ class BankalarSayfasi extends StatelessWidget {
         child: Row(children: [
           SizedBox(width: 44, child: Text(k.kisa, style: const TextStyle(fontWeight: FontWeight.w800))),
           Expanded(child: Text(t.uygun ? 'limit ${tl(t.limit)}' : t.sorun!, style: bilgiStili.copyWith(fontSize: 11.5, color: t.uygun ? soluk : kirmizi))),
-          Text(yuzde(t.faiz), style: TextStyle(fontWeight: FontWeight.w800, color: t.uygun ? Colors.white : soluk, fontFeatures: rakam)),
+          Text(yuzde(t.faiz), style: TextStyle(fontWeight: FontWeight.w800, color: t.uygun ? yazi1 : soluk, fontFeatures: rakam)),
         ]),
       ),
     );

@@ -45,6 +45,7 @@ export 'tender.dart';
 export 'trade_intl.dart';
 
 part 'accounting_ops.dart';
+part 'daily_ops.dart';
 part 'ecommerce_ops.dart';
 part 'factory_ops.dart';
 part 'finance_ops.dart';
@@ -521,16 +522,16 @@ double _personelVar(Oyun o, String id) => o.subeler.any((s) => s.var_(id)) ? 1 :
 
 /// Sırayla verilen görevler; oyuna yeni başlayana ne yapacağını anlatır.
 final gorevler = <Gorev>[
-  Gorev('📦', 'İlk siparişini ver', 'Dükkan sekmesinde SİPARİŞ VER. Tedarikçiyi sen seç.', 1, 4000, (o) => o.siparisSayisi.toDouble()),
+  Gorev('📦', 'İlk siparişini ver', 'Ana ekranda işletmenin yanındaki STOK AL\'a dokun.', 1, 4000, (o) => o.siparisSayisi.toDouble()),
   Gorev('🏷️', 'Satış fiyatını ayarla', 'Birim maliyetine bak, kârlı bir fiyat seç.', 1, 2500, (o) => o.fiyatDegisti ? 1 : 0),
   Gorev('🧑‍💼', 'Bir kasiyer işe al', 'Kapasite artar, müşteri memnun olur.', 1, 5000, (o) => _personelVar(o, 'kasiyer')),
-  Gorev('⬆️', 'Dükkanını 2. seviyeye büyüt', '"Dükkanı büyüt" butonuna bas.', 2, 40000, _enYuksekSeviye),
+  Gorev('⬆️', 'Dükkanını 2. seviyeye büyüt', 'Dükkanına girip "Dükkanı büyüt"e bas.', 2, 40000, _enYuksekSeviye),
   Gorev('💰', 'Toplam ₺1 milyon ciro yap', 'Raflar boş kalmasın.', 1000000, 15000, (o) => o.toplamSatis),
   Gorev('👔', 'Bir müdür işe al', 'Müdür stok azalınca siparişi kendisi verir.', 1, 12500, (o) => _personelVar(o, 'mudur')),
-  Gorev('🏭', 'İlk deponu aç', 'Lojistik sekmesinden. Tırla toplu alım daha ucuz.', 1, 20000, (o) => o.depolar.length.toDouble()),
+  Gorev('🏭', 'İlk deponu aç', 'Depo bölümünden. Tırla toplu alım daha ucuz.', 1, 20000, (o) => o.depolar.length.toDouble()),
   Gorev('🚚', 'Depodan dükkana sevkiyat yap', 'Depo kartındaki SEVK ET ile.', 1, 7500, (o) => o.sevkSayisi.toDouble()),
-  Gorev('🗺️', 'İkinci şubeni aç', 'Harita sekmesinden bir il seç.', 2, 37500, (o) => o.subeler.length.toDouble()),
-  Gorev('🏦', 'Mevduat aç ya da fon al', 'Finans sekmesinde. Boşta duran para eriyor.', 1, 5000,
+  Gorev('🗺️', 'İkinci şubeni aç', 'Ana ekranda "Yeni işletme aç"a dokun.', 2, 37500, (o) => o.subeler.length.toDouble()),
+  Gorev('🏦', 'Mevduat aç ya da fon al', 'Banka bölümünden. Boşta duran para eriyor.', 1, 5000,
       (o) => o.banka.mevduat > 0 || o.borsa.toplam > 0 ? 1 : 0),
   Gorev('🔓', 'Şirket değerini ₺1,5 milyon yap', 'Yeni meslekler açılacak.', 1500000, 50000, (o) => o.deger),
   Gorev('🏬', '3 şubeye ulaş', 'Zincir işletme ol.', 3, 75000, (o) => o.subeler.length.toDouble()),
@@ -627,7 +628,7 @@ class CevrimdisiRapor {
 }
 
 /// Üst üste girilen günlere göre günlük ödül.
-const gunlukOduller = <double>[2000, 3000, 4000, 6000, 8000, 10000, 20000];
+const gunlukOduller = <double>[5000, 8000, 12000, 16000, 22000, 30000, 60000];
 
 int _gunNo(DateTime d) => DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
 
@@ -688,6 +689,18 @@ class Oyun extends ChangeNotifier {
 
   int? sonOdulGunu;
   int odulSerisi = 0;
+
+  /// Kasanın en son toplandığı an (milisaniye) ve kaç kez toplandığı.
+  int kasaZamani = DateTime.now().millisecondsSinceEpoch;
+  int kasaSayisi = 0;
+
+  /// Bugünün görevleri için gün başındaki sayaçlar: gün, sipariş, kasa, satış, satış hedefi.
+  List<num> gunBasi = [];
+  int? sandikGunu;
+  int sandikSayisi = 0;
+
+  /// Ödülü alınmış en yüksek patron seviyesi.
+  int odenenSeviye = 1;
   bool sesAcik = true;
 
   Banka banka = Banka();
@@ -829,6 +842,8 @@ class Oyun extends ChangeNotifier {
     o.degerGecmisi
       ..clear()
       ..add(o.deger);
+    // İlk açılışta toplanacak bir şey olsun: kasa iki saatlik dolu başlar.
+    o.kasaZamani -= 2 * 3600000;
     o._hedefleriYenile();
     return o;
   }
@@ -2034,6 +2049,10 @@ class Oyun extends ChangeNotifier {
         'fiyatDegisti': fiyatDegisti,
         'odulGunu': sonOdulGunu,
         'seri': odulSerisi,
+        'kasa': [kasaZamani, kasaSayisi],
+        'gunBasi': gunBasi,
+        'sandik': [sandikGunu, sandikSayisi],
+        'odenenSv': odenenSeviye,
         'ses': sesAcik,
         'banka': banka.toJson(),
         'borsa': borsa.toJson(),
@@ -2091,6 +2110,20 @@ class Oyun extends ChangeNotifier {
       ..viralOldu = j['viral'] ?? false
       ..zararDevri = sayi('zarar');
     o._sonGun = o.bugun;
+    // Eski kayıtlarda kasa, kaydın alındığı andan beri dolmuş sayılır.
+    if (j['kasa'] case [final int z, final int n]) {
+      o
+        ..kasaZamani = z
+        ..kasaSayisi = n;
+    } else if (j['zaman'] case final int z) {
+      o.kasaZamani = z;
+    }
+    o.gunBasi = [...?(j['gunBasi'] as List?)?.cast<num>()];
+    if (j['sandik'] case [final int? g, final int n]) {
+      o
+        ..sandikGunu = g
+        ..sandikSayisi = n;
+    }
     if (j['sayac'] case [final int a, final int b, final int c, final int d]) {
       o
         ..siparisSayisi = a
@@ -2184,6 +2217,8 @@ class Oyun extends ChangeNotifier {
     o._riskYukle(j);
     o._muhasebeYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
+    // Seviye ödülü olmayan eski kayıtta geçmiş seviyeler toplu ödenmez.
+    o.odenenSeviye = j['odenenSv'] ?? o.patronSeviyesi;
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }
 }

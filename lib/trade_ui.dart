@@ -171,7 +171,7 @@ class _TicaretSayfasiState extends State<TicaretSayfasi> {
             '2) Pazar: ilan aç ya da başka oyuncunun ilanından al; pazarlık için teklif ver.\n'
             '3) Mal yola çıkar; gelince Hesabım\'dan depona/fabrikana çek.\n'
             'Her işlem sunucuda doğrulanır; karşı taraf gerçek oyuncudur.',
-            style: TextStyle(color: Color(0xFFC9D0EC), fontSize: 12.5, height: 1.4),
+            style: TextStyle(color: yazi2, fontSize: 12.5, height: 1.4),
           ),
           Align(
             alignment: Alignment.centerRight,
@@ -192,7 +192,7 @@ class _TicaretSayfasiState extends State<TicaretSayfasi> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Baslik(kurulum ? Icons.dns_rounded : Icons.cloud_off_rounded, kurulum ? 'Sunucu kurulumu gerekli' : 'Pazar kullanılamıyor', renk: kurulum ? turuncu : soluk),
         const SizedBox(height: 8),
-        Text(yazi.isEmpty ? 'Pazar yükleniyor…' : yazi, style: const TextStyle(color: Color(0xFFC9D0EC), fontSize: 13, height: 1.4)),
+        Text(yazi.isEmpty ? 'Pazar yükleniyor…' : yazi, style: const TextStyle(color: yazi2, fontSize: 13, height: 1.4)),
         if (o.ticaretYerel.kuyruk.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -291,7 +291,7 @@ class _TicaretSayfasiState extends State<TicaretSayfasi> {
           if (liste.isEmpty) {
             return const Kutu(
               child: Text('Bu filtreyle açık ilan yok. İlk ilanı sen aç: pazar yalnızca gerçek oyuncuların ilanlarından oluşur.',
-                  style: TextStyle(color: Color(0xFFC9D0EC), fontSize: 13, height: 1.4)),
+                  style: TextStyle(color: yazi2, fontSize: 13, height: 1.4)),
             );
           }
           return Column(children: [

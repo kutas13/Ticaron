@@ -141,7 +141,7 @@ class PazarEsitleme {
   /// Oyuncuya gösterilecek açıklama (veri yokken).
   static String aciklama() => switch (durum.value) {
         PazarDurumu.kapali => Online.hazir
-            ? 'Çevrimiçi rakip verisi yok. Gerçek oyuncularla pazar payı için Holding sekmesinden giriş yap.'
+            ? 'Çevrimiçi rakip verisi yok. Gerçek oyuncularla pazar payı için Merkez binasından giriş yap.'
             : 'Çevrimiçi rakip verisi yok. Sunucuya bağlı değilsin; oyunun tek oyunculu kısmı etkilenmez.',
         PazarDurumu.kurulumYok => 'Çevrimiçi rakip verisi yok: sunucuda pazar kurulumu gerekli (supabase/pazar.sql).',
         PazarDurumu.hata => 'Çevrimiçi rakip verisi şu an alınamadı. İnternetini kontrol et.',

@@ -248,7 +248,7 @@ class _FranchiseSayfasiState extends State<FranchiseSayfasi> {
               Satir('Kalite standardı / en düşük seviye', '${s.kaliteStd.toStringAsFixed(1).replaceAll('.', ',')} yıldız / ${s.minSeviye}'),
               Satir('Teminat (emanette)', tl(s.teminat)),
               if (s.borc > 0) Satir('Borç', tl(s.borc), renk: kirmizi),
-              Satir('İhlal', '${s.ihlal} / 3', renk: s.ihlal > 0 ? kirmizi : Colors.white, alt: 'Ödeme, kalite ya da seviye standardı altı'),
+              Satir('İhlal', '${s.ihlal} / 3', renk: s.ihlal > 0 ? kirmizi : yazi1, alt: 'Ödeme, kalite ya da seviye standardı altı'),
               Satir('Dönem', '${s.sonDonem} / ${s.sureAy} ay'),
               if (s.aktif)
                 Align(

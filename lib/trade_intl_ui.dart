@@ -132,7 +132,7 @@ class _DisTicaretSayfasiState extends State<DisTicaretSayfasi> {
             '2) Maliyet = mal bedeli (döviz kuruyla) + nakliye (konteyner, TIR, hava kargo) + gümrük + beyan. Kur, gecikme ve gümrük kâr ya da zarar yaratabilir.\n'
             '3) İthalatta bedelin %30\'u siparişte, kalanı gelişte ödenir; para yetmezse mal gümrükte bekler. Liman ve lojistik gücü yüksek illerde nakliye ucuzlar.\n'
             'Ülkeler kurgusaldır; gerçek ülke ya da kur değildir.',
-            style: TextStyle(color: Color(0xFFC9D0EC), fontSize: 12.5, height: 1.4),
+            style: TextStyle(color: yazi2, fontSize: 12.5, height: 1.4),
           ),
           Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => setState(() => d.tanitildi = true), child: const Text('Anladım'))),
         ]),

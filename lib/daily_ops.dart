@@ -1,0 +1,129 @@
+// Her gün geri döndüren sistemler: dolan kasa, günlük görevler, sandık ve patron seviyesi.
+part of 'game.dart';
+
+/// Birinci seviye bir dükkanın kasaya bir saatte biriktirdiği para.
+const kasaSaatlik = 15000.0;
+
+/// Kasa bu kadar saatte dolar; sonrası birikmez.
+const kasaDolmaSaati = 8;
+
+const unvanlar = ['Çırak', 'Esnaf', 'Tüccar', 'İş İnsanı', 'Patron', 'Sanayici', 'Holding Sahibi', 'Ticaron Efsanesi'];
+
+class GunlukGorev {
+  final String ikon, ad;
+  final double durum, hedef;
+  const GunlukGorev(this.ikon, this.ad, this.durum, this.hedef);
+  bool get tamam => durum >= hedef;
+}
+
+extension GunlukSistem on Oyun {
+  // --- Kasa ---
+
+  /// Saatlik kasa kazancı: her dükkan seviyesiyle birlikte daha çok biriktirir.
+  double get kasaHizi => subeler.fold(0.0, (t, s) => t + kasaSaatlik * (1 + 0.5 * (s.seviye - 1))) * endeks;
+
+  double get kasaSiniri => kasaHizi * kasaDolmaSaati;
+
+  /// Kasanın doluluk oranı (0–1).
+  double kasaDoluluk(DateTime simdi) =>
+      ((simdi.millisecondsSinceEpoch - kasaZamani) / (kasaDolmaSaati * 3600000)).clamp(0.0, 1.0);
+
+  double kasaBirikimi(DateTime simdi) => (kasaSiniri * kasaDoluluk(simdi) / 100).floorToDouble() * 100;
+
+  /// Kasanın tamamen dolmasına kalan süre.
+  Duration kasaKalan(DateTime simdi) =>
+      Duration(milliseconds: ((1 - kasaDoluluk(simdi)) * kasaDolmaSaati * 3600000).round());
+
+  /// Biriken parayı alır. Birkaç dakikalık birikim yoksa 0 döner.
+  double kasaTopla(DateTime simdi) => _kalemle('odul', () {
+    final tutar = kasaBirikimi(simdi);
+    if (tutar < 1000) return 0.0;
+    gunuYenile(simdi);
+    para += tutar;
+    kasaZamani = simdi.millisecondsSinceEpoch;
+    kasaSayisi++;
+    _bildir();
+    return tutar;
+  });
+
+  // --- Günlük görevler ve sandık ---
+
+  /// Yeni güne girildiyse görev sayaçlarını sıfırdan başlatır.
+  void gunuYenile(DateTime simdi) {
+    final gun = _gunNo(simdi);
+    if (gunBasi.length == 5 && gunBasi[0] == gun) return;
+    // Satış hedefi: yaklaşık beş dakikalık satış.
+    final bes = subeler.fold(0.0, (t, s) => t + satisHizi(s) * netFiyat(s) * 300);
+    gunBasi = [gun, siparisSayisi, kasaSayisi, toplamSatis, max(2.0, (bes / 10000).roundToDouble()) * 10000];
+  }
+
+  List<GunlukGorev> gunlukGorevler(DateTime simdi) {
+    gunuYenile(simdi);
+    return [
+      GunlukGorev('📦', 'Rafa 2 kez mal al', (siparisSayisi - gunBasi[1]).toDouble(), 2),
+      GunlukGorev('💰', 'Kasayı 2 kez topla', (kasaSayisi - gunBasi[2]).toDouble(), 2),
+      GunlukGorev('🛒', '${_kisaPara(gunBasi[4].toDouble())} satış yap', toplamSatis - gunBasi[3], gunBasi[4].toDouble()),
+    ];
+  }
+
+  bool sandikAlindi(DateTime simdi) => sandikGunu == _gunNo(simdi);
+
+  bool sandikHazir(DateTime simdi) => !sandikAlindi(simdi) && gunlukGorevler(simdi).every((g) => g.tamam);
+
+  double get sandikOdulu => _bin((30000 + 10000 * (subeler.length - 1)) * endeks);
+
+  double sandikAc(DateTime simdi) => _kalemle('odul', () {
+    if (!sandikHazir(simdi)) return 0.0;
+    final odul = sandikOdulu;
+    para += odul;
+    sandikGunu = _gunNo(simdi);
+    sandikSayisi++;
+    _bildir();
+    return odul;
+  });
+
+  // --- Patron seviyesi ---
+
+  /// Deneyim puanı yapılan işlerden hesaplanır; ayrıca saklanmaz.
+  int get xp =>
+      siparisSayisi * 10 +
+      kasaSayisi * 20 +
+      sandikSayisi * 100 +
+      subeler.fold<int>(0, (t, s) => t + (s.seviye - 1) * 60) +
+      (subeler.length - 1) * 200 +
+      toplamSatis ~/ 10000;
+
+  /// n. seviyeye gereken toplam puan.
+  static int seviyeEsigi(int n) => 50 * n * (n - 1);
+
+  int get patronSeviyesi => max(1, (1 + sqrt(1 + xp / 12.5)) ~/ 2);
+
+  String get unvan => unvanlar[min((patronSeviyesi - 1) ~/ 3, unvanlar.length - 1)];
+
+  bool get seviyeOduluVar => patronSeviyesi > odenenSeviye;
+
+  double get seviyeOdulu => _bin((odenenSeviye + 1) * 7500 * endeks);
+
+  double seviyeOduluAl() => _kalemle('odul', () {
+    if (!seviyeOduluVar) return 0.0;
+    final odul = seviyeOdulu;
+    para += odul;
+    odenenSeviye++;
+    _bildir();
+    return odul;
+  });
+
+  // --- Uygulama kapalıyken ---
+
+  /// Müdür yoksa mal bitince dükkan bekler: boş rafa kira işleyip oyuncuyu eksiye düşürmeyiz.
+  Duration cevrimdisiSuresi(Duration gecen) {
+    if (subeler.any((s) => s.var_('mudur'))) return gecen;
+    final mal = subeler.fold(0.0, (t, s) => max(t, stokSuresi(s)));
+    final sinir = Duration(seconds: mal.ceil());
+    return gecen < sinir ? gecen : sinir;
+  }
+}
+
+String _kisaPara(double v) => v >= 1e6
+    ? '₺${(v / 1e6).toStringAsFixed(1).replaceAll('.', ',')} Mn'
+    : '₺${(v / 1000).round()} bin';
