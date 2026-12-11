@@ -1,0 +1,56 @@
+# Ticaron Gizlilik Politikası
+
+Son güncelleme: 11 Aralık 2026
+
+Ticaron bir ticaret ve şirket yönetimi oyunudur. Bu sayfa, oyunu oynarken hangi bilgilerin işlendiğini ve bunları nasıl sildirebileceğini anlatır.
+
+## Hangi bilgileri topluyoruz
+
+**Hesap bilgileri.** Oyuna Apple ya da Google hesabınla girersin. Bu girişten e-posta adresin ve hesabını tanıyan bir kimlik numarası alınır. Apple ile girişte e-postanı gizlemeyi seçebilirsin. Şifreni görmeyiz.
+
+**Oyun bilgileri.** Oyun kaydın, oyuncu ID'n, şirketinin adı, amblemi, ili ve değeri sunucuda saklanır. Şirket adın, amblemin, ilin, değerin ve oyun içi pazar bilgilerin sıralamada ve oyunun çevrimiçi bölümlerinde diğer oyunculara görünür.
+
+**Sohbet.** Gönderdiğin mesajlar şirket adın ve oyuncu ID'nle birlikte saklanır ve diğer oyunculara görünür. Uygunsuz ifadeler engellenir. Bir mesajı şikayet edebilir, bir oyuncuyu engelleyebilirsin.
+
+**Reklamlar.** Reklamlar Google AdMob ile gösterilir. AdMob; cihaz bilgisi, IP adresi (yaklaşık konum), reklamlarla etkileşim ve yalnızca izin verirsen reklam kimliği (IDFA) toplayabilir. İzin vermezsen oyun aynı şekilde çalışır. Ayrıntı: [Google gizlilik politikası](https://policies.google.com/privacy).
+
+**Satın almalar.** Ödemeler Apple ya da Google üzerinden yapılır. Kart bilgilerin bize ulaşmaz.
+
+## Bilgileri ne için kullanıyoruz
+
+- Oyununu bulutta saklamak ve cihaz değiştirdiğinde geri getirmek
+- Sıralama, sohbet ve oyuncular arası bölümleri çalıştırmak
+- Kuralları bozan oyuncuları engellemek
+- Reklam göstermek
+
+Bilgilerini satmayız.
+
+## Kimlerle paylaşılır
+
+- **Supabase:** hesap ve oyun verilerinin tutulduğu sunucu hizmeti
+- **Google AdMob:** reklam hizmeti
+- **Apple / Google:** giriş ve ödeme
+
+Yasal bir zorunluluk olursa yetkili makamlarla paylaşılabilir.
+
+## Verilerini silmek
+
+Oyunda **Merkez → Hesabı sil** seçeneğine dokunman yeterli. Giriş hesabın, oyun kaydın, sıralamadaki şirketin, oyuncu ID'n ve sohbet mesajların kalıcı olarak silinir.
+
+Uygulamaya giremiyorsan aşağıdaki adrese yazarak silinmesini isteyebilirsin.
+
+## Çocuklar
+
+Ticaron 13 yaşın altındaki çocuklara yönelik değildir.
+
+## Hakların
+
+6698 sayılı KVKK kapsamında verilerini öğrenme, düzeltilmesini ve silinmesini isteme hakkın vardır. Bunun için bize yazabilirsin.
+
+## Değişiklikler
+
+Bu politika değişirse güncel hali bu sayfada yayınlanır.
+
+## İletişim
+
+gmyusuf13@gmail.com
