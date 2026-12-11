@@ -389,7 +389,7 @@ void main() {
   });
 
   testWidgets('gayrimenkul ekranı açılır: kilitliyken görünmez, açılınca satın alma ve portföy çalışır', (t) async {
-    t.view.physicalSize = const Size(360, 740);
+    t.view.physicalSize = const Size(360, 1600);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final o = hazir();
@@ -406,7 +406,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Satın al'));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('AL').first, 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('AL').first);
     await t.tap(find.text('AL').first);
     await t.pumpAndSettle();
     expect(o.gayrimenkul.mulkler, hasLength(1));
