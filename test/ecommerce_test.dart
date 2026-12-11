@@ -109,7 +109,8 @@ void main() {
       // Gönderilen = düşen + geri dönen iade; iade en çok gönderilenin %30'u.
       expect(dusen, lessThanOrEqualTo(e.toplamSiparis.toDouble()));
       expect(dusen, greaterThanOrEqualTo(e.toplamSiparis * 0.7));
-      expect(o.toplamSatis - s0, closeTo(o.merkez.last.gelir - g0, 1), reason: 'gelir tek yerden: ciro = merkez geliri');
+      expect(e.ayCiro, closeTo(o.merkez.last.gelir - g0, 1), reason: 'gelir tek yerden: mağaza cirosu = merkez geliri');
+      expect(o.toplamSatis - s0, greaterThanOrEqualTo(e.ayCiro - 1), reason: 'toplam satışa bir kez eklenir (dükkân satışı ayrıca)');
       expect(o.toplamSatis, greaterThan(s0));
       expect(o.para, greaterThan(p0 - o.eKurulumUcreti - 1e6));
       expect(o.kasaFarki.abs(), lessThan(1));
