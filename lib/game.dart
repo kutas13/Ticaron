@@ -10,6 +10,7 @@ import 'economy.dart';
 import 'factory.dart';
 import 'finance.dart';
 import 'franchise.dart';
+import 'ownership.dart';
 import 'jobs.dart';
 import 'market.dart';
 import 'market_share.dart';
@@ -52,6 +53,7 @@ part 'jobs_ops4.dart';
 part 'market_share_ops.dart';
 part 'marketing_ops.dart';
 part 'news_ops.dart';
+part 'ownership_ops.dart';
 part 'provinces_ops.dart';
 part 'realestate_ops.dart';
 part 'staff_ops.dart';
@@ -738,6 +740,9 @@ class Oyun extends ChangeNotifier {
 
   /// Franchise (G12): sunucudaki sözleşmelerin cihazdaki özeti ve ay sonu bildirim kuyruğu (lib/franchise.dart).
   final FranchiseYerel franchiseYerel = FranchiseYerel();
+
+  /// Ortaklık ve halka arz (G15): elde tutulan paylar, kendi hisse yapım, temettü kuyruğu (lib/ownership.dart).
+  final OrtaklikYerel ortaklikYerel = OrtaklikYerel();
 
   /// İthalat ve ihracat (G13): yoldaki sevkiyatlar, ihracat sözleşmeleri, geçmiş (lib/trade_intl.dart).
   final DisTicaretDurumu disTicaret = DisTicaretDurumu();
@@ -1522,7 +1527,9 @@ class Oyun extends ChangeNotifier {
       disTicaretDegeri +
       gayrimenkulDegeri +
       franchiseDegeri +
-      finansVarliklari -
+      finansVarliklari +
+      ortaklikVarligi -
+      disOrtakPayi -
       banka.toplamBorc -
       ticariBorcToplam;
 
@@ -1925,6 +1932,7 @@ class Oyun extends ChangeNotifier {
     _kalemle('mekanik', () => _mekanikAyi());
     _kalemle('personel', () => _ikAyi());
     _kalemle('franchise', () => _franchiseAyi());
+    _ortaklikAyi();
     _muhasebeAyi(o);
     ay++;
     for (final h in [...subeler.map((s) => s.hesaplar), merkez]) {
@@ -2015,6 +2023,7 @@ class Oyun extends ChangeNotifier {
         ..._gayrimenkulKaydi(),
         ..._pazarlamaKaydi(),
         ..._franchiseKaydi(),
+        ..._ortaklikKaydi(),
         'mh': muhasebe.toJson(),
       });
 
@@ -2131,6 +2140,7 @@ class Oyun extends ChangeNotifier {
     o._disTicaretYukle(j);
     o._gayrimenkulYukle(j);
     o._franchiseYukle(j);
+    o._ortaklikYukle(j);
     o._pazarlamaYukle(j);
     o._muhasebeYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);

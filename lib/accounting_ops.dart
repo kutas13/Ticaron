@@ -96,10 +96,12 @@ extension MuhasebeOps on Oyun {
     varlik('Ticaret hesabı (alacak)', ticaretDegeri);
     varlik('Yoldaki ithalat/ihracat', disTicaretDegeri);
     varlik('Franchise teminatı (alacak)', franchiseDegeri);
+    varlik('İştirak ve bağlı ortaklık payları', ortaklikVarligi);
     borc('Banka kredileri', banka.krediBorcu);
     borc('Kredi kartı', banka.kartBorcu);
     borc('Ticari borçlar (tedarikçi)', ticariBorcToplam);
     borc('Ön satış avansları', gmBos ? 0 : gmOnSatisBorcu);
+    borc('Dış ortak payları', disOrtakPayi);
     return Bilanco(v, b);
   }
 

@@ -25,7 +25,6 @@ import 'staff_ui.dart';
 import 'stock_ui.dart';
 import 'store_ui.dart';
 import 'theme.dart';
-import 'upcoming.dart';
 
 /// Konfeti ve büyük yazıyla kutlama yapar.
 typedef Kutla = void Function(String yazi);
@@ -1261,33 +1260,6 @@ class _Anahtar extends StatelessWidget {
       ]);
 }
 
-class _Yakinda extends StatelessWidget {
-  final IconData ikon;
-  final String ad, bilgi;
-  final Color renk;
-  const _Yakinda(this.ikon, this.ad, this.bilgi, this.renk);
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: 200,
-        child: Kutu(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Simge(ikon, renk: renk, boyut: 38),
-              const Spacer(),
-              const Icon(Icons.lock_clock_rounded, size: 18, color: soluk),
-            ]),
-            const SizedBox(height: 10),
-            Text(ad, style: baslikStili),
-            const SizedBox(height: 3),
-            Expanded(child: Text(bilgi, style: bilgiStili.copyWith(fontSize: 11.5, height: 1.3))),
-            const Cip('Güncelleme ile gelecek', renk: ana),
-          ]),
-        ),
-      );
-}
-
 class HaritaSayfasi extends StatefulWidget {
   final Oyun o;
   final Kutla kutla;
@@ -1942,14 +1914,6 @@ class HoldingSayfasi extends StatelessWidget {
             );
           }),
         ),
-      const Bolum('Yakında', alt: 'Oyuncular arası özellikler güncellemeyle açılacak.'),
-      SizedBox(
-        height: 190,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
-          if (!Ozellikler.ortaklik) const _Yakinda(Icons.handshake_rounded, 'Ortaklıklar', 'Diğer patronlarla dev projeler kur.', mor),
-          const SizedBox(width: 10),
-        ]),
-      ),
       const Bolum('Hesap ve ayarlar'),
       Kutu(
         child: Column(children: [

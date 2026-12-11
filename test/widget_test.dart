@@ -267,15 +267,9 @@ void main() {
     expect(o.sube.ad, 'Eski', reason: 'eski kayıtta zincir adı şirket adı olur');
   });
 
-  test('kapalı özelliklerin kuralları hazır', () {
-    // G09 ticaret, G10 ihale ve G13 dış ticaret açıldı (kademeli, Lojistik sekmesinde); ortaklık hâlâ kapalı.
-    expect(Ozellikler.ticaret && Ozellikler.ihale && Ozellikler.disTicaret, isTrue);
-    expect(Ozellikler.ortaklik, isFalse);
-    final p = Ortaklik('Köprü', 100)
-      ..katkiYap('a', 75)
-      ..katkiYap('b', 25);
-    expect(p.tamamlandi, isTrue);
-    expect(p.pay('a', 200), 150);
+  test('çok oyunculu özellik bayrakları açık', () {
+    // G09 ticaret, G10 ihale, G13 dış ticaret ve G15 ortaklık açıldı (kademeli); eski "yakında" ortaklık sınıfı G15'te kaldırıldı.
+    expect(Ozellikler.ticaret && Ozellikler.ihale && Ozellikler.disTicaret && Ozellikler.ortaklik, isTrue);
   });
 
   testWidgets('her meslek her seviyede hatasız çizilir', (t) async {

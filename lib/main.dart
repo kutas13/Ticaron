@@ -11,6 +11,7 @@ import 'game.dart';
 import 'home.dart';
 import 'market_sync.dart';
 import 'onboarding.dart';
+import 'ownership.dart';
 import 'online.dart';
 import 'parts.dart';
 import 'sound.dart';
@@ -164,6 +165,8 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     if (o.ticaretAcik) await TicaretServisi.calis(o);
     // G12: franchise ay sonu bildirimleri ve sözleşme durumu (yalnız franchise açıksa; hata oyunu etkilemez).
     if (o.franchiseAcik) await FranchiseServisi.calis(o);
+    // G15: değerleme bildirimi, ay sonu temettüleri, gelen teklifler (5 Mn üstü; hata oyunu etkilemez).
+    if (o.ortaklikEsitlensin) await OrtaklikServisi.calis(o);
     final p = await SharedPreferences.getInstance();
     await p.setString(_hesapAnahtari, Online.kullanici?.id ?? '');
     await p.setInt(_gonderimAnahtari, DateTime.now().millisecondsSinceEpoch);

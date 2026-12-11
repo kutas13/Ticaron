@@ -11,6 +11,7 @@ import 'franchise_ui.dart';
 import 'game.dart';
 import 'logistics_ui.dart' show tlKurus;
 import 'news_ui.dart';
+import 'ownership_ui.dart';
 import 'parts.dart';
 import 'realestate_ui.dart';
 import 'theme.dart';
@@ -218,6 +219,7 @@ class FinansSayfasi extends StatelessWidget {
         ),
       GayrimenkulGirisi(o),
       FranchiseGirisi(o),
+      OrtaklikGirisi(o),
       const Bolum('Haberler'),
       Kutu(
         padding: EdgeInsets.zero,
