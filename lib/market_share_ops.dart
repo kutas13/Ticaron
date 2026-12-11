@@ -47,7 +47,7 @@ extension PazarPayiOps on Oyun {
         fiyatT += ortCarpan(s) * s.mkFiyat * w;
         agirlik += w;
         memT += s.memnuniyet;
-        if (reklamEtkisi(s) > 0) reklam++;
+        if (reklamEtkisi(s) > 0 || s.kmpTalep > 1.02) reklam++;
       }
       final marka = markaPuani(
         memnuniyet: memT / l.length,

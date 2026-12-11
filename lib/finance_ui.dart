@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'charts.dart';
 import 'data.dart';
+import 'franchise_ui.dart';
 import 'game.dart';
 import 'logistics_ui.dart' show tlKurus;
 import 'news_ui.dart';
@@ -208,6 +209,7 @@ class FinansSayfasi extends StatelessWidget {
           ),
         ),
       GayrimenkulGirisi(o),
+      FranchiseGirisi(o),
       const Bolum('Haberler'),
       Kutu(
         padding: EdgeInsets.zero,

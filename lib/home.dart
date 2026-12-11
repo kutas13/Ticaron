@@ -14,6 +14,7 @@ import 'game.dart';
 import 'jobs_ui.dart';
 import 'logistics_ui.dart';
 import 'market_ui.dart';
+import 'marketing_ui.dart';
 import 'onboarding.dart';
 import 'online.dart';
 import 'parts.dart';
@@ -1131,6 +1132,7 @@ class _ReklamKarti extends StatelessWidget {
               ]),
             ),
         ],
+        PazarlamaSatiri(o),
       ]),
     );
   }
@@ -1304,6 +1306,10 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
     final m = await Navigator.of(context).push<Meslek>(MaterialPageRoute(builder: (_) => _YeniSube(o, il)));
     if (m == null || !mounted) return;
     String? yeni;
+    if (o.franchiseMeslegi(m)) {
+      bildir(context, '${m.ad} şubelerin bir franchise markasına ait; yeni şubeyi Finans > Franchise ekranından alabilirsin.', ikon: Icons.error_rounded, renk: kirmizi);
+      return;
+    }
     if (o.zincirAdi(m) == null) {
       if (o.para < o.subeUcreti(il, m)) {
         bildir(context, '${m.ad} için ${tl(o.subeUcreti(il, m))} gerekiyor.', ikon: Icons.error_rounded, renk: kirmizi);

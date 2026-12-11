@@ -8,9 +8,11 @@ import 'data.dart';
 import 'economy.dart';
 import 'factory.dart';
 import 'finance.dart';
+import 'franchise.dart';
 import 'jobs.dart';
 import 'market.dart';
 import 'market_share.dart';
+import 'marketing.dart';
 import 'news.dart';
 import 'products.dart';
 import 'provinces.dart';
@@ -38,11 +40,13 @@ export 'tender.dart';
 export 'trade_intl.dart';
 
 part 'factory_ops.dart';
+part 'franchise_ops.dart';
 part 'jobs_ops.dart';
 part 'jobs_ops2.dart';
 part 'jobs_ops3.dart';
 part 'jobs_ops4.dart';
 part 'market_share_ops.dart';
+part 'marketing_ops.dart';
 part 'news_ops.dart';
 part 'provinces_ops.dart';
 part 'realestate_ops.dart';
@@ -143,6 +147,12 @@ class Sube {
 
   /// Arketipin satış akışına günlük hesaplanan etkileri (kaydedilmez).
   double mkTalep = 1, mkKapasite = 1, mkFiyat = 1, mkStokKapasite = 1, mkMemnuniyet = 0;
+
+  /// G12: pazarlama (kampanya + marka + franchise markası) talep ve indirim fiyat çarpanı; günlük hesaplanır, kaydedilmez.
+  double kmpTalep = 1, kmpFiyat = 1;
+
+  /// G12: franchise şubesiyse sunucudaki sözleşme kimliği (kayıtta 'fz').
+  int? frz;
 
   Sube({
     required this.meslekAdi,
@@ -257,6 +267,7 @@ class Sube {
         if (istatistik.isNotEmpty) 'ui': {for (final e in istatistik.entries) '${e.key}': e.value.toJson()},
         if (!otoSiparis) 'os': false,
         if (mk != null && mk!.toJson().isNotEmpty) 'mk': mk!.toJson(),
+        if (frz != null) 'fz': frz,
       };
 
   factory Sube.fromJson(Map<String, dynamic> j, [double k = 1]) => Sube(
@@ -285,7 +296,7 @@ class Sube {
         istatistik: {for (final e in ((j['ui'] ?? {}) as Map).entries) int.parse(e.key as String): UrunIstatistik.fromJson(e.value as List)},
         otoSiparis: j['os'] ?? true,
         mk: j['mk'] == null ? null : MeslekDurumu.fromJson(meslekBul(j['m']), j['mk']),
-      );
+      )..frz = j['fz'] is int ? j['fz'] as int : null;
 }
 
 /// Aynı mesleğin şubeleri: bir zincir.
@@ -676,6 +687,12 @@ class Oyun extends ChangeNotifier {
   final IhaleDurumu ihaleDurumu = IhaleDurumu();
   final GayrimenkulDurumu gayrimenkul = GayrimenkulDurumu();
 
+  /// Pazarlama ve kampanyalar (G12): aktif kampanyalar, ROI geçmişi, marka bilinirliği/itibarı (lib/marketing.dart).
+  final PazarlamaDurumu pazarlama = PazarlamaDurumu();
+
+  /// Franchise (G12): sunucudaki sözleşmelerin cihazdaki özeti ve ay sonu bildirim kuyruğu (lib/franchise.dart).
+  final FranchiseYerel franchiseYerel = FranchiseYerel();
+
   /// İthalat ve ihracat (G13): yoldaki sevkiyatlar, ihracat sözleşmeleri, geçmiş (lib/trade_intl.dart).
   final DisTicaretDurumu disTicaret = DisTicaretDurumu();
 
@@ -817,7 +834,7 @@ class Oyun extends ChangeNotifier {
   double fiyatEtkisi(Sube s) => s.raftakiler.fold(0.0, (t, i) => t + urunIstek(s, i) * (stokta(s, i) ? 1 : 0.3)) / s.raftakiler.length;
 
   /// Rafın ortalama satış fiyatı (stoktaki bir birim).
-  double satisFiyati(Sube s) => s.meslek.sektor.fiyat * endeks * ortCarpan(s) * pazarEtkisi(s) * s.mkFiyat;
+  double satisFiyati(Sube s) => s.meslek.sektor.fiyat * endeks * ortCarpan(s) * pazarEtkisi(s) * s.mkFiyat * s.kmpFiyat;
   double piyasaSatisFiyati(Meslek m) => m.sektor.fiyat * endeks;
   double netFiyat(Sube s) => satisFiyati(s) / (1 + s.meslek.sektor.kdv);
 
@@ -1015,6 +1032,7 @@ class Oyun extends ChangeNotifier {
         mevsimCarpani(s.meslek, s.plaka, tarih.mevsim) *
         _olayTalebi(s) *
         (1 + reklamEtkisi(s)) *
+        s.kmpTalep *
         rafEtkisi(s) *
         s.mkTalep *
         s.rakipEtki;
@@ -1225,6 +1243,7 @@ class Oyun extends ChangeNotifier {
     // Reklamın KDV'si indirilir, gideri o ay yazılır.
     kdvIndirilecek += u - u / 1.2;
     s.buAy.reklam += u / 1.2;
+    _kmpReklamIzi(s, r);
     s
       ..reklam = r.ad
       ..reklamBitis = bugun + r.gun;
@@ -1326,7 +1345,7 @@ class Oyun extends ChangeNotifier {
 
   /// Zinciri olmayan meslekte yeni zincirin adı verilmelidir.
   bool subeAc(Meslek m, Il il, {String? yeniZincir}) {
-    if (!meslekAcik(m)) return false;
+    if (!meslekAcik(m) || franchiseMeslegi(m)) return false;
     final mevcut = zincirAdi(m);
     if (mevcut == null && (yeniZincir == null || zincirAdiHatasi(yeniZincir) != null)) return false;
     final u = subeUcreti(il, m);
@@ -1459,7 +1478,8 @@ class Oyun extends ChangeNotifier {
       mekanikDegeri +
       ticaretDegeri +
       disTicaretDegeri +
-      gayrimenkulDegeri -
+      gayrimenkulDegeri +
+      franchiseDegeri -
       banka.toplamBorc -
       ticariBorcToplam;
 
@@ -1736,6 +1756,7 @@ class Oyun extends ChangeNotifier {
     _disTicaretGunu();
     _gayrimenkulGunu();
     _ikGunu();
+    _pazarlamaGunu();
     if (!pazar.bos) rakipEtkileriniGuncelle();
     for (final d in depolar) {
       if (d.otomatik) _depoCalisir(d);
@@ -1844,6 +1865,7 @@ class Oyun extends ChangeNotifier {
     _fabrikaAyi();
     _mekanikAyi();
     _ikAyi();
+    _franchiseAyi();
     ay++;
     for (final h in [...subeler.map((s) => s.hesaplar), merkez]) {
       h.add(AyHesabi(ay));
@@ -1931,6 +1953,8 @@ class Oyun extends ChangeNotifier {
         ..._ihaleKaydi(),
         ..._disTicaretKaydi(),
         ..._gayrimenkulKaydi(),
+        ..._pazarlamaKaydi(),
+        ..._franchiseKaydi(),
       });
 
   /// Eski sürümün kayıtlarında olmayan alanlar varsayılan değer alır.
@@ -2045,6 +2069,8 @@ class Oyun extends ChangeNotifier {
     o._ihaleYukle(j);
     o._disTicaretYukle(j);
     o._gayrimenkulYukle(j);
+    o._franchiseYukle(j);
+    o._pazarlamaYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }
