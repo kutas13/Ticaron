@@ -14,6 +14,7 @@ import 'news_ui.dart';
 import 'ownership_ui.dart';
 import 'parts.dart';
 import 'realestate_ui.dart';
+import 'risk_ui.dart';
 import 'theme.dart';
 
 String _yuzdeIsaretli(double v) => '${v >= 0 ? '+' : ''}${(v * 100).toStringAsFixed(2).replaceAll('.', ',')}%';
@@ -220,6 +221,7 @@ class FinansSayfasi extends StatelessWidget {
       GayrimenkulGirisi(o),
       FranchiseGirisi(o),
       OrtaklikGirisi(o),
+      RiskGirisi(o),
       const Bolum('Haberler'),
       Kutu(
         padding: EdgeInsets.zero,

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'accounting.dart';
 import 'data.dart';
+import 'ecommerce.dart';
 import 'economy.dart';
 import 'factory.dart';
 import 'finance.dart';
@@ -19,6 +20,7 @@ import 'news.dart';
 import 'products.dart';
 import 'provinces.dart';
 import 'realestate.dart';
+import 'risk.dart';
 import 'sound.dart';
 import 'staff.dart';
 import 'stock.dart';
@@ -43,6 +45,7 @@ export 'tender.dart';
 export 'trade_intl.dart';
 
 part 'accounting_ops.dart';
+part 'ecommerce_ops.dart';
 part 'factory_ops.dart';
 part 'finance_ops.dart';
 part 'franchise_ops.dart';
@@ -56,6 +59,7 @@ part 'news_ops.dart';
 part 'ownership_ops.dart';
 part 'provinces_ops.dart';
 part 'realestate_ops.dart';
+part 'risk_ops.dart';
 part 'staff_ops.dart';
 part 'stock_ops.dart';
 part 'tender_ops.dart';
@@ -738,6 +742,10 @@ class Oyun extends ChangeNotifier {
   /// Pazarlama ve kampanyalar (G12): aktif kampanyalar, ROI geçmişi, marka bilinirliği/itibarı (lib/marketing.dart).
   final PazarlamaDurumu pazarlama = PazarlamaDurumu();
 
+  /// G16 internet mağazası ve G17 risk/sigorta/borç durumu.
+  final EMagaza eMagaza = EMagaza();
+  final RiskDurumu riskDurumu = RiskDurumu();
+
   /// Franchise (G12): sunucudaki sözleşmelerin cihazdaki özeti ve ay sonu bildirim kuyruğu (lib/franchise.dart).
   final FranchiseYerel franchiseYerel = FranchiseYerel();
 
@@ -1088,7 +1096,8 @@ class Oyun extends ChangeNotifier {
         s.kmpTalep *
         rafEtkisi(s) *
         s.mkTalep *
-        s.rakipEtki;
+        s.rakipEtki *
+        riskTalep;
   }
 
   /// Saniyede satılan ürün (stok varken): talep ya da kapasite, hangisi azsa.
@@ -1809,6 +1818,8 @@ class Oyun extends ChangeNotifier {
     _kalemle('gayrimenkul', () => _gayrimenkulGunu());
     _kalemle('personel', () => _ikGunu());
     _kalemle('pazarlama', () => _kmpGunu());
+    _kalemle('risk', () => _riskGunu());
+    _kalemle('eticaret', () => _eticaretGunu());
     _kalemle('menkul', () => _finansGunu2());
     if (!pazar.bos) rakipEtkileriniGuncelle();
     _kalemle('alim', () {
@@ -1900,6 +1911,7 @@ class Oyun extends ChangeNotifier {
       _haber('⛔', 'Kredi takibe düştü: banka ${tl(b.mahsup)} mevduatı borca mahsup etti. 6 ay yeni kredi verilmez.');
     }
     _finansAyi(kmh);
+    _kalemle('risk', () => _riskAyi(b.geciken > 0));
     // KDV: satıştan hesaplanan, alışlarda ödenen KDV'den düşülür; fazlası devreder.
     final kdv = kdvHesaplanan - kdvIndirilecek - kdvDevreden;
     if (kdv > 0) {
@@ -1932,6 +1944,7 @@ class Oyun extends ChangeNotifier {
     _kalemle('mekanik', () => _mekanikAyi());
     _kalemle('personel', () => _ikAyi());
     _kalemle('franchise', () => _franchiseAyi());
+    _kalemle('eticaret', () => _eticaretAyi());
     _ortaklikAyi();
     _muhasebeAyi(o);
     ay++;
@@ -2024,6 +2037,8 @@ class Oyun extends ChangeNotifier {
         ..._pazarlamaKaydi(),
         ..._franchiseKaydi(),
         ..._ortaklikKaydi(),
+        ..._eticaretKaydi(),
+        ..._riskKaydi(),
         'mh': muhasebe.toJson(),
       });
 
@@ -2142,6 +2157,8 @@ class Oyun extends ChangeNotifier {
     o._franchiseYukle(j);
     o._ortaklikYukle(j);
     o._pazarlamaYukle(j);
+    o._eticaretYukle(j);
+    o._riskYukle(j);
     o._muhasebeYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));

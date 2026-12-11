@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'charts.dart';
 import 'data.dart';
+import 'ecommerce_ui.dart';
 import 'factory_ui.dart';
 import 'game.dart';
 import 'onboarding.dart';
@@ -573,6 +574,7 @@ class LojistikSayfasi extends StatelessWidget {
       // G10 ihaleler ve G13 ithalat/ihracat: kademeli açılır, kilitliyken görünmez.
       IhaleGirisi(o),
       DisTicaretGirisi(o),
+      EticaretGirisi(o),
       if (o.ticariBorclar.isNotEmpty || o.anlasmalar.isNotEmpty) ...[
         const SizedBox(height: 10),
         GestureDetector(
