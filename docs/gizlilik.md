@@ -53,4 +53,4 @@ Bu politika değişirse güncel hali bu sayfada yayınlanır.
 
 ## İletişim
 
-gmyusuf13@gmail.com
+yusufkutas345@gmail.com

@@ -1,6 +1,6 @@
 # Ticaron Destek
 
-Sorun, öneri ve şikayetlerin için bize yaz: **gmyusuf13@gmail.com**
+Sorun, öneri ve şikayetlerin için bize yaz: **yusufkutas345@gmail.com**
 
 Yazarken oyuncu ID'ni (Merkez sayfasında, TC- ile başlar) eklersen daha hızlı yardımcı olabiliriz.
 
