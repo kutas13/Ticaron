@@ -166,7 +166,7 @@ class _IhaleSayfasiState extends State<IhaleSayfasi> {
 
   List<Widget> _acik(Oyun o) {
     final l = acikIhaleler(o.bugun);
-    if (l.isEmpty) return [const Kutu(child: Text('Şu an açık ihale yok; yenileri birkaç günde bir açılır.', style: bilgiStili))];
+    if (l.isEmpty) return [const Kutu(child: Text('Şu an açık ihale yok; yenileri birkaç dakikada bir açılır.', style: bilgiStili))];
     return [
       for (final i in l)
         Padding(
@@ -244,7 +244,7 @@ class _IhaleKarti extends StatelessWidget {
             Cip(i.kamu ? 'Kamu' : 'Özel', renk: i.kamu ? mavi : turuncu),
           ]),
           const SizedBox(height: 4),
-          Text('${i.alici} (oyun içi) • ${i.sure} gün • ${kalanGun <= 0 ? 'bugün kapanıyor' : '$kalanGun gün sonra kapanır'}', style: bilgiStili.copyWith(fontSize: 11.5)),
+          Text('${i.alici} (oyun içi) • ${i.sure} dk • ${kalanGun <= 0 ? 'bugün kapanıyor' : '$kalanGun dk sonra kapanır'}', style: bilgiStili.copyWith(fontSize: 11.5)),
           const SizedBox(height: 8),
           Row(children: [
             Expanded(child: Text('Piyasa ${_fiyat(o.ihaleReferans(i))}/${i.birim}', style: bilgiStili.copyWith(fontSize: 11.5))),
@@ -324,7 +324,7 @@ class _IhaleTeklifSayfasiState extends State<IhaleTeklifSayfasi> {
               padding: const EdgeInsets.all(12),
               child: Column(children: [
                 Satir('İş', '${_sayi(i.miktar)} ${i.birim}'),
-                Satir('Teslim süresi', '${i.sure} gün'),
+                Satir('Teslim süresi', '${i.sure} dk'),
                 Satir('Piyasa fiyatı', '${_fiyat(ref)}/${i.birim}'),
                 Satir('Alıcı bütçe tavanı', '${_fiyat(ref * i.butceCarpani)}/${i.birim}'),
                 Satir('Sözleşme tutarı (KDV hariç)', tl(tutar), renk: altin, kalin: true),
@@ -418,14 +418,14 @@ class _SozlesmeKarti extends StatelessWidget {
           Cip('${_fiyat(c.birimFiyat)}/${i.birim}', renk: altin),
         ]),
         const SizedBox(height: 4),
-        Text('${i.alici} (oyun içi) • termin ${kalanGun < 0 ? 'geçti' : '$kalanGun gün'}', style: bilgiStili.copyWith(fontSize: 11.5)),
+        Text('${i.alici} (oyun içi) • termin ${kalanGun < 0 ? 'geçti' : '$kalanGun dk'}', style: bilgiStili.copyWith(fontSize: 11.5)),
         const SizedBox(height: 8),
         Ilerleme(c.oran, renk: yesil, kalinlik: 7),
         const SizedBox(height: 4),
         Text('${_sayi(c.ilerleme)} / ${_sayi(c.miktar)} ${i.birim} • tahsil ${tl(c.gelir)}', style: bilgiStili.copyWith(fontSize: 11.5)),
         if (i.tur == IhaleTuru.mal) ...[
           const SizedBox(height: 4),
-          Text('Teslime hazır stok: ${_sayi(stok)} ${i.birim}${c.oto ? ' • her gün kendiliğinden teslim' : ''}', style: bilgiStili.copyWith(fontSize: 11.5)),
+          Text('Teslime hazır stok: ${_sayi(stok)} ${i.birim}${c.oto ? ' • her dakika kendiliğinden teslim' : ''}', style: bilgiStili.copyWith(fontSize: 11.5)),
           const SizedBox(height: 8),
           OyunButonu(
             renk: yesil,
@@ -446,7 +446,7 @@ class _SozlesmeKarti extends StatelessWidget {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Otomatik teslim', style: TextStyle(fontSize: 13)),
-                  subtitle: const Text('Her gün eldeki stoktan teslim eder', style: TextStyle(fontSize: 11.5, color: soluk)),
+                  subtitle: const Text('Her dakika eldeki stoktan teslim eder', style: TextStyle(fontSize: 11.5, color: soluk)),
                   value: c.oto,
                   onChanged: (v) => o.ihaleOtoTeslim(c, v),
                 ),
@@ -459,8 +459,8 @@ class _SozlesmeKarti extends StatelessWidget {
             child: Text(
               switch (i.tur) {
                 IhaleTuru.filo => 'Seferler filondan yürür (yakıt ve bakım Lojistik hesabında).',
-                IhaleTuru.yemek => 'Porsiyonlar restoran mutfağından çıkar; malzeme gideri günlük işlenir.',
-                _ => 'İnşaat müteahhit kapasitenle ilerler; malzeme ve işçilik gideri günlük işlenir.',
+                IhaleTuru.yemek => 'Porsiyonlar restoran mutfağından çıkar; malzeme gideri dakikalık işlenir.',
+                _ => 'İnşaat müteahhit kapasitenle ilerler; malzeme ve işçilik gideri dakikalık işlenir.',
               },
               style: bilgiStili.copyWith(fontSize: 11.5),
             ),

@@ -40,7 +40,7 @@ class _UrunPiyasaSayfasiState extends State<UrunPiyasaSayfasi> {
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           for (var i = 0; i < liste.length; i++) Padding(padding: const EdgeInsets.only(bottom: 10), child: _kart(context, i)),
           Text(
-            'Fiyatlar arz, talep, mevsim, olaylar ve nakliye maliyetine göre her gün değişir. Grafikler enflasyon hariç, yalnızca arz-talep hareketini gösterir. '
+            'Fiyatlar arz, talep, mevsim, olaylar ve nakliye maliyetine göre her dakika değişir. Grafikler enflasyon hariç, yalnızca arz-talep hareketini gösterir. '
             'Kendi satış fiyatını Fiyatlar kartından ayarlarsın.',
             style: bilgiStili.copyWith(fontSize: 11.5),
           ),
@@ -118,15 +118,15 @@ class _UrunPiyasaSayfasiState extends State<UrunPiyasaSayfasi> {
           for (final g in const [7, 30, 90])
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(label: Text('$g gün'), selected: _aralik == g, onSelected: (_) => setState(() => _aralik = g)),
+              child: ChoiceChip(label: Text('$g dk'), selected: _aralik == g, onSelected: (_) => setState(() => _aralik = g)),
             ),
         ]),
         const SizedBox(height: 6),
         if (seri.length >= 3)
           DegerGrafigi(seri)
         else
-          Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('Grafik için birkaç günlük veri birikmesi gerekiyor.', style: bilgiStili)),
-        Text('${p.gecmis.length} günlük veri • 7 gün ${_degisim(p.degisim(7))} • 30 gün ${_degisim(p.degisim(30))} • 90 gün ${_degisim(p.degisim(90))}',
+          Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('Grafik için birkaç dakikalık veri birikmesi gerekiyor.', style: bilgiStili)),
+        Text('${p.gecmis.length} dakikalık veri • 7 dk ${_degisim(p.degisim(7))} • 30 dk ${_degisim(p.degisim(30))} • 90 dk ${_degisim(p.degisim(90))}',
             style: bilgiStili.copyWith(fontSize: 11.5)),
         const SizedBox(height: 8),
         Satir('Piyasa satış fiyatı', tl(piyasa), alt: 'KDV dahil, ${s.il.ad}'),

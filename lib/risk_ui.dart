@@ -140,7 +140,7 @@ class _RiskSayfasiState extends State<RiskSayfasi> {
           const Text(
             'Yangın, hırsızlık, arıza, bozulma, gecikme, talep düşüşü gibi olaylar ara sıra olur. Tek olay şirket değerinin %12\'sini '
             'geçemez; ilk dönemde riskler hafiftir. Önlemler olasılığı düşürür, sigorta zararı karşılar (muafiyet payın sende kalır, '
-            'yeni poliçe 7 gün sonra başlar). Borcunu ödeyemezsen yapılandırma, varlık satışı, küçülme ve son çare olarak yeniden başlama vardır.',
+            'yeni poliçe 7 dk sonra başlar). Borcunu ödeyemezsen yapılandırma, varlık satışı, küçülme ve son çare olarak yeniden başlama vardır.',
             style: TextStyle(color: Color(0xFFC9D0EC), fontSize: 12.5, height: 1.4),
           ),
           Align(
@@ -156,7 +156,7 @@ class _RiskSayfasiState extends State<RiskSayfasi> {
 
   String _once(Oyun o, int gun) {
     final f = o.bugun - gun;
-    return f <= 0 ? 'bugün' : '$f gün önce';
+    return f <= 0 ? 'bugün' : '$f dk önce';
   }
 
   List<Widget> _durum(Oyun o) {
@@ -181,7 +181,7 @@ class _RiskSayfasiState extends State<RiskSayfasi> {
           ),
           if (sok) ...[
             const SizedBox(height: 8),
-            Cip('${r.sokAd}: talep x${r.sokCarpan.toStringAsFixed(2).replaceAll('.', ',')} • ${r.sokBitis - o.bugun} gün', renk: turuncu, ikon: Icons.trending_down_rounded),
+            Cip('${r.sokAd}: talep x${r.sokCarpan.toStringAsFixed(2).replaceAll('.', ',')} • ${r.sokBitis - o.bugun} dk', renk: turuncu, ikon: Icons.trending_down_rounded),
           ],
         ]),
       ),
@@ -281,7 +281,7 @@ class _RiskSayfasiState extends State<RiskSayfasi> {
     return [
       const Kutu(
         child: Text(
-          'Prim her ay sonu ödenir. Ödenmezse poliçe askıya alınır. Hasardan sonra 30 gün ayar değişmez, yılda çok hasarlı poliçenin primi artar, '
+          'Prim her ay sonu ödenir. Ödenmezse poliçe askıya alınır. Hasardan sonra 30 dk ayar değişmez, yılda çok hasarlı poliçenin primi artar, '
           'hasarsız aylar prim indirimi (en çok %25) getirir. Tazminat: zarar teminat sınırına kırpılır, muafiyet payı sende kalır.',
           style: bilgiStili,
         ),
@@ -304,7 +304,7 @@ class _RiskSayfasiState extends State<RiskSayfasi> {
       durum = 'Askıda (prim ödenmedi)';
       renk = kirmizi;
     } else if (!p.gecerli(o.bugun)) {
-      durum = 'Bekleme: ${sigortaBeklemeGunu - (o.bugun - p.baslangic)} gün';
+      durum = 'Bekleme: ${sigortaBeklemeGunu - (o.bugun - p.baslangic)} dk';
       renk = altin;
     } else {
       durum = 'Aktif';
@@ -325,7 +325,7 @@ class _RiskSayfasiState extends State<RiskSayfasi> {
           _secimSatiri('Teminat', [for (final x in teminatOranlari) yuzde(x, basamak: 0)], tm, (i) => setState(() => secim[t] = (i, mf))),
           _secimSatiri('Muafiyet', [for (final x in muafiyetOranlari) yuzde(x, basamak: 0)], mf, (i) => setState(() => secim[t] = (tm, i))),
           const SizedBox(height: 8),
-          Satir('Aylık prim', tl(prim), kalin: true),
+          Satir('30 dakikalık prim', tl(prim), kalin: true),
           if (p != null) Satir('Son yılda hasar', '${p.sonYildaHasar(o.bugun)} • hasarsız ay ${p.hasarsizAy}'),
           const SizedBox(height: 8),
           if (p == null)
@@ -333,7 +333,7 @@ class _RiskSayfasiState extends State<RiskSayfasi> {
               renk: turuncu,
               yukseklik: 44,
               onTap: () => _sonuc(o.policeAl(t, tm, mf), '${t.bilgi.ad} yaptırıldı.'),
-              child: Text('POLİÇE YAPTIR • ${tl(prim)}/ay'),
+              child: Text('POLİÇE YAPTIR • ${tl(prim)} / 30 dk'),
             )
           else
             Row(children: [

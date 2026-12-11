@@ -169,7 +169,7 @@ class _DisTicaretSayfasiState extends State<DisTicaretSayfasi> {
               ]),
               const SizedBox(height: 4),
               Text(
-                '${s.ulkeBilgisi.ad} • ${s.konteyner} ${tasimaTipleri[s.mod]!.birim} • ${s.bekliyor ? 'gümrükte ödeme bekliyor' : (o.bugun > s.tahmin ? 'gecikti' : 'tahmini ${max(0, s.tahmin - o.bugun)} gün')}'
+                '${s.ulkeBilgisi.ad} • ${s.konteyner} ${tasimaTipleri[s.mod]!.birim} • ${s.bekliyor ? 'gümrükte ödeme bekliyor' : (o.bugun > s.tahmin ? 'gecikti' : 'tahmini ${max(0, s.tahmin - o.bugun)} dk')}'
                 '${s.sozlesme >= 0 ? ' • sözleşmeli' : ''}',
                 style: bilgiStili.copyWith(fontSize: 11.5),
               ),
@@ -208,7 +208,7 @@ class _DisTicaretSayfasiState extends State<DisTicaretSayfasi> {
             kenar: c.termin - o.bugun <= 5 ? turuncu : null,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${ulkeBul(c.ulke).ad} • ${malAdi(c.mal)}', style: baslikStili.copyWith(fontSize: 14)),
-              Text('Kalan ${_sayi(c.kalan)} / ${_sayi(c.miktar)} ${malBirimi(c.mal)} • termin ${max(0, c.termin - o.bugun)} gün • birim ${_fiyat(c.birimTaban * o.disKur(ulkeBul(c.ulke)))}', style: bilgiStili.copyWith(fontSize: 11.5)),
+              Text('Kalan ${_sayi(c.kalan)} / ${_sayi(c.miktar)} ${malBirimi(c.mal)} • termin ${max(0, c.termin - o.bugun)} dk • birim ${_fiyat(c.birimTaban * o.disKur(ulkeBul(c.ulke)))}', style: bilgiStili.copyWith(fontSize: 11.5)),
               const SizedBox(height: 6),
               Ilerleme(1 - c.kalan / c.miktar, renk: yesil, kalinlik: 6),
               const SizedBox(height: 8),
@@ -223,7 +223,7 @@ class _DisTicaretSayfasiState extends State<DisTicaretSayfasi> {
           ),
         ),
       const Bolum('Açık ihracat teklifleri', alt: 'Sabit fiyat, süresinde teslim; gecikmede indirim, tamamlanmazsa ceza ve itibar kaybı'),
-      if (acik.isEmpty) const Kutu(child: Text('Şu an açık teklif yok; yenileri 15 günde bir gelir.', style: bilgiStili)),
+      if (acik.isEmpty) const Kutu(child: Text('Şu an açık teklif yok; yenileri 15 dakikada bir gelir.', style: bilgiStili)),
       for (final t in acik)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -232,10 +232,10 @@ class _DisTicaretSayfasiState extends State<DisTicaretSayfasi> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: Text('${ulkeBul(t.ulke).ad} • ${malAdi(t.mal)}', style: baslikStili.copyWith(fontSize: 14))),
-                Cip('${t.kapanis - o.bugun} gün kaldı', renk: altin),
+                Cip('${t.kapanis - o.bugun} dk kaldı', renk: altin),
               ]),
               const SizedBox(height: 2),
-              Text('${_sayi(t.miktar)} ${malBirimi(t.mal)} • ${t.sure} gün içinde • birim ~${_fiyat(o.ihracatSozlesmeFiyati(t) * o.disKur(ulkeBul(t.ulke)))} (yerli ${_fiyat(o.disTaban(t.mal))})', style: bilgiStili.copyWith(fontSize: 11.5)),
+              Text('${_sayi(t.miktar)} ${malBirimi(t.mal)} • ${t.sure} dk içinde • birim ~${_fiyat(o.ihracatSozlesmeFiyati(t) * o.disKur(ulkeBul(t.ulke)))} (yerli ${_fiyat(o.disTaban(t.mal))})', style: bilgiStili.copyWith(fontSize: 11.5)),
               const SizedBox(height: 8),
               OyunButonu(
                 renk: altin,
@@ -375,7 +375,7 @@ class _IthalatFormuState extends State<IthalatFormu> {
             ),
             Wrap(spacing: 6, children: [
               for (final x in Tasima.values)
-                if (u.yol(x)) SecimCipi(tasimaTipleri[x]!.ad, secili: mod == x, renk: mavi, alt: '${tasimaSuresi(x, u.mesafe, ilBul(plaka).veri)} gün', onTap: () => setState(() => mod = x)),
+                if (u.yol(x)) SecimCipi(tasimaTipleri[x]!.ad, secili: mod == x, renk: mavi, alt: '${tasimaSuresi(x, u.mesafe, ilBul(plaka).veri)} dk', onTap: () => setState(() => mod = x)),
             ]),
             const SizedBox(height: 8),
             Row(children: [
@@ -511,7 +511,7 @@ class _IhracatFormuState extends State<IhracatFormu> {
               ),
               Wrap(spacing: 6, children: [
                 for (final x in Tasima.values)
-                  if (u.yol(x)) SecimCipi(tasimaTipleri[x]!.ad, secili: aktifMod == x, renk: yesil, alt: '${tasimaSuresi(x, u.mesafe, ilBul(kaynak?.plaka ?? o.sube.plaka).veri)} gün', onTap: () => setState(() => mod = x)),
+                  if (u.yol(x)) SecimCipi(tasimaTipleri[x]!.ad, secili: aktifMod == x, renk: yesil, alt: '${tasimaSuresi(x, u.mesafe, ilBul(kaynak?.plaka ?? o.sube.plaka).veri)} dk', onTap: () => setState(() => mod = x)),
               ]),
               const SizedBox(height: 8),
               MiktarSecici(deger: secili, enCok: enCok, onChanged: (v) => setState(() => miktar = v), etiket: (v) => '${_sayi(v)} ${malBirimi(mal!)}'),
@@ -521,10 +521,10 @@ class _IhracatFormuState extends State<IhracatFormu> {
                   child: Column(children: [
                     Satir('Tahmini gelir (kur ${t.kur.toStringAsFixed(2).replaceAll('.', ',')})', tl(t.malBedeli)),
                     Satir('Malın maliyeti', tl(secili * (kaynak?.birimMaliyet ?? 0))),
-                    Satir('Nakliye + belge', tl(t.pesin), alt: '${t.konteyner} ${tasimaTipleri[aktifMod]!.birim} • ${t.sure} gün'),
+                    Satir('Nakliye + belge', tl(t.pesin), alt: '${t.konteyner} ${tasimaTipleri[aktifMod]!.birim} • ${t.sure} dk'),
                     Satir('Tahmini kâr', tl(t.tutar), kalin: true, renk: t.tutar >= 0 ? yesil : kirmizi, alt: 'yerli piyasa ${_fiyat(t.yerliFiyat)}/${malBirimi(mal!)}'),
                     Satir('Gecikme olasılığı', _yuzde(risk), alt: 'gelişte kur değişirse gelir de değişir'),
-                    if (sz != null) Satir('Sözleşme', '${_sayi(sz.kalan)} kaldı', alt: 'termin ${max(0, sz.termin - o.bugun)} gün; geç gelirse indirim'),
+                    if (sz != null) Satir('Sözleşme', '${_sayi(sz.kalan)} kaldı', alt: 'termin ${max(0, sz.termin - o.bugun)} dk; geç gelirse indirim'),
                   ]),
                 ),
               Theme(

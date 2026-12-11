@@ -147,8 +147,8 @@ extension PazarlamaOps on Oyun {
     if (l.isEmpty) return t == KampanyaTuru.acilisIndirimi ? 'Hedefte yeni açılmış şuben yok.' : 'Hedefte şuben yok.';
     final g = (gun ?? b.enAzGun * 2).clamp(b.enAzGun, b.enCokGun);
     final gl = (gunluk ?? pazarlamaOnerilenGunluk(t, l)).roundToDouble();
-    if (!gl.isFinite || gl < pazarlamaEnAz(t)) return 'Günlük bütçe en az ${tl(pazarlamaEnAz(t))} olmalı.';
-    if (gl > max(pazarlamaEnAz(t) * 200, pazarlamaOlcegi(l) * 3)) return 'Günlük bütçe hedefin cirosuna göre çok yüksek.';
+    if (!gl.isFinite || gl < pazarlamaEnAz(t)) return 'Dakikalık bütçe en az ${tl(pazarlamaEnAz(t))} olmalı.';
+    if (gl > max(pazarlamaEnAz(t) * 200, pazarlamaOlcegi(l) * 3)) return 'Dakikalık bütçe hedefin cirosuna göre çok yüksek.';
     if (para < gl) return 'Kasada ilk günün bütçesi (${tl(gl)}) yok.';
     final k = Kampanya(++p.sayac, t, plaka: plaka, sektor: sektor, gunluk: gl, baslangic: bugun, bitis: bugun + g);
     p.aktif.add(k);

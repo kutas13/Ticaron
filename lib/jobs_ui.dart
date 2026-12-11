@@ -55,7 +55,7 @@ class MeslekKarti extends StatelessWidget {
           Row(children: [
             const Icon(Icons.badge_rounded, size: 16, color: mor),
             const SizedBox(width: 6),
-            Expanded(child: Text('Müdür günlük kararları kendisi veriyor.', style: bilgiStili.copyWith(fontSize: 12.5))),
+            Expanded(child: Text('Müdür dakikalık kararları kendisi veriyor.', style: bilgiStili.copyWith(fontSize: 12.5))),
           ]),
         ],
         const SizedBox(height: 12),
@@ -75,10 +75,10 @@ class MeslekKarti extends StatelessWidget {
 List<(String, String)> meslekOzeti(Oyun o, Sube s) => switch (o.mekanik(s)) {
       final MarketDurumu d => [
           ('Dünkü müşteri / kaçan', '${_say(d.dunMusteri)} / ${_say(d.dunKacan)}'),
-          ('Kampanya', d.kampanyaVar(o.bugun) ? '${_yuzde(d.kampanya)} indirim, ${d.kampanyaBitis - o.bugun} gün' : 'yok'),
+          ('Kampanya', d.kampanyaVar(o.bugun) ? '${_yuzde(d.kampanya)} indirim, ${d.kampanyaBitis - o.bugun} dk' : 'yok'),
         ],
       final FirinDurumu d => [
-          ('Günlük üretim hedefi', d.hedef <= 0 ? 'kapalı (toptancıdan alıyorsun)' : _say(d.hedef)),
+          ('Dakikalık üretim hedefi', d.hedef <= 0 ? 'kapalı (toptancıdan alıyorsun)' : _say(d.hedef)),
           ('Dün üretilen / bayat', '${_say(d.dunUretim)} / ${_say(d.dunFire)}'),
         ],
       final RestoranDurumu d => [
@@ -136,11 +136,11 @@ List<(String, String)> meslekOzeti(Oyun o, Sube s) => switch (o.mekanik(s)) {
         ],
       final ProjeDurumu d => [
           ('Ekip / proje', '${d.calisan + 1} / ${d.projeler.length}'),
-          ('Abone / aylık', '${d.aboneler} / ${tl(d.aylikAbonelik)}'),
+          ('Abone / ücret', '${d.aboneler} / ${tl(d.aylikAbonelik)}'),
         ],
       final UyelikDurumu d => [
           ('${uyelikBilgisi(s.meslekAdi).$3} / kontenjan', '${d.uye.floor()} / ${o.uyeKontenjani(s)}'),
-          ('Aylık ücret', tl(o.aidatTL(s))),
+          ('30 dakikalık ücret', tl(o.aidatTL(s))),
         ],
       _ => const [],
     };
@@ -269,13 +269,13 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
           _Kalem(
             'Müdüre bırak',
             alt: mudur
-                ? 'Açıkken müdür her gün bu işletmenin kararlarını kendisi verir.'
+                ? 'Açıkken müdür her dakika bu işletmenin kararlarını kendisi verir.'
                 : 'Otomasyon için dükkâna müdür alman gerekir (Çalışanlar bölümü).',
             sag: Switch(value: d.oto, onChanged: mudur ? (v) => o.mkOtoAyarla(s, v) : null),
           ),
           ...govde,
           const SizedBox(height: 8),
-          Text('Bu mekaniğin günlük ortalama etkisi: ${isaretli(d.gunNet, tl)} (tahmini kâra dahil)', style: bilgiStili.copyWith(fontSize: 12)),
+          Text('Bu mekaniğin dakikalık ortalama etkisi: ${isaretli(d.gunNet, tl)} (tahmini kâra dahil)', style: bilgiStili.copyWith(fontSize: 12)),
         ]),
       ),
     ]);
@@ -313,13 +313,13 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       Text('Kaçan müşteri çoksa kasiyer al ya da dükkânı büyüt; fiyatı Fiyatlar kartından değiştirirsin.', style: bilgiStili.copyWith(fontSize: 12)),
       _etiket('Kampanya'),
       if (kampanya)
-        _Kalem('${_yuzde(d.kampanya)} indirim sürüyor', alt: '${d.kampanyaBitis - o.bugun} gün kaldı • günlük gider ${tl(o.kampanyaGunlukGideri(s))}', dugmeler: [
+        _Kalem('${_yuzde(d.kampanya)} indirim sürüyor', alt: '${d.kampanyaBitis - o.bugun} dk kaldı • dakikalık gider ${tl(o.kampanyaGunlukGideri(s))}', dugmeler: [
           _Dugme('BİTİR', () => o.kampanyaBitir(s), renk: kirmizi),
         ])
       else
-        _Kalem('İndirim kampanyası', alt: 'Fiyat düşer, müşteri indirimin üç katı artar. Günlük gider ${tl(o.kampanyaGunlukGideri(s))}.', ara: Wrap(spacing: 6, runSpacing: 6, children: [
+        _Kalem('İndirim kampanyası', alt: 'Fiyat düşer, müşteri indirimin üç katı artar. Dakikalık gider ${tl(o.kampanyaGunlukGideri(s))}.', ara: Wrap(spacing: 6, runSpacing: 6, children: [
           for (final x in const [0.1, 0.2]) SecimCipi(_yuzde(x), secili: oran == x, onTap: () => _sec('ko', x)),
-          for (final x in const [3, 7]) SecimCipi('$x gün', secili: gun == x, onTap: () => _sec('kg', x)),
+          for (final x in const [3, 7]) SecimCipi('$x dk', secili: gun == x, onTap: () => _sec('kg', x)),
         ]), dugmeler: [
           _Dugme('BAŞLAT', () => _sonuc(o.kampanyaBaslat(s, oran, gun), 'Kampanya başladı.'), renk: yesil),
         ]),
@@ -341,9 +341,9 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       _gostergeler([
         Gosterge('Üretim', _say(d.dunUretim), Icons.bakery_dining_rounded, yesil, alt: 'dün'),
         Gosterge('Bayat', _say(d.dunFire), Icons.delete_sweep_rounded, d.dunFire > 0 ? kirmizi : soluk, alt: 'fire'),
-        Gosterge('Kapasite', _say(kap), Icons.local_fire_department_rounded, turuncu, alt: 'günlük'),
+        Gosterge('Kapasite', _say(kap), Icons.local_fire_department_rounded, turuncu, alt: 'dakikalık'),
       ]),
-      _etiket('Günlük üretim hedefi'),
+      _etiket('Dakikalık üretim hedefi'),
       _Kalem(d.hedef <= 0 ? 'Kendi üretimin kapalı' : 'Her sabah ${_say(d.hedef)} ${s.meslek.sektor.urun} üretilir',
           alt: 'Birim maliyet ${tlKurusu(o.uretimBirimMaliyeti(s))} • toptancıdan ${tlKurusu(toptan)}. Satılmayan dünkü ürünün ${_yuzde(o.bayatOrani(s.meslekAdi))} kadarı bayatlar.',
           ara: Slider(value: d.hedef.clamp(0.0, max(1.0, kap)), min: 0, max: max(1.0, kap), onChanged: (v) => o.uretimHedefi(s, v))),
@@ -379,7 +379,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       _Kalem('Masa: ${d.masa}/${o.enFazlaMasa(s)}', alt: 'Kapasiteyi masa ve mutfağın azı belirler.', dugmeler: [
         _Dugme('+ MASA ${tl(o.masaUcreti(s))}', d.masa >= o.enFazlaMasa(s) ? null : () => _sonuc(o.masaEkle(s), 'Masa eklendi.')),
       ]),
-      _Kalem('Aşçı: ${d.asci} (sen dahil değil)', alt: 'Aşçı başı aylık ${tl(o.asciMaasi())}, ilki ücretsiz usta', dugmeler: [
+      _Kalem('Aşçı: ${d.asci} (sen dahil değil)', alt: 'Aşçı maaşı ${tl(o.asciMaasi())} / 30 dk, ilki ücretsiz usta', dugmeler: [
         _Dugme('ÇIKAR', d.asci <= 1 ? null : () => _sonuc(o.asciCikar(s), 'Aşçı ayrıldı.'), renk: kirmizi),
         _Dugme('İŞE AL', d.asci >= o.enFazlaAsci(s) ? null : () => _sonuc(o.asciAl(s), 'Aşçı işe başladı.'), renk: yesil),
       ]),
@@ -417,7 +417,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
             if (x.id == t.arac) a = x;
           }
           final ilan = a == null ? 0.0 : o.aracIlanFiyati(a);
-          return _Kalem('${a?.ad ?? 'Araç'}: ${tl(t.tutar)}', alt: 'İlan ${tl(ilan)} • ${t.sonGun - o.bugun + 1} gün geçerli', dugmeler: [
+          return _Kalem('${a?.ad ?? 'Araç'}: ${tl(t.tutar)}', alt: 'İlan ${tl(ilan)} • ${t.sonGun - o.bugun + 1} dk geçerli', dugmeler: [
             _Dugme('REDDET', () => o.aliciReddet(s, t), renk: kirmizi),
             _Dugme('PAZARLIK', () => _sonuc(o.karsiTeklif(s, t), 'Alıcı karşı teklifi kabul etti, araç satıldı.', 'Alıcı vazgeçti.'), renk: turuncu),
             _Dugme('SAT', () => _sonuc(o.aliciKabul(s, t), 'Araç satıldı.'), renk: yesil),
@@ -459,7 +459,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
         Gosterge('Doluluk', _yuzde(d.dunDoluluk), Icons.hotel_rounded, yesil, alt: 'dün'),
         Gosterge('Tahmin', _yuzde(o.dolulukTahmini(s)), Icons.query_stats_rounded, altin, alt: 'bugünkü fiyatla'),
       ]),
-      _etiket('Önümüzdeki 14 gün (grup)'),
+      _etiket('Önümüzdeki 14 dk (grup)'),
       SizedBox(
         height: 54,
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -483,7 +483,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       _etiket('Grup talepleri'),
       if (d.talepler.isEmpty) _bos('Bekleyen talep yok. Sezonda daha sık gelir.'),
       for (final t in d.talepler)
-        _Kalem('${t.adet} $ad, ${t.gece} gece • ${t.gun - o.bugun} gün sonra', alt: '${_yuzde(1 - t.oran)} indirim • toplam ${tl(o.grupTutari(s, t))}', dugmeler: [
+        _Kalem('${t.adet} $ad, ${t.gece} gece • ${t.gun - o.bugun} dk sonra', alt: '${_yuzde(1 - t.oran)} indirim • toplam ${tl(o.grupTutari(s, t))}', dugmeler: [
           _Dugme('REDDET', () => o.grupReddet(s, t), renk: kirmizi),
           _Dugme(d.sigar(t) ? 'KABUL' : 'YER YOK', d.sigar(t) ? () => _sonuc(o.grupKabul(s, t), 'Rezervasyon alındı.') : null, renk: yesil),
         ]),
@@ -518,7 +518,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
           dugmeler: [
             _Dugme('${_say(gunluk)} BİRİM İŞLE', d.has <= 0 ? null : () => _sonuc(o.isle(s, gunluk) > 0, 'Vitrine kondu.'), renk: yesil),
           ]),
-      _Kalem('Müşteriden bozdurma al', alt: 'Her gün müşterinin getirdiği ${doviz ? 'dövizi' : 'altını'} piyasanın %2 altına alırsın. Dün: ${_say(d.dunBozdurma)} $birim',
+      _Kalem('Müşteriden bozdurma al', alt: 'Her dakika müşterinin getirdiği ${doviz ? 'dövizi' : 'altını'} piyasanın %2 altına alırsın. Dün: ${_say(d.dunBozdurma)} $birim',
           sag: Switch(value: d.bozdurma, onChanged: (v) => o.bozdurmaAyarla(s, v))),
       _etiket('Ürün çeşitliliği'),
       _Kalem('Yeni koleksiyon', alt: 'Seviye ${d.cesit}/3 • her biri müşteriyi %6 artırır', dugmeler: [
@@ -540,12 +540,12 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
           for (final c in const [0.9, 1.0, 1.1, 1.2]) SecimCipi(_yuzde(c), secili: (d.fiyat - c).abs() < 0.01, onTap: () => o.daireFiyatAyarla(s, c)),
         ]),
         _etiket('Projeler'),
-        if (d.projeler.isEmpty) _bos('Arsa alıp proje başlat. Hakediş her gün ödenir; para yetmezse şantiye durur.'),
+        if (d.projeler.isEmpty) _bos('Arsa alıp proje başlat. Hakediş her dakika ödenir; para yetmezse şantiye durur.'),
         for (final p in d.projeler)
           _Kalem('${ilBul(p.plaka).ad} • ${p.daire} daire',
               alt: p.bitti
-                  ? 'Satılık ${p.satilik} • kirada ${p.kiralik} • satılan ${p.satilan} • daire ${tl(o.daireFiyati(p.plaka) * d.fiyat)}, kira ${tl(o.daireKirasi(p.plaka))}/ay'
-                  : 'İnşaat ${p.ilerleme}/${p.sure} gün • harcanan ${tl(p.harcanan)} / ${tl(p.butce)}',
+                  ? 'Satılık ${p.satilik} • kirada ${p.kiralik} • satılan ${p.satilan} • daire ${tl(o.daireFiyati(p.plaka) * d.fiyat)}, kira ${tl(o.daireKirasi(p.plaka))} / 30 dk'
+                  : 'İnşaat ${p.ilerleme}/${p.sure} dk • harcanan ${tl(p.harcanan)} / ${tl(p.butce)}',
               ara: p.bitti ? null : Ilerleme(p.ilerleme / p.sure, renk: turuncu),
               dugmeler: p.bitti
                   ? [
@@ -558,7 +558,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
         for (final a in d.arsalar)
           () {
             final (daire, butce, sure) = o.projePlani(a);
-            return _Kalem('${ilBul(a.plaka).ad} • ${a.m2.round()} m²', alt: '$daire daire • bütçe ${tl(butce)} • $sure gün', dugmeler: [
+            return _Kalem('${ilBul(a.plaka).ad} • ${a.m2.round()} m²', alt: '$daire daire • bütçe ${tl(butce)} • $sure dk', dugmeler: [
               _Dugme('PROJE BAŞLAT', () => _sonuc(o.projeBaslat(s, a), 'Şantiye kuruldu.'), renk: yesil),
             ]);
           }(),
@@ -566,7 +566,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
         for (final a in d.arsaTeklifleri)
           () {
             final (daire, butce, sure) = o.projePlani(a);
-            return _Kalem('${ilBul(a.plaka).ad} • ${a.m2.round()} m² • ${tl(a.maliyet)}', alt: 'Çıkan proje: $daire daire, inşaat ${tl(butce)}, $sure gün', dugmeler: [
+            return _Kalem('${ilBul(a.plaka).ad} • ${a.m2.round()} m² • ${tl(a.maliyet)}', alt: 'Çıkan proje: $daire daire, inşaat ${tl(butce)}, $sure dk', dugmeler: [
               _Dugme('SATIN AL', () => _sonuc(o.insaatArsaAl(s, a), 'Arsa alındı.'), renk: yesil),
             ]);
           }(),
@@ -580,25 +580,25 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
     final kap = o.filoKapasitesi(s), yuk = o.sozlesmeYuku(s);
     return [
       _gostergeler([
-        Gosterge('Kapasite', '${_say(yuk)}/${_say(kap)}', Icons.route_rounded, yuk > kap ? kirmizi : mavi, alt: 'sefer/gün'),
+        Gosterge('Kapasite', '${_say(yuk)}/${_say(kap)}', Icons.route_rounded, yuk > kap ? kirmizi : mavi, alt: 'sefer/dk'),
         Gosterge('Zamanında', _yuzde(d.zamanindaOrani), Icons.timer_rounded, d.zamanindaOrani < 0.9 ? turuncu : yesil, alt: 'teslim'),
         Gosterge('Yakıt', tlKurusu(o.yakitLitreFiyati()), Icons.local_gas_station_rounded, altin, alt: 'litre'),
       ]),
       _etiket('Sözleşmeler'),
       if (d.sozlesmeler.isEmpty) _bos('Sözleşme yok. Kapasiten kadar teklif kabul et.'),
       for (final c in d.sozlesmeler)
-        _Kalem('${c.musteriAdi} • ${_say(c.sefer)} sefer/gün', alt: 'Sefer ${tl(c.ucret)} • ${c.bitis - o.bugun} gün kaldı${c.gecikme > 0 ? ' • ${c.gecikme} gün gecikme' : ''}', dugmeler: [
+        _Kalem('${c.musteriAdi} • ${_say(c.sefer)} sefer/dk', alt: 'Sefer ${tl(c.ucret)} • ${c.bitis - o.bugun} dk kaldı${c.gecikme > 0 ? ' • ${c.gecikme} dk gecikme' : ''}', dugmeler: [
           _Dugme('BIRAK (${tl(o.sozlesmeCezasi(c))})', () => _sonuc(o.sozlesmeBirak(s, c), 'Sözleşme bırakıldı.'), renk: kirmizi),
         ]),
       _etiket('Teklifler'),
       for (final t in d.teklifler)
-        _Kalem('${t.musteriAdi} • ${_say(t.sefer)} sefer/gün', alt: 'Sefer ${tl(t.ucret)} • ${t.bitis - o.bugun} gün', dugmeler: [
+        _Kalem('${t.musteriAdi} • ${_say(t.sefer)} sefer/dk', alt: 'Sefer ${tl(t.ucret)} • ${t.bitis - o.bugun} dk', dugmeler: [
           _Dugme('REDDET', () => o.sozlesmeReddet(s, t), renk: kirmizi),
           _Dugme('KABUL', d.sozlesmeler.length >= 5 ? null : () => _sonuc(o.sozlesmeKabul(s, t), 'Sözleşme imzalandı.'), renk: yesil),
         ]),
       _etiket('Filo'),
       if (soforGerekir(s.meslekAdi))
-        _Kalem('Şoför: ${d.sofor} (+ sen)', alt: 'Şoför başı aylık ${tl(o.soforMaasi())}. Şoförsüz araç çalışmaz.', dugmeler: [
+        _Kalem('Şoför: ${d.sofor} (+ sen)', alt: 'Şoför maaşı ${tl(o.soforMaasi())} / 30 dk. Şoförsüz araç çalışmaz.', dugmeler: [
           _Dugme('ÇIKAR', d.sofor <= 0 ? null : () => o.soforCikar(s), renk: kirmizi),
           _Dugme('İŞE AL', () => _sonuc(o.soforAl(s), 'Şoför işe başladı.'), renk: yesil),
         ]),
@@ -610,7 +610,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
               _Dugme('BAKIM ${tl(o.bakimUcreti(s, a))}', a.bakim >= 0.99 && !a.arizali ? null : () => _sonuc(o.bakimYap(s, a), 'Bakım yapıldı.')),
             ]),
       for (var i = 0; i < tipler.length; i++)
-        _Kalem('Yeni ${tipler[i].ad}', alt: '${_say(tipler[i].seferGun)} sefer/gün • ${tipler[i].litre > 0 ? '${_say(tipler[i].litre)} L/100 km' : 'yakıtı müşteri öder'}', dugmeler: [
+        _Kalem('Yeni ${tipler[i].ad}', alt: '${_say(tipler[i].seferGun)} sefer/dk • ${tipler[i].litre > 0 ? '${_say(tipler[i].litre)} L/100 km' : 'yakıtı müşteri öder'}', dugmeler: [
           _Dugme(tl(o.filoAracFiyati(s, i)), d.araclar.length >= o.filoSiniri(s) ? null : () => _sonuc(o.filoAracAl(s, i), 'Araç filoya katıldı.'), renk: yesil),
         ]),
     ];
@@ -625,7 +625,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
     final fab = o.fabrikadakiHammadde(s);
     return [
       _gostergeler([
-        Gosterge('Kapasite', _say(cap), Icons.speed_rounded, mavi, alt: 'birim/gün'),
+        Gosterge('Kapasite', _say(cap), Icons.speed_rounded, mavi, alt: 'birim/dk'),
         Gosterge('Ham madde', _say(d.hammadde / hb), Icons.inventory_rounded, altin, alt: 'birimlik'),
         Gosterge('Üretim', _say(d.dunUretim), Icons.precision_manufacturing_rounded, yesil, alt: 'dün'),
       ]),
@@ -633,7 +633,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       _Kalem('Makine: ${d.makine}/${o.enFazlaMakine(s)}', alt: 'Kapasiteyi makine ve işçinin (sen dahil) azı belirler.', dugmeler: [
         _Dugme('+ MAKİNE ${tl(o.atolyeMakineUcreti(s))}', d.makine >= o.enFazlaMakine(s) ? null : () => _sonuc(o.atolyeMakineAl(s), 'Makine kuruldu.')),
       ]),
-      _Kalem('İşçi: ${d.isci} (+ sen)', alt: 'Aylık ${tl(o.atolyeIsciMaasi())}', dugmeler: [
+      _Kalem('İşçi: ${d.isci} (+ sen)', alt: '${tl(o.atolyeIsciMaasi())} / 30 dk', dugmeler: [
         _Dugme('ÇIKAR', d.isci <= 0 ? null : () => o.atolyeIsciCikar(s), renk: kirmizi),
         _Dugme('İŞE AL', d.isci >= o.enFazlaIsci(s) ? null : () => _sonuc(o.atolyeIsciAl(s), 'İşçi başladı.'), renk: yesil),
       ]),
@@ -647,12 +647,12 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       _etiket('Üretim siparişleri'),
       if (d.siparisler.isEmpty) _bos('Sipariş yok. Kapasitene göre teklif kabul et.'),
       for (final x in d.siparisler)
-        _Kalem('${x.musteriAdi}${x.ihracat ? ' • İHRACAT' : ''}', alt: '${_say(x.uretilen)}/${_say(x.miktar)} • ${tl(o.siparisTutari(x))} • termin ${x.termin - o.bugun} gün',
+        _Kalem('${x.musteriAdi}${x.ihracat ? ' • İHRACAT' : ''}', alt: '${_say(x.uretilen)}/${_say(x.miktar)} • ${tl(o.siparisTutari(x))} • termin ${x.termin - o.bugun} dk',
             ara: Ilerleme(x.miktar <= 0 ? 1 : x.uretilen / x.miktar, renk: x.termin < o.bugun ? kirmizi : yesil)),
       _etiket('Teklifler'),
       for (final t in d.teklifler)
         _Kalem('${t.musteriAdi}${t.ihracat ? ' • İHRACAT (KDV\'siz)' : ''}',
-            alt: '${_say(t.miktar)} birim • ${tl(o.siparisTutari(t))} • ${t.termin - o.bugun} gün içinde${t.ihracat ? ' • birim ${t.fiyat.toStringAsFixed(1)} \$' : ''}',
+            alt: '${_say(t.miktar)} birim • ${tl(o.siparisTutari(t))} • ${t.termin - o.bugun} dk içinde${t.ihracat ? ' • birim ${t.fiyat.toStringAsFixed(1)} \$' : ''}',
             dugmeler: [
               _Dugme('REDDET', () => o.siparisReddet(s, t), renk: kirmizi),
               _Dugme('KABUL', d.siparisler.length >= 4 ? null : () => _sonuc(o.siparisKabul(s, t), 'Sipariş alındı.'), renk: yesil),
@@ -676,9 +676,9 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final i in s.raftakiler) SecimCipi('${l[i].ikon} ${l[i].ad}', secili: d.urun == i, onTap: () => o.tarimUrunSec(s, i)),
         ]),
-        Text('Günlük verim rafa girer; sığmayan toptancıya satılır. Yem her gün ödenir; parasızlıkta sağlık düşer.', style: bilgiStili.copyWith(fontSize: 12)),
+        Text('Dakikalık verim rafa girer; sığmayan toptancıya satılır. Yem her dakika ödenir; parasızlıkta sağlık düşer.', style: bilgiStili.copyWith(fontSize: 12)),
         _etiket('Sürü'),
-        _Kalem('${b.birim} başı ${tl(o.hayvanFiyati(s))}', alt: 'Günlük gider ${tl(b.gunluk * o.endeks)} • hava: ${havaAdlari[d.hava]}', dugmeler: [
+        _Kalem('${b.birim} başı ${tl(o.hayvanFiyati(s))}', alt: 'Dakikalık gider ${tl(b.gunluk * o.endeks)} • hava: ${havaAdlari[d.hava]}', dugmeler: [
           _Dugme('SAT 1', d.ekili < 1 ? null : () => _sonuc(o.hayvanSat(s, 1), 'Satıldı.'), renk: kirmizi),
           _Dugme('AL 1', () => _sonuc(o.hayvanAl(s, 1), 'Alındı.'), renk: yesil),
           _Dugme('AL 5', () => _sonuc(o.hayvanAl(s, 5), 'Alındı.'), renk: yesil),
@@ -702,7 +702,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
             dugmeler: [_Dugme('HASAT ET', d.buyume < 1 ? null : () => _sonuc(o.hasatEt(s), 'Hasat yapıldı.'), renk: yesil)])
       else
         _Kalem(o.ekimMevsimi(s) ? 'Ekim zamanı' : 'Ekim mevsimi değil',
-            alt: 'Ekim: ${b.ekim.map((m) => mevsimler[m]).join(', ')} • ${b.sure} günde olgunlaşır • maliyet ${tl(o.ekimMaliyeti(s, alan, gubre))}',
+            alt: 'Ekim: ${b.ekim.map((m) => mevsimler[m]).join(', ')} • ${b.sure} dakikada olgunlaşır • maliyet ${tl(o.ekimMaliyeti(s, alan, gubre))}',
             ara: Wrap(spacing: 6, runSpacing: 6, children: [
               for (final i in s.raftakiler) SecimCipi('${l[i].ikon} ${l[i].ad}', secili: urun == i, onTap: () => _sec('tu', i)),
               for (var g = 0; g < gubreler.length; g++)
@@ -757,23 +757,23 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       _gostergeler([
         Gosterge('Randevu', _say(d.dunRandevu), Icons.event_available_rounded, yesil, alt: 'dün'),
         Gosterge('Kaçan', _say(d.dunKacan), Icons.event_busy_rounded, d.dunKacan > 0 ? turuncu : soluk, alt: 'yer yoktu'),
-        Gosterge('Kapasite', _say(o.randevuKapasitesi(s)), Icons.schedule_rounded, mavi, alt: 'günlük'),
+        Gosterge('Kapasite', _say(o.randevuKapasitesi(s)), Icons.schedule_rounded, mavi, alt: 'dakikalık'),
       ]),
-      _Kalem('Online randevu sistemi', alt: 'Kaçan müşterinin bir kısmını başka saate alır (+%8). Aylık ${tl(o.randevuSistemiUcreti())}.',
+      _Kalem('Online randevu sistemi', alt: 'Kaçan müşterinin bir kısmını başka saate alır (+%8). 30 dakikada ${tl(o.randevuSistemiUcreti())}.',
           sag: Switch(value: d.sistem, onChanged: (v) => o.randevuSistemi(s, v))),
       _etiket('Kadro'),
       for (var i = 0; i < d.uzmanlar.length; i++)
         _Kalem(i == 0 ? 'Sen' : '${ad[0].toUpperCase()}${ad.substring(1)} $i',
-            alt: i == 0 ? 'Maaş yok' : 'Aylık ${tl(o.uzmanMaasi(d.uzmanlar[i]))}',
+            alt: i == 0 ? 'Maaş yok' : '${tl(o.uzmanMaasi(d.uzmanlar[i]))} / 30 dk',
             sag: Yildizlar(d.uzmanlar[i]),
             dugmeler: [
               if (i > 0) _Dugme('ÇIKAR', () => o.uzmanCikar(s, i), renk: kirmizi),
               _Dugme('EĞİT ${tl(o.egitimUcreti(d.uzmanlar[i]))}', d.uzmanlar[i] >= 5 ? null : () => _sonuc(o.uzmanEgit(s, i), 'Eğitim tamamlandı.')),
             ]),
       _etiket('Adaylar'),
-      if (d.adaylar.isEmpty) _bos('Yeni aday birkaç gün içinde gelir.'),
+      if (d.adaylar.isEmpty) _bos('Yeni aday birkaç dakika içinde gelir.'),
       for (var i = 0; i < d.adaylar.length; i++)
-        _Kalem('Aday ${i + 1}', alt: 'Aylık ${tl(o.uzmanMaasi(d.adaylar[i]))}', sag: Yildizlar(d.adaylar[i]), dugmeler: [
+        _Kalem('Aday ${i + 1}', alt: '${tl(o.uzmanMaasi(d.adaylar[i]))} / 30 dk', sag: Yildizlar(d.adaylar[i]), dugmeler: [
           _Dugme('İŞE AL', d.uzmanlar.length >= o.enFazlaUzman(s) ? null : () => _sonuc(o.uzmanAl(s, i), 'İşe başladı.'), renk: yesil),
         ]),
       Text('Yetenekli kadro hem daha çok randevu verir hem memnuniyeti artırır; yüksek fiyata daha kolay müşteri gelir.', style: bilgiStili.copyWith(fontSize: 12)),
@@ -798,7 +798,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       ]),
       _etiket('Reklam'),
       Wrap(spacing: 6, runSpacing: 6, children: [
-        for (var r = 0; r <= 3; r++) SecimCipi(r == 0 ? 'Yok' : '$r. seviye', secili: d.reklam == r, alt: r == 0 ? null : '${tl(o.eReklamGideri(s, r))}/gün', onTap: () => o.eReklamAyarla(s, r)),
+        for (var r = 0; r <= 3; r++) SecimCipi(r == 0 ? 'Yok' : '$r. seviye', secili: d.reklam == r, alt: r == 0 ? null : '${tl(o.eReklamGideri(s, r))}/dk', onTap: () => o.eReklamAyarla(s, r)),
       ]),
       _etiket('Kargo'),
       Wrap(spacing: 6, children: [
@@ -806,7 +806,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
         SecimCipi('Hızlı', secili: d.hizliKargo, alt: '${tl(o.kargoUcreti(true))}, iade %6', onTap: () => o.kargoAyarla(s, true)),
       ]),
       const SizedBox(height: 8),
-      Text('Tahmini günlük online istek: ${_say(o.onlineTalep(s))} ${s.meslek.sektor.urun}. Tam e-ticaret sistemi ilerideki pakette gelecek.',
+      Text('Tahmini dakikalık online istek: ${_say(o.onlineTalep(s))} ${s.meslek.sektor.urun}. Tam e-ticaret sistemi ilerideki pakette gelecek.',
           style: bilgiStili.copyWith(fontSize: 12)),
     ];
   }
@@ -827,12 +827,12 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       _etiket('Paketler'),
       if (d.paketler.isEmpty) _bos('Otel anlaşmasından paket oluştur.'),
       for (final p in d.paketler)
-        _Kalem('${ilBul(p.plaka).ad} • ${p.gece} gece • ${p.kalkis - o.bugun} gün sonra', alt: '${p.satilanKisi}/${p.kontenjan} kişi • kişi başı ${tl(p.fiyat)} (maliyet ${tl(p.maliyet)})',
+        _Kalem('${ilBul(p.plaka).ad} • ${p.gece} gece • ${p.kalkis - o.bugun} dk sonra', alt: '${p.satilanKisi}/${p.kontenjan} kişi • kişi başı ${tl(p.fiyat)} (maliyet ${tl(p.maliyet)})',
             ara: Ilerleme(p.satilan / p.kontenjan, renk: yesil)),
       _etiket('Otel anlaşmaları'),
       for (final a in d.anlasmalar)
-        _Kalem('${ilBul(a.plaka).ad} • ${a.kontenjan} kişi/gün${a.garantili ? ' • garantili' : ''}',
-            alt: 'Gece ${tl(a.gece)} • boş ${o.bosKontenjan(d, a)} • ${a.bitis - o.bugun} gün • paket maliyeti ${tl(o.paketMaliyeti(s, a, gece))}',
+        _Kalem('${ilBul(a.plaka).ad} • ${a.kontenjan} kişi/dk${a.garantili ? ' • garantili' : ''}',
+            alt: 'Gece ${tl(a.gece)} • boş ${o.bosKontenjan(d, a)} • ${a.bitis - o.bugun} dk • paket maliyeti ${tl(o.paketMaliyeti(s, a, gece))}',
             dugmeler: [
               _Dugme('PAKET YAP', o.bosKontenjan(d, a) <= 0 ? null : () => _sonuc(o.paketOlustur(s, a, gece: gece, kontenjan: o.bosKontenjan(d, a), fiyatCarpani: carpan), 'Paket satışa çıktı.'),
                   renk: yesil),
@@ -852,7 +852,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
         SecimCipi('Garantili', secili: gar, alt: '%15 ucuz, peşin', onTap: () => _sec('tg', 1)),
       ]),
       const SizedBox(height: 8),
-      _Kalem('${ilBul(il).ad}: gece ${tl(o.otelGeceFiyati(s, il, garantili: gar))}', alt: '60 gün geçerli. Kendi konaklama şuben olan ilde oda %25 ucuz.', dugmeler: [
+      _Kalem('${ilBul(il).ad}: gece ${tl(o.otelGeceFiyati(s, il, garantili: gar))}', alt: '60 dk geçerli. Kendi konaklama şuben olan ilde oda %25 ucuz.', dugmeler: [
         _Dugme('ANLAŞ', () => _sonuc(o.otelAnlasmasiYap(s, il, kont, garantili: gar), 'Anlaşma imzalandı.'), renk: yesil),
       ]),
     ];
@@ -864,12 +864,12 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
     final (adlar, abonelik, malzeme) = projeBilgisi(s.meslekAdi);
     return [
       _gostergeler([
-        Gosterge('Ekip gücü', _say(o.ekipGucu(s)), Icons.bolt_rounded, mavi, alt: 'puan/gün'),
+        Gosterge('Ekip gücü', _say(o.ekipGucu(s)), Icons.bolt_rounded, mavi, alt: 'puan/dk'),
         Gosterge('Abone', '${d.aboneler}', Icons.autorenew_rounded, yesil, alt: abonelik),
-        Gosterge('Düzenli', tl(d.aylikAbonelik), Icons.payments_rounded, altin, alt: 'aylık'),
+        Gosterge('Düzenli', tl(d.aylikAbonelik), Icons.payments_rounded, altin, alt: '30 dakikalık'),
       ]),
       _etiket('Ekip'),
-      _Kalem('Çalışan: ${d.calisan} (+ sen)', alt: 'Aylık ${tl(o.projeCalisanMaasi(s))} • yetenek', sag: Yildizlar(d.yetenek), dugmeler: [
+      _Kalem('Çalışan: ${d.calisan} (+ sen)', alt: '${tl(o.projeCalisanMaasi(s))} / 30 dk • yetenek', sag: Yildizlar(d.yetenek), dugmeler: [
         _Dugme('ÇIKAR', d.calisan <= 0 ? null : () => o.projeCalisanCikar(s), renk: kirmizi),
         _Dugme('EĞİT ${tl(o.ekipEgitimUcreti(s))}', d.yetenek >= 5 ? null : () => _sonuc(o.ekipEgit(s), 'Ekip eğitildi.')),
         _Dugme('İŞE AL', d.calisan >= o.ekipSiniri(s) ? null : () => _sonuc(o.projeCalisanAl(s), 'Yeni çalışan başladı.'), renk: yesil),
@@ -877,12 +877,12 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       _etiket('Süren projeler'),
       if (d.projeler.isEmpty) _bos('Proje yok.'),
       for (final p in d.projeler)
-        _Kalem(adlar[p.ad % adlar.length], alt: '${_say(p.yapilan)}/${_say(p.is_)} puan • ${tl(p.bedel)} • teslim ${p.termin - o.bugun} gün',
+        _Kalem(adlar[p.ad % adlar.length], alt: '${_say(p.yapilan)}/${_say(p.is_)} puan • ${tl(p.bedel)} • teslim ${p.termin - o.bugun} dk',
             ara: Ilerleme(p.yapilan / p.is_, renk: p.termin < o.bugun ? kirmizi : yesil)),
       _etiket('Teklifler'),
       for (final t in d.teklifler)
         _Kalem(adlar[t.ad % adlar.length],
-            alt: '${_say(t.is_)} puan • ${tl(t.bedel)} • ${t.termin - o.bugun} gün${malzeme > 0 ? ' • malzeme peşin ${tl(t.bedel * malzeme)}' : ''}',
+            alt: '${_say(t.is_)} puan • ${tl(t.bedel)} • ${t.termin - o.bugun} dk${malzeme > 0 ? ' • malzeme peşin ${tl(t.bedel * malzeme)}' : ''}',
             dugmeler: [
               _Dugme('REDDET', () => o.projeReddet(s, t), renk: kirmizi),
               _Dugme('KABUL', d.projeler.length >= o.projeSiniri(s) ? null : () => _sonuc(o.projeKabul(s, t), 'Proje başladı.'), renk: yesil),
@@ -898,17 +898,17 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
     return [
       _gostergeler([
         Gosterge(ad, '${d.uye.floor()}/${o.uyeKontenjani(s)}', Icons.groups_rounded, mavi, alt: 'kontenjan'),
-        Gosterge('Aylık', tl(d.uye * o.aidatTL(s)), Icons.payments_rounded, yesil, alt: 'gelir'),
+        Gosterge('30 dakikalık', tl(d.uye * o.aidatTL(s)), Icons.payments_rounded, yesil, alt: 'gelir'),
         Gosterge('Dönem', _yuzde(kayitDonemi(s.meslekAdi, o.tarih.ay)), Icons.calendar_month_rounded, altin, alt: 'kayıt isteği'),
       ]),
       Satir('Dün kayıt / ayrılan', '${_say(d.dunKayit)} / ${_say(d.dunAyrilan)}'),
-      _etiket('Aylık ücret'),
+      _etiket('30 dakikalık ücret'),
       Wrap(spacing: 6, runSpacing: 6, children: [
         for (final c in const [0.8, 1.0, 1.2, 1.5]) SecimCipi(_yuzde(c), secili: (d.aidat - c).abs() < 0.01, onTap: () => o.aidatAyarla(s, c)),
       ]),
       Text('Ücret ${tl(o.aidatTL(s))}. Pahalı ücret yeni kaydı azaltır, ayrılanı artırır.', style: bilgiStili.copyWith(fontSize: 12)),
       _etiket('Eğitmen'),
-      _Kalem('Eğitmen: ${d.egitmen} (sen dahil)', alt: 'Her eğitmen ${uyelikBilgisi(s.meslekAdi).$1} $ad kontenjan açar • aylık ${tl(o.egitmenMaasi())}', dugmeler: [
+      _Kalem('Eğitmen: ${d.egitmen} (sen dahil)', alt: 'Her eğitmen ${uyelikBilgisi(s.meslekAdi).$1} $ad kontenjan açar • maaşı ${tl(o.egitmenMaasi())} / 30 dk', dugmeler: [
         _Dugme('ÇIKAR', d.egitmen <= 1 ? null : () => o.egitmenCikar(s), renk: kirmizi),
         _Dugme('İŞE AL', d.egitmen >= o.enFazlaEgitmen(s) ? null : () => _sonuc(o.egitmenAl(s), 'Eğitmen başladı.'), renk: yesil),
       ]),

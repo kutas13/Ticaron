@@ -395,7 +395,7 @@ class YatirimAraclariSayfasi extends StatelessWidget {
             child: Column(children: [
               for (final g in vadeliVadeler.keys)
                 Row(children: [
-                  SizedBox(width: 64, child: Text('$g gün', style: const TextStyle(fontWeight: FontWeight.w700))),
+                  SizedBox(width: 64, child: Text('$g dk', style: const TextStyle(fontWeight: FontWeight.w700))),
                   Expanded(
                     child: Wrap(alignment: WrapAlignment.end, children: [
                   for (final i in [0, 1, 4])
@@ -404,7 +404,7 @@ class YatirimAraclariSayfasi extends StatelessWidget {
                             ? () => alttanAc(
                                 context,
                                 (_) => TutarFormu(
-                                    baslik: '${bankaKurumlari[i].kisa} $g gün vadeli',
+                                    baslik: '${bankaKurumlari[i].kisa} $g dk vadeli',
                                     alt: 'Yıllık ${yuzde(o.vadeliFaizi(i, g))} brüt • %15 stopaj',
                                     buton: 'HESAP AÇ',
                                     enCok: kasa,
@@ -422,7 +422,7 @@ class YatirimAraclariSayfasi extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${bankaKurumlari[v.banka].kisa} • ${tl(v.tutar)}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text('${yuzde(v.faiz)} • ${max(0, v.bitis - o.bugun)} gün kaldı • net faiz ${tl(v.netFaiz)}', style: bilgiStili.copyWith(fontSize: 11.5)),
+                      Text('${yuzde(v.faiz)} • ${max(0, v.bitis - o.bugun)} dk kaldı • net faiz ${tl(v.netFaiz)}', style: bilgiStili.copyWith(fontSize: 11.5)),
                     ]),
                   ),
                   TextButton(onPressed: () => o.vadeliBoz(v), child: const Text('Boz')),
@@ -503,7 +503,7 @@ class YatirimAraclariSayfasi extends StatelessWidget {
             child: Column(children: [
               for (final g in tahvilVadeleri.keys)
                 Row(children: [
-                  Expanded(child: Text(g < 360 ? '$g gün bono' : '${g ~/ 360} yıl tahvil', style: const TextStyle(fontWeight: FontWeight.w700))),
+                  Expanded(child: Text(g < 360 ? '$g dk bono' : '${g ~/ 360} yıl tahvil', style: const TextStyle(fontWeight: FontWeight.w700))),
                   Text(yuzde(o.tahvilFaizi(g)), style: const TextStyle(fontFeatures: rakam)),
                   TextButton(
                     onPressed: kasa >= 1000 && b.tahviller.length < enCokTahvil
@@ -511,7 +511,7 @@ class YatirimAraclariSayfasi extends StatelessWidget {
                             context,
                             (_) => TutarFormu(
                                 baslik: 'Tahvil al',
-                                alt: '$g gün • kupon ${yuzde(o.tahvilFaizi(g))}',
+                                alt: '$g dk • kupon ${yuzde(o.tahvilFaizi(g))}',
                                 buton: 'AL',
                                 enCok: kasa,
                                 bilgi: (t) => 'Vadede ${tl(t * (1 + o.tahvilFaizi(g) * g / 360))} (stopaj öncesi)',
@@ -526,7 +526,7 @@ class YatirimAraclariSayfasi extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${tl(t.nominal)} • kupon ${yuzde(t.kupon)}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text('Değer ${tl(o.tahvilDegeri(t))} • ${max(0, t.bitis - o.bugun)} gün kaldı', style: bilgiStili.copyWith(fontSize: 11.5)),
+                      Text('Değer ${tl(o.tahvilDegeri(t))} • ${max(0, t.bitis - o.bugun)} dk kaldı', style: bilgiStili.copyWith(fontSize: 11.5)),
                     ]),
                   ),
                   TextButton(onPressed: () => o.tahvilSat(t), child: const Text('Sat')),

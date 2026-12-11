@@ -146,7 +146,7 @@ extension DisTicaretOps on Oyun {
     final varis = bugun + t.sure + gecikme;
     para -= t.pesin;
     d.sevkiyatlar.add(DisSevkiyat(id, true, u.id, mal, miktar, t.konteyner, mod, bugun, hedef.plaka, t.birimTaban, t.kur, kilit, yer, -1, 0, bugun + t.sure, varis, t.pesin));
-    _haber('🚢', '${u.ad}\'dan ${malAdi(mal).toLowerCase()} siparişi verildi (${t.konteyner} ${tasimaTipleri[mod]!.birim}, tahmini ${t.sure} gün).');
+    _haber('🚢', '${u.ad}\'dan ${malAdi(mal).toLowerCase()} siparişi verildi (${t.konteyner} ${tasimaTipleri[mod]!.birim}, tahmini ${t.sure} dk).');
     _bildir();
     return null;
   });
@@ -211,7 +211,7 @@ extension DisTicaretOps on Oyun {
       d.talepEkle(u.id, mal, disPencere, adet);
     }
     d.sevkiyatlar.add(DisSevkiyat(id, false, u.id, mal, adet, t.konteyner, mod, bugun, kaynak.plaka, t.birimTaban, t.kur, false, null, sozlesme, ayr.$2, bugun + t.sure, bugun + t.sure + gecikme, t.pesin));
-    _haber('📦', '${malAdi(mal)} ihracatı yola çıktı: ${u.ad}, ${t.konteyner} ${tasimaTipleri[mod]!.birim}, tahmini ${t.sure} gün.');
+    _haber('📦', '${malAdi(mal)} ihracatı yola çıktı: ${u.ad}, ${t.konteyner} ${tasimaTipleri[mod]!.birim}, tahmini ${t.sure} dk.');
     _bildir();
     return null;
   });
@@ -236,7 +236,7 @@ extension DisTicaretOps on Oyun {
     if (fiyat <= 0) return 'Teklif şu an değerlendirilemiyor.';
     d.kabul.add(id);
     d.sozlesmeler.add(DisSozlesme(id, t.ulke, t.mal, t.miktar, fiyat, bugun, bugun + t.sure));
-    _haber('📝', '${ulkeBul(t.ulke).ad} ile ${malAdi(t.mal).toLowerCase()} ihracat sözleşmesi imzalandı (${t.sure} gün içinde).');
+    _haber('📝', '${ulkeBul(t.ulke).ad} ile ${malAdi(t.mal).toLowerCase()} ihracat sözleşmesi imzalandı (${t.sure} dk içinde).');
     _bildir();
     return null;
   }
@@ -304,7 +304,7 @@ extension DisTicaretOps on Oyun {
     d.sevkiyatlar.remove(s);
     d.kayitEkle(DisKayit(true, s.ulke, s.mal, s.miktar, maliyet, s.miktar * malDegeri(s.mal, s.il) - maliyet, bugun));
     final gecikti = s.varis > s.tahmin;
-    _haber('🚚', '${malAdi(s.mal)} ithalatı ulaştı${gecikti ? ' (${s.varis - s.tahmin} gün gecikmeli)' : ''}: ${s.miktar.floor()} ${malBirimi(s.mal)}, birim maliyet ${tl(birim)}.');
+    _haber('🚚', '${malAdi(s.mal)} ithalatı ulaştı${gecikti ? ' (${s.varis - s.tahmin} dk gecikmeli)' : ''}: ${s.miktar.floor()} ${malBirimi(s.mal)}, birim maliyet ${tl(birim)}.');
   });
 
   void _ihracatGeldi(DisSevkiyat s) => _kalemle('distic', () {

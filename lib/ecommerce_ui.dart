@@ -173,11 +173,11 @@ class _EticaretSayfasiState extends State<EticaretSayfasi> {
       Row(children: [
         Expanded(child: Gosterge('Bu ay kâr', isaretli(e.ayKar, tl), Icons.trending_up_rounded, e.ayKar >= 0 ? yesil : kirmizi, alt: '${e.aySiparis} sipariş')),
         const SizedBox(width: 8),
-        Expanded(child: Gosterge('Teslim süresi', '${e.ortTeslim.toStringAsFixed(1).replaceAll('.', ',')} gün', Icons.schedule_rounded, e.ortTeslim <= 3 ? yesil : (e.ortTeslim <= 5 ? altin : kirmizi), alt: 'bu ay ortalama')),
+        Expanded(child: Gosterge('Teslim süresi', '${e.ortTeslim.toStringAsFixed(1).replaceAll('.', ',')} dk', Icons.schedule_rounded, e.ortTeslim <= 3 ? yesil : (e.ortTeslim <= 5 ? altin : kirmizi), alt: 'bu ay ortalama')),
       ]),
       if (o.eGecikmeEki > 0) ...[
         const SizedBox(height: 8),
-        Kutu(kenar: turuncu, child: Text('Teslimat gecikmesi: kargolar ${o.eGecikmeEki.round()} gün geç ulaşıyor.', style: bilgiStili)),
+        Kutu(kenar: turuncu, child: Text('Teslimat gecikmesi: kargolar ${o.eGecikmeEki.round()} dk geç ulaşıyor.', style: bilgiStili)),
       ],
       if (e.dunKacan > 0) ...[
         const SizedBox(height: 8),
@@ -267,7 +267,7 @@ class _EticaretSayfasiState extends State<EticaretSayfasi> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(f.ad, style: baslikStili),
                     Text(
-                      '${f.aciklama} • sipariş başı ${tl(kargoUcretiHesapla(ornekKm, f, o.endeks, anlasma: e.anlasmalar.contains(f.id)))} • ${teslimGunu(ornekKm, f)} gün',
+                      '${f.aciklama} • sipariş başı ${tl(kargoUcretiHesapla(ornekKm, f, o.endeks, anlasma: e.anlasmalar.contains(f.id)))} • ${teslimGunu(ornekKm, f)} dk',
                       style: bilgiStili,
                     ),
                   ]),
@@ -304,7 +304,7 @@ class _EticaretSayfasiState extends State<EticaretSayfasi> {
               SecimCipi(ad, secili: (e.reklam - v).abs() < 1, onTap: () => o.eMReklamAyarla(v), renk: mavi),
           ]),
           const SizedBox(height: 8),
-          Text('Günlük bütçe ${tl(e.reklam)}. Getiri azalır: bütçeyi iki katlamak trafiği iki katlamaz.', style: bilgiStili),
+          Text('Dakikalık bütçe ${tl(e.reklam)}. Getiri azalır: bütçeyi iki katlamak trafiği iki katlamaz.', style: bilgiStili),
         ]),
       ),
       Theme(
@@ -336,7 +336,7 @@ class _EticaretSayfasiState extends State<EticaretSayfasi> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(f.ad),
-                    subtitle: Text('Aylık ${tl(f.aylik * o.endeks)}', style: bilgiStili),
+                    subtitle: Text('${tl(f.aylik * o.endeks)} / 30 dk', style: bilgiStili),
                     value: e.anlasmalar.contains(f.id),
                     onChanged: (_) => o.eAnlasmaDegistir(f.id),
                   ),
@@ -380,7 +380,7 @@ class _EticaretSayfasiState extends State<EticaretSayfasi> {
       const Bolum('Puan neye bağlı?'),
       const Kutu(
         child: Text(
-          'Teslim süresi (3 günden sonra düşer), fiyat (piyasanın üstü), kargo ücreti, iade oranı ve stoksuzluk puanı belirler. '
+          'Teslim süresi (3 dakikadan sonra düşer), fiyat (piyasanın üstü), kargo ücreti, iade oranı ve stoksuzluk puanı belirler. '
           'Hızlı kargo, yakın depo ve yeterli stok puanı yükseltir; yüksek puan talebi artırır ve komisyonu düşürür.',
           style: bilgiStili,
         ),

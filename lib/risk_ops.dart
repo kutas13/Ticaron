@@ -456,7 +456,7 @@ extension RiskOps on Oyun {
     final s = policeSorunu(t);
     if (s != null) return s;
     riskDurumu.policeler.add(Police(t, teminat.clamp(0, 2), muafiyet.clamp(0, 2), bugun));
-    _haber('📄', '${t.bilgi.ad} yaptırıldı. Kapsam $sigortaBeklemeGunu gün sonra başlar.');
+    _haber('📄', '${t.bilgi.ad} yaptırıldı. Kapsam $sigortaBeklemeGunu dk sonra başlar.');
     _bildir();
     return null;
   }
@@ -465,7 +465,7 @@ extension RiskOps on Oyun {
   String? policeDegistir(SigortaTuru t, int teminat, int muafiyet) {
     final p = riskDurumu.police(t);
     if (p == null) return 'Poliçe yok.';
-    if (p.kilitli(bugun)) return 'Hasardan sonra $sigortaAyarKilidi gün ayar değişmez.';
+    if (p.kilitli(bugun)) return 'Hasardan sonra $sigortaAyarKilidi dk ayar değişmez.';
     if (p.teminat == teminat && p.muafiyet == muafiyet) return null;
     if (teminat > p.teminat || muafiyet > p.muafiyet) p.baslangic = bugun;
     p
@@ -496,7 +496,7 @@ extension RiskOps on Oyun {
           p
             ..askida = false
             ..baslangic = bugun;
-          _haber('📄', '${p.tur.bilgi.ad} yeniden başladı; kapsam $sigortaBeklemeGunu gün sonra.');
+          _haber('📄', '${p.tur.bilgi.ad} yeniden başladı; kapsam $sigortaBeklemeGunu dk sonra.');
         }
         p.hasarsizAy++;
       } else if (!p.askida) {

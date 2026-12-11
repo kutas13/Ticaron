@@ -106,7 +106,7 @@ class FabrikalarBolumu extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(child: Gosterge('Üretimde', '$calisan', Icons.precision_manufacturing_rounded, yesil, alt: 'fabrika')),
           const SizedBox(width: 10),
-          Expanded(child: Gosterge('Aylık gider', tl(gider), Icons.receipt_long_rounded, kirmizi, alt: 'tam çalışırken')),
+          Expanded(child: Gosterge('30 dakikalık gider', tl(gider), Icons.receipt_long_rounded, kirmizi, alt: 'tam çalışırken')),
         ]),
         const SizedBox(height: 12),
         for (final f in o.fabrikalar) Padding(padding: const EdgeInsets.only(bottom: 10), child: FabrikaKarti(o, f)),
@@ -341,13 +341,13 @@ class FabrikaSayfasi extends StatelessWidget {
             ),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: Gosterge('Ayda üretim', miktarYazi(aylik), Icons.precision_manufacturing_rounded, mavi, alt: malBirimi(r.cikti))),
+            Expanded(child: Gosterge('30 dk üretim', miktarYazi(aylik), Icons.precision_manufacturing_rounded, mavi, alt: malBirimi(r.cikti))),
             const SizedBox(width: 8),
             Expanded(
                 child: Gosterge('Birim maliyet', tlKurus(bm.toplam), Icons.calculate_rounded, bm.toplam <= deger ? yesil : kirmizi,
                     alt: 'piyasa ${tlKurus(deger)}')),
             const SizedBox(width: 8),
-            Expanded(child: Gosterge('Aylık kâr', tl(kar), Icons.trending_up_rounded, kar >= 0 ? yesil : kirmizi, alt: 'piyasa değeriyle')),
+            Expanded(child: Gosterge('30 dakikalık kâr', tl(kar), Icons.trending_up_rounded, kar >= 0 ? yesil : kirmizi, alt: 'piyasa değeriyle')),
           ]),
           _etiketYazi('NE ÜRETİLSİN'),
           Wrap(spacing: 8, runSpacing: 8, children: [

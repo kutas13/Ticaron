@@ -433,7 +433,7 @@ class _MarkaFormuState extends State<_MarkaFormu> {
           const SizedBox(height: 6),
           Text('Giriş bedeli: ${tl(k.giris)}', style: const TextStyle(fontSize: 13)),
           Slider(value: k.giris.clamp(0.0, 50000000.0), min: 0, max: 50000000, onChanged: (v) => setState(() => k.giris = (v / 10000).roundToDouble() * 10000)),
-          Text('Aylık sabit ücret: ${tl(k.aylik)}', style: const TextStyle(fontSize: 13)),
+          Text('Sabit ücret: ${tl(k.aylik)}', style: const TextStyle(fontSize: 13)),
           Slider(value: k.aylik.clamp(0.0, 5000000.0), min: 0, max: 5000000, onChanged: (v) => setState(() => k.aylik = (v / 1000).roundToDouble() * 1000)),
           Text('Ciro komisyonu: ${_oran(k.royalty)}', style: const TextStyle(fontSize: 13)),
           Slider(value: k.royalty, min: 0, max: frEnCokRoyalty, divisions: 30, onChanged: (v) => setState(() => k.royalty = (v * 200).round() / 200)),

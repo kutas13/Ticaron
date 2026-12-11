@@ -154,7 +154,7 @@ class _GayrimenkulSayfasiState extends State<GayrimenkulSayfasi> {
                   Expanded(child: Gosterge('Toplam değer', tl(o.gayrimenkulDegeri), Icons.account_balance_rounded, altin, alt: 'şirket değerine dahil')),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Gosterge('Aylık net', tl(o.gmAylikKira - o.gmAylikGider), Icons.payments_rounded, o.gmAylikKira - o.gmAylikGider >= 0 ? yesil : kirmizi,
+                    child: Gosterge('30 dakikalık net', tl(o.gmAylikKira - o.gmAylikGider), Icons.payments_rounded, o.gmAylikKira - o.gmAylikGider >= 0 ? yesil : kirmizi,
                         alt: 'kira ${tl(o.gmAylikKira)}'),
                   ),
                 ]),
@@ -232,7 +232,7 @@ class _GayrimenkulSayfasiState extends State<GayrimenkulSayfasi> {
                   Text(tl(o.mulkDegeri(m)), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, fontFeatures: rakam)),
                   Builder(builder: (_) {
                     final k = o.mulkAylikKira(m);
-                    return Text(k > 0 ? '+${tl(k)}/ay' : 'kira yok', style: TextStyle(color: k > 0 ? yesil : soluk, fontSize: 11));
+                    return Text(k > 0 ? '+${tl(k)} / 30 dk' : 'kira yok', style: TextStyle(color: k > 0 ? yesil : soluk, fontSize: 11));
                   }),
                 ]),
               ]),
@@ -333,7 +333,7 @@ class _GayrimenkulSayfasiState extends State<GayrimenkulSayfasi> {
   }
 
   Widget _projeKarti(Oyun o, GmProje p) {
-    final bitis = p.ruhsat > 0 ? 'Ruhsat: ${p.ruhsat} gün' : 'Kalan ≈ ${max(0, ((1 - p.ilerleme) * p.sure / max(0.1, o.gmInsaatHizi)).ceil())} gün';
+    final bitis = p.ruhsat > 0 ? 'Ruhsat: ${p.ruhsat} dk' : 'Kalan ≈ ${max(0, ((1 - p.ilerleme) * p.sure / max(0.1, o.gmInsaatHizi)).ceil())} dk';
     final onEnCok = o.onSatisEnCok(p);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -426,7 +426,7 @@ class _GayrimenkulSayfasiState extends State<GayrimenkulSayfasi> {
         padding: const EdgeInsets.all(12),
         child: Column(children: [
           Satir('Brüt inşaat', _alan(plan.brut, plan.adet), alt: 'emsal ×${b.emsal.toString().replaceAll('.', ',')}'),
-          Satir('Süre', '${plan.ruhsat} gün ruhsat + ${plan.sure} gün', alt: o.gmMuteahhitSayisi > 0 ? 'kendi müteahhit şuben hızlandırır' : 'müteahhit şuben yok: taşeronla daha yavaş ve pahalı'),
+          Satir('Süre', '${plan.ruhsat} dk ruhsat + ${plan.sure} dk', alt: o.gmMuteahhitSayisi > 0 ? 'kendi müteahhit şuben hızlandırır' : 'müteahhit şuben yok: taşeronla daha yavaş ve pahalı'),
           Satir('Arsa değeri', tl(plan.arsaDegeri)),
           Satir('Malzeme (piyasa)', tl(plan.malzemeTutari), alt: [for (final e in plan.malzeme.entries) '${malAdi(e.key)} ${_sayi(e.value)}'].join(' • ')),
           Satir('İşçilik + diğer', tl(plan.iscilik + plan.diger)),
@@ -525,11 +525,11 @@ class _MulkSayfasiState extends State<MulkSayfasi> {
               Satir('Güncel değer', tl(deger), kalin: true),
               Satir('Defter maliyeti', tl(m.maliyet)),
               Satir('Değer farkı', isaretli(kar, tl), renk: kar >= 0 ? yesil : kirmizi, alt: 'enflasyon, il büyümesi ve haberler etkiler'),
-              if (b.yapi) Satir('Bakım durumu', _yuzde(m.durum, 0), alt: 'aylık bakım ödenirse yükselir; değeri ve kirayı etkiler'),
+              if (b.yapi) Satir('Bakım durumu', _yuzde(m.durum, 0), alt: '30 dakikalık bakım ödenirse yükselir; değeri ve kirayı etkiler'),
               const Divider(color: cizgi, height: 14),
               Satir('Yıllık kira getirisi', _yuzde(o.kiraGetirisi(m.tur, m.plaka) * o.mulkDoluluk(m.tur, m.plaka))),
-              Satir('Aylık kira geliri', tl(o.mulkAylikKira(m)), renk: yesil, alt: b.konut ? 'konut kirası KDV\'siz' : (b.yapi ? 'KDV hariç' : null)),
-              Satir('Aylık bakım + vergi', '-${tl(o.mulkAylikBakim(m) + o.mulkAylikVergi(m))}', renk: kirmizi),
+              Satir('30 dakikalık kira geliri', tl(o.mulkAylikKira(m)), renk: yesil, alt: b.konut ? 'konut kirası KDV\'siz' : (b.yapi ? 'KDV hariç' : null)),
+              Satir('30 dakikalık bakım + vergi', '-${tl(o.mulkAylikBakim(m) + o.mulkAylikVergi(m))}', renk: kirmizi),
             ]),
           ),
           const SizedBox(height: 10),

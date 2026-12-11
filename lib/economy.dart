@@ -31,6 +31,10 @@ const temelBrutKar = 180000.0;
 const temelKira = 22000.0;
 const temelFatura = 4500.0;
 const temelSubeAcilis = 400000.0;
+const ikinciSubeIndirimi = 0.7;
+
+/// Depo, fabrika, borsa gibi ileri ekranlar ikinci şubeyle ya da bu değerde görünür.
+const ileriEkranDegeri = 1500000.0;
 
 /// Her yeni şube bir öncekinden bu kat pahalıdır; arka arkaya şube açılamasın.
 const subeZamKatsayisi = 1.7;

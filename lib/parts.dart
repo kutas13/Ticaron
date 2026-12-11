@@ -181,3 +181,24 @@ void bildir(BuildContext context, String yazi, {IconData ikon = Icons.info_round
       Expanded(child: Text(yazi)),
     ])));
 }
+
+/// İleri bölümlerin henüz gizli olduğunu söyleyen kart.
+class SonraAcilir extends StatelessWidget {
+  final String neler;
+  const SonraAcilir(this.neler, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Kutu(
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          const Icon(Icons.lock_rounded, color: soluk),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('İkinci şubeni açınca', style: baslikStili.copyWith(fontSize: 14)),
+              Text('$neler açılır.', style: bilgiStili.copyWith(fontSize: 12)),
+            ]),
+          ),
+        ]),
+      );
+}

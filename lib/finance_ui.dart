@@ -59,7 +59,7 @@ class FinansSayfasi extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 12),
-      MuhasebeOzetKarti(o),
+      if (o.ileriEkranlar) MuhasebeOzetKarti(o),
       const Bolum('Banka', alt: 'Kredi ve mevduat'),
       Kutu(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -144,6 +144,10 @@ class FinansSayfasi extends StatelessWidget {
         ]),
       ),
       GelismisBankaKarti(o),
+      if (!o.ileriEkranlar && o.borsa.toplam <= 0) ...[
+        const SizedBox(height: 12),
+        const SonraAcilir('Borsa, yatırım fonları, muhasebe ve haberler'),
+      ] else ...[
       Bolum('Borsa', alt: 'Hayali şirketler • komisyon %0,2'),
       Kutu(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -263,6 +267,7 @@ class FinansSayfasi extends StatelessWidget {
               ),
           ]),
         ),
+      ],
       ],
     ]);
   }

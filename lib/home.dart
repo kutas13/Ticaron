@@ -711,6 +711,7 @@ class DukkanSayfasi extends StatefulWidget {
 
 class _DukkanSayfasiState extends State<DukkanSayfasi> {
   final Set<String> _acik = {};
+  bool _hepsi = false;
 
   @override
   Widget build(BuildContext context) {
@@ -723,6 +724,8 @@ class _DukkanSayfasiState extends State<DukkanSayfasi> {
     return ListView(padding: sayfaBoslugu, children: [
       if (o.odulHazir(DateTime.now())) _GunlukOdul(o, kutla),
       if (o.gorev != null) _GorevKarti(o, kutla),
+      // Tek dükkanda zincir listesi ve "seçili şube" başlığı gereksiz.
+      if (o.subeler.length > 1) ...[
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
         child: Row(children: [
@@ -743,6 +746,7 @@ class _DukkanSayfasiState extends State<DukkanSayfasi> {
           Text(s.il.ad, style: bilgiStili),
         ]),
       ),
+      ],
       DukkanSahnesi(o),
       for (final x in olaylar)
         Padding(
@@ -776,15 +780,25 @@ class _DukkanSayfasiState extends State<DukkanSayfasi> {
       const SizedBox(height: 12),
       MeslekKarti(o, s),
       const SizedBox(height: 12),
-      _RafKarti(o, s),
-      const SizedBox(height: 12),
       _FiyatKarti(o, s),
+      const SizedBox(height: 12),
+      _BuyutKarti(o, s, kutla),
+      const SizedBox(height: 12),
+      OyunButonu(
+        key: const ValueKey('dahaFazla'),
+        renk: const Color(0xFF2B3463),
+        yukseklik: 48,
+        ikon: _hepsi ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+        onTap: () => setState(() => _hepsi = !_hepsi),
+        child: FittedBox(child: Text(_hepsi ? 'DAHA AZ GÖSTER' : 'RAF, REKLAM, PERSONEL, HESAPLAR')),
+      ),
+      if (_hepsi) ...[
+      const SizedBox(height: 12),
+      _RafKarti(o, s),
       const SizedBox(height: 12),
       _MemnuniyetKarti(o, s),
       const SizedBox(height: 12),
       _ReklamKarti(o, s),
-      const SizedBox(height: 12),
-      _BuyutKarti(o, s, kutla),
       const SizedBox(height: 12),
       _MulkKarti(o, s, kutla),
       const SizedBox(height: 12),
@@ -812,7 +826,40 @@ class _DukkanSayfasiState extends State<DukkanSayfasi> {
         ]),
       ),
       KadroBolumu(o, s),
+      ],
     ]);
+  }
+}
+
+/// Rafı tek dokunuşla en ucuz tedarikçiden doldurur.
+class _DoldurButonu extends StatelessWidget {
+  final Oyun o;
+  final Sube s;
+  const _DoldurButonu(this.o, this.s);
+
+  @override
+  Widget build(BuildContext context) {
+    final dolu = o.bosYer(Hedef.sube(s), s.meslek) < max(1.0, s.kapasite * 0.05);
+    final t = dolu ? null : o.dolumTeklifi(s);
+    return OyunButonu(
+      yukseklik: 54,
+      renk: yesil,
+      ikon: dolu ? Icons.check_circle_rounded : Icons.bolt_rounded,
+      onTap: t == null
+          ? null
+          : () {
+              if (o.rafiDoldur(s)) {
+                bildir(context, 'Sipariş yola çıktı, ${sureYazi(t.nakliye.sure)} içinde rafta.', ikon: Icons.local_shipping_rounded, renk: yesil);
+              }
+            },
+      child: FittedBox(
+        child: Text(t != null
+            ? 'RAFI DOLDUR • ${tl(t.pesinOdeme)}'
+            : dolu
+                ? (o.yoldaSube(s) > 0 ? 'MAL YOLDA' : 'RAF DOLU')
+                : 'PARA YETMİYOR'),
+      ),
+    );
   }
 }
 
@@ -870,9 +917,15 @@ class _StokKarti extends StatelessWidget {
           ]),
         ],
         const SizedBox(height: 14),
+        if (!o.mkTedarikGerekmez(s)) ...[
+          _DoldurButonu(o, s),
+          const SizedBox(height: 10),
+        ],
         Row(children: [
           Expanded(
             child: OyunButonu(
+              renk: const Color(0xFF2B3463),
+              yukseklik: 44,
               ikon: Icons.shopping_cart_checkout_rounded,
               onTap: () => alttanAc(context, (_) => SiparisFormu(o, hedef: Hedef.sube(s))),
               child: const Text('SİPARİŞ VER'),
@@ -898,6 +951,20 @@ class _StokKarti extends StatelessWidget {
           onTap: () => alttanAc(context, (_) => UrunStoguSayfasi(o, s)),
           child: const FittedBox(child: Text('ÜRÜN STOĞU, KURALLAR, RAPOR')),
         ),
+        if (!s.var_('mudur') && !o.mkTedarikGerekmez(s)) ...[
+          const SizedBox(height: 6),
+          TextButton.icon(
+            onPressed: () {
+              final c = calisanlar.firstWhere((c) => c.id == 'mudur');
+              if (o.iseAl(s, c)) {
+                bildir(context, 'Müdür işe başladı: raf azalınca siparişi o verecek.', ikon: Icons.badge_rounded, renk: mor);
+              }
+            },
+            icon: const Icon(Icons.badge_rounded, size: 18),
+            label: Text('Müdür al, siparişi o versin • ${tl(o.maas(calisanlar.firstWhere((c) => c.id == 'mudur')))} / 30 dk',
+                maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5)),
+          ),
+        ],
       ]),
     );
   }
@@ -1351,11 +1418,14 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
         ]),
       ),
       const SizedBox(height: 10),
-      FabrikaIlKarti(o, il),
-      const SizedBox(height: 10),
-      IlEkonomiKarti(o, il),
-      const SizedBox(height: 10),
-      RakipIlKarti(o, il),
+      if (o.ileriEkranlar) ...[
+        FabrikaIlKarti(o, il),
+        const SizedBox(height: 10),
+        IlEkonomiKarti(o, il),
+        const SizedBox(height: 10),
+        RakipIlKarti(o, il),
+      ] else
+        const SonraAcilir('Fabrika kurma, il ekonomisi ve rakipler'),
       const Bolum('Şubelerim', alt: 'Basınca Dükkan sekmesinde açılır.'),
       for (var i = 0; i < o.subeler.length; i++)
         Padding(

@@ -34,7 +34,7 @@ class UrunCipleri extends StatelessWidget {
     return Wrap(spacing: 6, runSpacing: 4, children: [
       if (kalite != null) Cip(kaliteAdi(kalite!), renk: kaliteRengi(kalite!)),
       if (o.soguk) const Cip('Soğuk zincir', renk: mavi, ikon: Icons.ac_unit_rounded),
-      if (o.bozulur) Cip('Ömür ${o.gun} gün', renk: turuncu, ikon: Icons.timer_outlined),
+      if (o.bozulur) Cip('Rafta ${(o.gun! * dukkanOmurKati).round()} dk dayanır', renk: turuncu, ikon: Icons.timer_outlined),
     ]);
   }
 }
@@ -69,7 +69,7 @@ class UrunStoguSayfasi extends StatelessWidget {
           Row(children: [
             Expanded(child: Gosterge('Stok', '${s.stok.floor()}/${s.kapasite}', Icons.inventory_2_rounded, mavi, alt: m.sektor.urun)),
             const SizedBox(width: 8),
-            Expanded(child: Gosterge('Bekleme', '${yas.toStringAsFixed(1).replaceAll('.', ',')} gün', Icons.hourglass_bottom_rounded, mor, alt: 'ortalama')),
+            Expanded(child: Gosterge('Bekleme', '${yas.toStringAsFixed(1).replaceAll('.', ',')} dk', Icons.hourglass_bottom_rounded, mor, alt: 'ortalama')),
             const SizedBox(width: 8),
             Expanded(child: Gosterge('Fire', adetYazi(fire), Icons.delete_sweep_rounded, fire > 0 ? kirmizi : soluk, alt: 'bu 30 dk')),
           ]),
@@ -148,7 +148,7 @@ class _UrunSatiri extends StatelessWidget {
     final kaynak = o.kuralKaynagi(s, i);
     final gunluk = rafta ? o.urunGunlukTahmin(s, i) : 0.0;
     final yolda = o.yoldaUrun(s, i);
-    final kalan = kalanGun(omur, st.tazelik(i), 1);
+    final kalan = kalanGun(omur, st.tazelik(i), dukkanOmurKati);
     final ist = s.istatistik[i];
     return Kutu(
       padding: const EdgeInsets.all(12),
@@ -160,7 +160,7 @@ class _UrunSatiri extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(u.ad, maxLines: 1, overflow: TextOverflow.ellipsis, style: baslikStili),
-              Text(rafta ? 'Rafta • günde ~${adetYazi(gunluk)} satılır' : 'Rafta değil, satılmıyor', style: bilgiStili.copyWith(fontSize: 11.5)),
+              Text(rafta ? 'Rafta • dakikada ~${adetYazi(gunluk)} satılır' : 'Rafta değil, satılmıyor', style: bilgiStili.copyWith(fontSize: 11.5)),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -175,13 +175,13 @@ class _UrunSatiri extends StatelessWidget {
           Row(children: [
             Expanded(child: Ilerleme(st.tazelik(i), renk: st.tazelik(i) < 0.25 ? kirmizi : yesil, kalinlik: 6)),
             const SizedBox(width: 8),
-            Text('SKT: ${kalan < 1 ? 'bugün' : '${kalan.floor()} gün'}', style: TextStyle(color: kalan < 1 ? kirmizi : soluk, fontSize: 11.5, fontWeight: FontWeight.w700)),
+            Text('SKT: ${kalan < 1 ? 'bugün' : '${kalan.floor()} dk'}', style: TextStyle(color: kalan < 1 ? kirmizi : soluk, fontSize: 11.5, fontWeight: FontWeight.w700)),
           ]),
           const SizedBox(height: 6),
         ],
         Row(children: [
           Expanded(child: _Mini('Maliyet', q >= 0.5 ? tlKurus(st.maliyet(i)) : '-')),
-          Expanded(child: _Mini('Bekleme', q >= 0.5 ? '${st.yas(i, o.bugun).toStringAsFixed(1).replaceAll('.', ',')} gün' : '-')),
+          Expanded(child: _Mini('Bekleme', q >= 0.5 ? '${st.yas(i, o.bugun).toStringAsFixed(1).replaceAll('.', ',')} dk' : '-')),
           Expanded(child: _Mini('30 dk kâr', ist == null ? '-' : tl(ist.son30(ist.kar, ist.gKar, o.aydaGecen / aySuresi)))),
         ]),
         const SizedBox(height: 8),
@@ -298,16 +298,16 @@ class _StokAyarFormuState extends State<StokAyarFormu> {
     if (vade > enUzun) vade = enUzun;
     final gunluk = max(1.0, o.urunGunlukTahmin(s, i));
     final omur = urunOmru(m, i);
-    final uyari = omur.bozulur && enCok > gunluk * omur.gun! ? 'Bu kadar stok ömrü içinde satılamaz; fire olur.' : null;
+    final uyari = omur.bozulur && enCok > gunluk * omur.gun! * dukkanOmurKati ? 'Bu kadar stok ömrü içinde satılamaz; fire olur.' : null;
     return Column(children: [
-      SayfaBasligi('${urunleri(m)[i].ad} kuralı', alt: '${s.ad} • günde ~${adetYazi(gunluk)} satılır', sol: Text(urunleri(m)[i].ikon, style: const TextStyle(fontSize: 30))),
+      SayfaBasligi('${urunleri(m)[i].ad} kuralı', alt: '${s.ad} • dakikada ~${adetYazi(gunluk)} satılır', sol: Text(urunleri(m)[i].ikon, style: const TextStyle(fontSize: 30))),
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           UrunCipleri(m, i),
           _baslikEtiketi('EN ÇOK STOK (ÜRÜN KAPASİTESİ)'),
-          MiktarSecici(deger: enCok, enCok: kap, onChanged: (v) => setState(() => enCok = v), etiket: (v) => '${adetYazi(v)} • ${(v / gunluk).toStringAsFixed(1).replaceAll('.', ',')} gün'),
+          MiktarSecici(deger: enCok, enCok: kap, onChanged: (v) => setState(() => enCok = v), etiket: (v) => '${adetYazi(v)} • ${(v / gunluk).toStringAsFixed(1).replaceAll('.', ',')} dk'),
           _baslikEtiketi('EN AZ STOK (ALTINA DÜŞÜNCE SİPARİŞ)'),
-          MiktarSecici(deger: enAz, enCok: enCok, onChanged: (v) => setState(() => enAz = v), etiket: (v) => '${adetYazi(v)} • ${(v / gunluk).toStringAsFixed(1).replaceAll('.', ',')} gün'),
+          MiktarSecici(deger: enAz, enCok: enCok, onChanged: (v) => setState(() => enAz = v), etiket: (v) => '${adetYazi(v)} • ${(v / gunluk).toStringAsFixed(1).replaceAll('.', ',')} dk'),
           if (uyari != null) Text(uyari, style: const TextStyle(color: kirmizi, fontSize: 12.5)),
           _baslikEtiketi('TEDARİKÇİ'),
           _FirmaSecici(m, i, firma, (v) => setState(() => firma = v)),
@@ -386,7 +386,7 @@ class _UrunRaporuSayfasiState extends State<UrunRaporuSayfasi> {
           _RaporBolumu('Satılmayan ürünler', Icons.block_rounded, kirmizi, satilmayan, (x) => tl(x.stokDegeri),
               alt: (x) => '${adetYazi(x.stok)} stokta • ${x.sonSatis < 0 ? 'hiç satılmadı' : '${o.bugun - x.sonSatis} gündür satış yok'}',
               bos: 'Stokta bekleyip satılmayan ürün yok.'),
-          _RaporBolumu('En uzun bekleyen stok', Icons.hourglass_bottom_rounded, mor, bekleyen, (x) => '${x.ortYas.toStringAsFixed(1).replaceAll('.', ',')} gün',
+          _RaporBolumu('En uzun bekleyen stok', Icons.hourglass_bottom_rounded, mor, bekleyen, (x) => '${x.ortYas.toStringAsFixed(1).replaceAll('.', ',')} dk',
               alt: (x) => '${adetYazi(x.stok)} stokta • ${tl(x.stokDegeri)}'),
           _RaporBolumu('Fire ve bozulma', Icons.delete_sweep_rounded, turuncu, fire, (x) => '${adetYazi(x.fire)} ad.', bos: 'Fire yok.'),
         ]),
@@ -510,12 +510,12 @@ class _TopluYonetimSayfasiState extends State<TopluYonetimSayfasi> {
                     final n = o.zincirOtomasyon(m, true, mudurAta: true);
                     bildir(context, '$n şubeye müdür alındı. Maaşları 30 dakikada bir ödenir.', ikon: Icons.badge_rounded, renk: mor);
                   },
-                  child: FittedBox(child: Text('${z.subeler.length - mudurlu} ŞUBEYE MÜDÜR AL • ${tl(o.maas(calisanlar.firstWhere((c) => c.id == 'mudur')))}/ay')),
+                  child: FittedBox(child: Text('${z.subeler.length - mudurlu} ŞUBEYE MÜDÜR AL • ${tl(o.maas(calisanlar.firstWhere((c) => c.id == 'mudur')))} / 30 dk')),
                 ),
               ],
             ]),
           ),
-          Bolum('Ürün kuralları', alt: 'Günlük satışa göre en az / en çok stok. Her şube kendi satışına göre hesaplar.'),
+          Bolum('Ürün kuralları', alt: 'Dakikalık satışa göre en az / en çok stok. Her şube kendi satışına göre hesaplar.'),
           if (ozel > 0)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -539,7 +539,7 @@ class _TopluYonetimSayfasiState extends State<TopluYonetimSayfasi> {
                               ? 'Kural yok'
                               : () {
                                   final k = ayar!.urunler[i]!;
-                                  return '${_gun(k.minGun)} - ${_gun(k.maxGun)} günlük satış • ${tedarikciBul(k.firma)?.ad ?? 'en ucuz'} • ${vadeAdi(k.vade)}';
+                                  return '${_gun(k.minGun)} - ${_gun(k.maxGun)} dakikalık satış • ${tedarikciBul(k.firma)?.ad ?? 'en ucuz'} • ${vadeAdi(k.vade)}';
                                 }(),
                           maxLines: 2,
                           style: bilgiStili.copyWith(fontSize: 11.5),
@@ -596,8 +596,8 @@ class _ZincirKuralFormuState extends State<ZincirKuralFormu> {
           Slider(value: enCok, min: 0.5, max: 10, divisions: 19, onChanged: (v) => setState(() => enCok = max(v, enAz))),
           _baslikEtiketi('EN AZ STOK: ${_gun(enAz)} GÜNLÜK SATIŞ'),
           Slider(value: enAz, min: 0, max: 10, divisions: 20, onChanged: (v) => setState(() => enAz = min(v, enCok))),
-          if (omur.bozulur && enCok > omur.gun! * 0.7)
-            Text('Bozulabilir ürün: en çok stok ömrün %70\'iyle (${_gun(omur.gun! * 0.7)} gün) sınırlanır.', style: const TextStyle(color: turuncu, fontSize: 12)),
+          if (omur.bozulur && enCok > omur.gun! * dukkanOmurKati * 0.7)
+            Text('Bozulabilir ürün: en çok stok ömrün %70\'iyle (${_gun(omur.gun! * dukkanOmurKati * 0.7)} dk) sınırlanır.', style: const TextStyle(color: turuncu, fontSize: 12)),
           _baslikEtiketi('TEDARİKÇİ'),
           _FirmaSecici(m, i, firma, (v) => setState(() => firma = v)),
           _baslikEtiketi('ÖDEME'),
@@ -712,7 +712,7 @@ class _BorcSatiri extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(b.firmaAdi, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-            Text(b.gecikenGun > 0 ? '${b.gecikenGun} gün gecikti • ${icraGunu - b.gecikenGun} gün sonra icra' : 'Vade: $kalan gün sonra',
+            Text(b.gecikenGun > 0 ? '${b.gecikenGun} dk gecikti • ${icraGunu - b.gecikenGun} dk sonra icra' : 'Vade: $kalan dk sonra',
                 style: TextStyle(color: b.gecikenGun > 0 ? kirmizi : soluk, fontSize: 11)),
           ]),
         ),
@@ -747,11 +747,11 @@ class _AnlasmaKarti extends StatelessWidget {
           const Icon(Icons.handshake_rounded, color: yesil, size: 18),
           const SizedBox(width: 8),
           Expanded(child: Text(a.tedarikci?.ad ?? '-', maxLines: 1, overflow: TextOverflow.ellipsis, style: baslikStili.copyWith(fontSize: 14))),
-          Cip('${max(0, a.bitis - o.bugun)} gün kaldı', renk: yesil),
+          Cip('${max(0, a.bitis - o.bugun)} dk kaldı', renk: yesil),
         ]),
         const SizedBox(height: 6),
         Text(
-          '${a.periyot} günde bir ${adetYazi(a.adet)} ${a.urun == null ? m.sektor.urun : urunleri(m)[a.urun!].ad} → ${h?.ad ?? '-'} • ${vadeAdi(a.vade)}',
+          '${a.periyot} dakikada bir ${adetYazi(a.adet)} ${a.urun == null ? m.sektor.urun : urunleri(m)[a.urun!].ad} → ${h?.ad ?? '-'} • ${vadeAdi(a.vade)}',
           style: bilgiStili.copyWith(fontSize: 12),
         ),
         Text('Birim ${tlKurus(a.birimAlis * o.endeks / a.endeks)} (sabit) • ${a.teslim} teslim${a.aksama > 0 ? ' • ${a.aksama} aksama' : ''}',
@@ -811,9 +811,9 @@ class _FirmaKarti extends StatelessWidget {
         const SizedBox(height: 8),
         Wrap(spacing: 6, runSpacing: 4, children: [
           Cip('Güven ${yuzde(f.guvenilirlik, basamak: 0)}', renk: f.guvenilirlik >= 0.9 ? yesil : (f.guvenilirlik >= 0.82 ? altin : kirmizi), ikon: Icons.verified_rounded),
-          Cip('Hazırlık ${(f.hazirlik / 24).toStringAsFixed(1).replaceAll('.', ',')} gün', renk: mavi, ikon: Icons.schedule_rounded),
+          Cip('Hazırlık ${(f.hazirlik / 24).toStringAsFixed(1).replaceAll('.', ',')} dk', renk: mavi, ikon: Icons.schedule_rounded),
           Cip('${_gun(f.minPalet)}-${f.maksPalet.round()} palet', renk: mor, ikon: Icons.view_in_ar_rounded),
-          Cip(f.enUzunVade == 0 ? 'Yalnız peşin' : '${f.enUzunVade} güne kadar vade', renk: turuncu, ikon: Icons.event_rounded),
+          Cip(f.enUzunVade == 0 ? 'Yalnız peşin' : '${f.enUzunVade} dakikaya kadar vade', renk: turuncu, ikon: Icons.event_rounded),
           if (sogukUrunVar(m)) Cip(f.soguk ? 'Soğutmalı araç' : 'Soğutması yok', renk: f.soguk ? mavi : kirmizi, ikon: Icons.ac_unit_rounded),
           Cip('Toplu indirim x${f.topluCarpan.toStringAsFixed(1).replaceAll('.', ',')}', renk: yesil),
         ]),
@@ -901,7 +901,7 @@ class _AnlasmaFormuState extends State<AnlasmaFormu> {
           ),
           _baslikEtiketi('SIKLIK'),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final p in const [1, 2, 3, 5, 7, 10]) SecimCipi('$p günde bir', secili: periyot == p, onTap: () => setState(() => periyot = p)),
+            for (final p in const [1, 2, 3, 5, 7, 10]) SecimCipi('$p dakikada bir', secili: periyot == p, onTap: () => setState(() => periyot = p)),
           ]),
           _baslikEtiketi('SÜRE'),
           Wrap(spacing: 8, runSpacing: 8, children: [

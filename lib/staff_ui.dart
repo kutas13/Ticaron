@@ -34,7 +34,7 @@ Color mutlulukRengi(double m) => m >= 60 ? yesil : (m >= 35 ? altin : kirmizi);
 const _ayarSecenekleri = <String, List<String>>{
   'satinalma': ['En ucuz (müdür gibi)', 'En güvenilir firma', 'En kaliteli firma'],
   'pazarlama': ['El ilanı', 'Sosyal medya', 'Yerel radyo', 'Billboard'],
-  'finans': ['Tampon 1 aylık gider', 'Tampon 2 aylık gider', 'Tampon 3 aylık gider', 'Tampon 4 aylık gider'],
+  'finans': ['Tampon 1 dönemlik gider', 'Tampon 2 dönemlik gider', 'Tampon 3 dönemlik gider', 'Tampon 4 dönemlik gider'],
   'bolge': ['Fiyata dokunma', 'Fiyatı talebe göre ayarla'],
 };
 
@@ -47,7 +47,7 @@ const _otomasyonBilgisi = <String, String>{
   'genel': 'Holdingi yönetir: 200 şubeye bakar, eksik yöneticilerin işini (sipariş, depo, reklam, nakit) üstlenir.',
 };
 
-String _kisiOzeti(Oyun o, Kisi k) => '${tl(o.kisiMaasi(k))} / ay';
+String _kisiOzeti(Oyun o, Kisi k) => '${tl(o.kisiMaasi(k))} / 30 dk';
 
 /// Dükkân sayfasındaki Çalışanlar bölümü: kadro özeti, en önemli kişiler ve yönetim düğmeleri.
 class KadroBolumu extends StatelessWidget {
@@ -62,7 +62,7 @@ class KadroBolumu extends StatelessWidget {
     final eksik = ik.eksik;
     final gosterilen = s.kadro.take(4).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Bolum('Çalışanlar', alt: '${s.kadro.length} kişi • aylık ${tl(o.aylikMaas(s))} • işe alım masrafı maaşın %25\'i'),
+      Bolum('Çalışanlar', alt: '${s.kadro.length} kişi • maaş ${tl(o.aylikMaas(s))} / 30 dk • işe alım masrafı maaşın %25\'i'),
       Kutu(
         kenar: eksik > 0 ? kirmizi : null,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -176,14 +176,14 @@ class _PersonelSayfasiState extends State<PersonelSayfasi> {
       });
     final ort = tum.isEmpty ? 0.0 : tum.fold(0.0, (t, k) => t + k.mutluluk) / tum.length;
     return Column(children: [
-      SayfaBasligi('Kadro • ${y.ad}', alt: '${tum.length} kişi • ${tl(o.kadroMaasi(tum))} / ay', sol: const Simge(Icons.groups_rounded, renk: mor, boyut: 44)),
+      SayfaBasligi('Kadro • ${y.ad}', alt: '${tum.length} kişi • ${tl(o.kadroMaasi(tum))} / 30 dk', sol: const Simge(Icons.groups_rounded, renk: mor, boyut: 44)),
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           if (y.fabrika != null) _FabrikaIsciKarti(o, y.fabrika!),
           Row(children: [
             Expanded(child: Gosterge('Ort. mutluluk', tum.isEmpty ? '-' : '%${ort.round()}', Icons.mood_rounded, mutlulukRengi(ort))),
             const SizedBox(width: 8),
-            Expanded(child: Gosterge('Aylık maaş', tl(o.kadroMaasi(tum)), Icons.payments_rounded, altin)),
+            Expanded(child: Gosterge('30 dakikalık maaş', tl(o.kadroMaasi(tum)), Icons.payments_rounded, altin)),
           ]),
           const SizedBox(height: 10),
           OyunButonu(
@@ -283,7 +283,7 @@ class KisiKarti extends StatelessWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: Text('${k.ad} işten çıkarılsın mı?'),
-        content: Text('Yarım aylık maaş kadar tazminat (${tl(o.tazminat(k))}) ödenir. Diğer çalışanlar tedirgin olur.', style: const TextStyle(color: soluk)),
+        content: Text('Yarım dönemlik maaş kadar tazminat (${tl(o.tazminat(k))}) ödenir. Diğer çalışanlar tedirgin olur.', style: const TextStyle(color: soluk)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Çıkar', style: TextStyle(color: kirmizi))),
@@ -384,7 +384,7 @@ class KisiKarti extends StatelessWidget {
                   if (!o.egitimVer(y, k)) _hata(context, 'Eğitim için ${tl(o.kisiEgitimUcreti(k))} gerekiyor.');
                 }),
           _Islem('PRİM', Icons.card_giftcard_rounded, altin, () async {
-            final v = await _sec(context, 'Prim (aylık maaş katı)', [
+            final v = await _sec(context, 'Prim (30 dakikalık maaş katı)', [
               for (final x in const [0.5, 1.0, 2.0]) ('${x == 1.0 ? '1' : (x == 0.5 ? '½' : '2')} maaş • ${tl(o.primTutari(k, x))}', x)
             ]);
             if (v != null && context.mounted && !o.primVer(y, k, v)) _hata(context, 'Prim için ${tl(o.primTutari(k, v))} gerekiyor.');
@@ -595,7 +595,7 @@ class _PersonelMerkeziSayfasiState extends State<PersonelMerkeziSayfasi> {
             _OtomasyonKarti(o, id),
             const SizedBox(height: 10),
           ],
-          Bolum('Merkez kadrosu', alt: '${o.merkezKadro.length} kişi • ${tl(o.merkezMaasi)} / ay'),
+          Bolum('Merkez kadrosu', alt: '${o.merkezKadro.length} kişi • ${tl(o.merkezMaasi)} / 30 dk'),
           OyunButonu(
             yukseklik: 44,
             renk: mor,
@@ -705,7 +705,7 @@ class _OtomasyonKarti extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(r.ad, style: baslikStili),
-              Text('${tl(r.maas * o.endeks)} / ay • ${kisiler.length} kişi', style: bilgiStili.copyWith(fontSize: 11.5)),
+              Text('${tl(r.maas * o.endeks)} / 30 dk • ${kisiler.length} kişi', style: bilgiStili.copyWith(fontSize: 11.5)),
             ]),
           ),
           IconButton(

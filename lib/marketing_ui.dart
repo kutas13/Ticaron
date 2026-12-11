@@ -149,7 +149,7 @@ class PazarlamaSayfasi extends StatelessWidget {
                     child: Kutu(
                       padding: const EdgeInsets.all(12),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Baslik(kampanyaIkonu(x.tur), x.tur.bilgi.ad, renk: turuncu, alt: '${_hedef(x.plaka, x.sektor)} • ${x.gun} gün • ${x.neden}'),
+                        Baslik(kampanyaIkonu(x.tur), x.tur.bilgi.ad, renk: turuncu, alt: '${_hedef(x.plaka, x.sektor)} • ${x.gun} dk • ${x.neden}'),
                         const SizedBox(height: 8),
                         Row(children: [
                           Expanded(
@@ -217,7 +217,7 @@ class PazarlamaSayfasi extends StatelessWidget {
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(g.tur.bilgi.ad, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                                Text('${_hedef(g.plaka, g.sektor)} • ${g.gun} gün • ${tl(g.harcanan + g.indirimMaliyeti)} → ek ciro ${tl(g.ekCiro)}',
+                                Text('${_hedef(g.plaka, g.sektor)} • ${g.gun} dk • ${tl(g.harcanan + g.indirimMaliyeti)} → ek ciro ${tl(g.ekCiro)}',
                                     style: const TextStyle(color: soluk, fontSize: 11)),
                               ]),
                             ),
@@ -250,7 +250,7 @@ class _AktifKampanya extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Baslik(kampanyaIkonu(k.tur), k.bilgi.ad,
                 renk: k.tersTepti ? kirmizi : turuncu,
-                alt: '${_hedef(k.plaka, k.sektor)} • ${k.bitis - o.bugun} gün kaldı • günlük ${tl(k.gunluk)}',
+                alt: '${_hedef(k.plaka, k.sektor)} • ${k.bitis - o.bugun} dk kaldı • dakikalık ${tl(k.gunluk)}',
                 sag: k.tersTepti ? const Cip('Ters tepiyor', renk: kirmizi) : Cip('Güç %${(k.guc * 100).round()}', renk: yesil)),
             const SizedBox(height: 8),
             Row(children: [
@@ -344,9 +344,9 @@ class _OzelKampanyaState extends State<_OzelKampanya> {
             }),
           ),
         ]),
-      Text('Günlük bütçe: ${tl(g)}', style: const TextStyle(fontSize: 13)),
+      Text('Dakikalık bütçe: ${tl(g)}', style: const TextStyle(fontSize: 13)),
       Slider(value: g, min: enAz, max: ust, onChanged: (v) => setState(() => gunluk = (v / 100).roundToDouble() * 100)),
-      Text('Süre: $sure gün', style: const TextStyle(fontSize: 13)),
+      Text('Süre: $sure dk', style: const TextStyle(fontSize: 13)),
       Slider(
         value: sure.toDouble(),
         min: b.enAzGun.toDouble(),

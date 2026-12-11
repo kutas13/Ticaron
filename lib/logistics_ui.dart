@@ -145,7 +145,7 @@ class _SiparisFormuState extends State<SiparisFormu> {
             const Text('ÖDEME', style: _etiket),
             const SizedBox(width: 6),
             Expanded(
-              child: Text('vadeyi firmalar verir • 30 gün farkı ${yuzde(vadeFarkiOrani(30, o.banka.etkinPolitika))}',
+              child: Text('vadeyi firmalar verir • 30 dk farkı ${yuzde(vadeFarkiOrani(30, o.banka.etkinPolitika))}',
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11)),
             ),
           ]),
@@ -168,9 +168,9 @@ class _SiparisFormuState extends State<SiparisFormu> {
               Satir('KDV', tl(t.odenecek - t.alisToplam - t.nakliye.ucret), alt: 'Ödeyeceğin KDV\'den düşülür'),
               const Divider(height: 16),
               if (t.vade > 0) ...[
-                Satir('Vade farkı', tl(t.vadeFarki), renk: turuncu, alt: '${t.vade} gün, finansman gideri'),
+                Satir('Vade farkı', tl(t.vadeFarki), renk: turuncu, alt: '${t.vade} dk, finansman gideri'),
                 Satir('Şimdi ödenecek', tl(0), kalin: true),
-                Satir('${t.vade} gün sonra ödenecek', tl(t.toplamBorc), kalin: true, renk: turuncu),
+                Satir('${t.vade} dk sonra ödenecek', tl(t.toplamBorc), kalin: true, renk: turuncu),
               ] else
                 Satir('Toplam ödenecek', tl(t.odenecek), kalin: true, renk: o.para >= t.odenecek ? Colors.white : kirmizi),
               Satir('Birim maliyet', tlKurus(t.birimMaliyet), renk: altin),
@@ -179,7 +179,7 @@ class _SiparisFormuState extends State<SiparisFormu> {
                     renk: net > t.birimMaliyet ? yesil : kirmizi),
             ]),
           ),
-          if (urun != null && urunOmru(m, urun!).bozulur && h.sube != null && adet > max(1.0, o.urunGunlukTahmin(h.sube!, urun!)) * urunOmru(m, urun!).gun!)
+          if (urun != null && urunOmru(m, urun!).bozulur && h.sube != null && adet > max(1.0, o.urunGunlukTahmin(h.sube!, urun!)) * urunOmru(m, urun!).gun! * dukkanOmurKati)
             const Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text('Bu kadar mal son kullanma tarihine kadar satılamaz; kalanı fire olur.', style: TextStyle(color: turuncu, fontSize: 12.5)),
@@ -491,7 +491,7 @@ class LojistikSayfasi extends StatelessWidget {
         Cip('${o.sevkiyatlar.length} sevkiyat yolda', renk: mavi, ikon: Icons.local_shipping_rounded),
       ]),
       const SizedBox(height: 12),
-      Row(children: [
+      if (o.ileriEkranlar) Row(children: [
         Expanded(child: Gosterge('Depolar', '${o.depolar.length}', Icons.warehouse_rounded, mavi, alt: kapasite > 0 ? '${_palet(doluPalet)}/${kapasite.round()} palet' : 'henüz yok')),
         const SizedBox(width: 10),
         Expanded(child: Gosterge('Stok değeri', tl(o.stokDegeri), Icons.inventory_2_rounded, altin, alt: 'raf + depo + yol')),
@@ -517,6 +517,10 @@ class LojistikSayfasi extends StatelessWidget {
           ),
         ),
       ]),
+      if (!o.ileriEkranlar) ...[
+        const SizedBox(height: 10),
+        const SonraAcilir('Depo, fabrika, transfer ve toplu yönetim'),
+      ] else ...[
       const SizedBox(height: 10),
       Row(children: [
         Expanded(
@@ -569,6 +573,7 @@ class LojistikSayfasi extends StatelessWidget {
         onTap: () => alttanAc(context, (_) => PersonelMerkeziSayfasi(o)),
         child: FittedBox(child: Text('PERSONEL MERKEZİ • ${o.ikToplamKisi} KİŞİ')),
       ),
+      ],
       // G09: oyuncular arası ticaret pazarı (kademeli açılır; kilitliyken görünmez).
       TicaretGirisi(o),
       // G10 ihaleler ve G13 ithalat/ihracat: kademeli açılır, kilitliyken görünmez.
@@ -591,7 +596,7 @@ class LojistikSayfasi extends StatelessWidget {
                   Text(
                     o.ticariBorclar.isEmpty
                         ? '${o.anlasmalar.length} anlaşma'
-                        : 'En yakın vade ${max(0, o.ticariBorclar.map((b) => b.vadeGunu).reduce(min) - o.bugun)} gün sonra • ${o.anlasmalar.length} anlaşma',
+                        : 'En yakın vade ${max(0, o.ticariBorclar.map((b) => b.vadeGunu).reduce(min) - o.bugun)} dk sonra • ${o.anlasmalar.length} anlaşma',
                     style: bilgiStili.copyWith(fontSize: 11.5),
                   ),
                 ]),
@@ -646,6 +651,7 @@ class LojistikSayfasi extends StatelessWidget {
           ]),
         ),
       ],
+      if (o.ileriEkranlar) ...[
       Bolum('Depolarım',
           alt: 'Tırla toplu al, ucuza mal et, şubelere dağıt.',
           sag: TextButton.icon(onPressed: () => alttanAc(context, (_) => DepoAcFormu(o)), icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Depo aç'))),
@@ -656,7 +662,7 @@ class LojistikSayfasi extends StatelessWidget {
             const Baslik(Icons.warehouse_rounded, 'Neden depo?', renk: mavi),
             const SizedBox(height: 10),
             const Text(
-              'Dükkanın rafı yaklaşık 6 dakikalık mal alır; her seferinde kamyonetle az az almak pahalıdır. '
+              'Dükkanın rafı yaklaşık 12 dakikalık mal alır; her seferinde kamyonetle az az almak pahalıdır. '
               'Depoda 60 palet saklarsın: tırla toplu alım %5-8 indirim getirir, üretim bölgesinden (ör. Antalya hali, Konya un fabrikası) '
               'ucuza alıp şubelerine dağıtırsın.',
               style: TextStyle(color: Color(0xFFC9D0EC), fontSize: 13, height: 1.4),
@@ -667,8 +673,10 @@ class LojistikSayfasi extends StatelessWidget {
         ),
       for (final d in o.depolar) Padding(padding: const EdgeInsets.only(bottom: 12), child: _DepoKarti(o, d)),
       FabrikalarBolumu(o),
+      ],
       const Bolum('Tedarik fiyatları', alt: 'Dükkanına teslim birim maliyetiyle en iyi tedarikçiler.'),
       for (final z in o.zincirler) Padding(padding: const EdgeInsets.only(bottom: 10), child: _TedarikKarti(o, z)),
+      if (o.ileriEkranlar) ...[
       const Bolum('Toptan piyasa', alt: 'Sektörlerin toptan fiyat seviyesi (son 30 dakika).'),
       Kutu(
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
@@ -694,6 +702,7 @@ class LojistikSayfasi extends StatelessWidget {
             ),
         ]),
       ),
+      ],
     ]);
   }
 }

@@ -10,7 +10,7 @@ import 'data.dart';
 
 enum Arketip {
   market('Market ve raf yönetimi', 'Raf kapasitesi, kampanya, müşteri yoğunluğu ve fiyat'),
-  firin('Günlük üretim', 'Girdi stoğu, fırın kapasitesi, günlük üretim hedefi ve bayat fire'),
+  firin('Fırın üretimi', 'Girdi stoğu, fırın kapasitesi, dakikalık üretim hedefi ve bayat fire'),
   restoran('Restoran işletmesi', 'Menü ve tarif maliyeti, aşçı, masa kapasitesi, porsiyon ve memnuniyet'),
   galeri('Araç alım satımı', 'Sıfır ve ikinci el araç stoğu, değer kaybı, ilan fiyatı ve pazarlık'),
   konaklama('Kapasite ve rezervasyon', 'Oda (koltuk, saha) sayısı, grup rezervasyonu, doluluk ve sezon'),
@@ -18,13 +18,13 @@ enum Arketip {
   insaat('Müteahhitlik', 'Arsa, proje, inşaat maliyeti ve süresi, daire satışı ve kiralama'),
   lojistik('Filo ve taşıma sözleşmeleri', 'Araç filosu, şoför, sözleşme, yakıt, bakım ve zamanında teslim'),
   atolye('Sipariş üretimi ve ihracat', 'Ham madde, makine, işçi, üretim siparişi, termin ve ihracat'),
-  tarim('Tarım ve hayvancılık', 'Arazi, ekim, hasat, gübre, sulama, hava; sürü ve günlük verim'),
+  tarim('Tarım ve hayvancılık', 'Arazi, ekim, hasat, gübre, sulama, hava; sürü ve dakikalık verim'),
   akaryakit('Akaryakıt istasyonu', 'Tank stoğu, rafineriden tanker, pompa, araç yoğunluğu ve litre fiyatı'),
   randevu('Randevu ve uzman kadrosu', 'Uzman yeteneği, randevu kapasitesi, eğitim, hizmet fiyatı ve memnuniyet'),
   eticaret('Mağaza ve online satış', 'Ürün listeleme, reklam, sipariş, kargo, pazaryeri komisyonu ve iade'),
   turizm('Tur paketleri', 'Otel anlaşması, tur paketi, sezon talebi, kontenjan ve rezervasyon'),
   proje('Proje ve abonelik', 'Proje teklifleri, ekip, proje maliyeti, teslim süresi ve düzenli abonelik geliri'),
-  uyelik('Üyelik ve kayıt', 'Kontenjan, eğitmen, aylık ücret, kayıt dönemi ve ayrılan üye');
+  uyelik('Üyelik ve kayıt', 'Kontenjan, eğitmen, 30 dakikalık ücret, kayıt dönemi ve ayrılan üye');
 
   final String ad, aciklama;
   const Arketip(this.ad, this.aciklama);
@@ -249,10 +249,10 @@ double tankerBirim(String meslek) => meslek == 'Tüpçü' ? 120 : 250;
 /// Proje arketipi: proje adları, abonelik adı, malzeme oranı.
 (List<String>, String, double) projeBilgisi(String meslek) => switch (meslek) {
       'Yazılımcı' => (const ['Kurumsal site', 'Mobil uygulama', 'Stok yazılımı', 'E-ticaret altyapısı'], 'bakım aboneliği', 0.0),
-      'Grafik tasarımcı' => (const ['Kurumsal kimlik', 'Ambalaj tasarımı', 'Katalog', 'Sosyal medya paketi'], 'aylık içerik paketi', 0.0),
+      'Grafik tasarımcı' => (const ['Kurumsal kimlik', 'Ambalaj tasarımı', 'Katalog', 'Sosyal medya paketi'], '30 dakikalık içerik paketi', 0.0),
       'Oyun stüdyosu' => (const ['Mobil oyun', 'Reklam oyunu', 'Eğitim oyunu', 'Oyun portu'], 'oyun içi gelir', 0.0),
-      'Reklam ajansı' => (const ['Lansman kampanyası', 'Tanıtım filmi', 'Açık hava', 'Dijital kampanya'], 'aylık ajans sözleşmesi', 0.2),
-      'Muhasebe ofisi' => (const ['Şirket kuruluşu', 'Yıl sonu kapanış', 'Vergi incelemesi', 'Bordro kurulumu'], 'aylık defter tutma', 0.0),
+      'Reklam ajansı' => (const ['Lansman kampanyası', 'Tanıtım filmi', 'Açık hava', 'Dijital kampanya'], '30 dakikalık ajans sözleşmesi', 0.2),
+      'Muhasebe ofisi' => (const ['Şirket kuruluşu', 'Yıl sonu kapanış', 'Vergi incelemesi', 'Bordro kurulumu'], '30 dakikalık defter tutma', 0.0),
       'Temizlik şirketi' => (const ['İnşaat sonrası temizlik', 'Fabrika temizliği', 'Ofis derin temizlik', 'Cam cephe'], 'düzenli temizlik sözleşmesi', 0.1),
       'Kamera kurulumcusu' => (const ['Site güvenlik sistemi', 'Fabrika kamera ağı', 'Mağaza kurulumu', 'Plaka tanıma'], 'izleme ve bakım', 0.45),
       'Güneş paneli kurulumu' => (const ['Çatı GES', 'Tarımsal sulama GES', 'Fabrika çatısı', 'Villa sistemi'], 'bakım ve izleme', 0.55),

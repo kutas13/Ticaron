@@ -91,7 +91,7 @@ void main() {
     ]) {
       expect(basliklar, contains(b));
     }
-    expect(basliklar.any((b) => b.startsWith('12 aylık lojistik anlaşması')), isTrue);
+    expect(basliklar.any((b) => b.startsWith('Uzun süreli lojistik anlaşması')), isTrue);
     expect(ihaleSablonlari.map((s) => s.tur).toSet(), IhaleTuru.values.toSet());
   });
 

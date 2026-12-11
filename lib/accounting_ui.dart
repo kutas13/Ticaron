@@ -163,7 +163,7 @@ class _MuhasebeSayfasiState extends State<MuhasebeSayfasi> {
           const SizedBox(height: 8),
           Satir('Bugün', tl(bugun)),
           Satir('Dün', tl(m.gunlukCiro.isNotEmpty ? m.gunlukCiro.last : 0)),
-          Satir('Son ${m.gunlukCiro.length} gün', tl(son30)),
+          Satir('Son ${m.gunlukCiro.length} dk', tl(son30)),
           Satir('Bu ay', tl(h.gelir), kalin: true),
           if (gecen != null) Satir('Geçen ay', tl(gecen.ciro)),
           Satir('$yil yılı', tl((yilR?.ciro ?? 0) + h.gelir), alt: 'kapanan aylar + bu ay'),
@@ -185,7 +185,7 @@ class _MuhasebeSayfasiState extends State<MuhasebeSayfasi> {
         const SizedBox(height: 12),
         Kutu(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Baslik(Icons.bar_chart_rounded, 'Aylık gelir ve gider', renk: altin, alt: 'Son 6 ay'),
+            Baslik(Icons.bar_chart_rounded, '30 dakikalık gelir ve gider', renk: altin, alt: 'Son 6 dönem'),
             const SizedBox(height: 8),
             GelirGiderGrafigi([for (final r in m.aylar) _hesap(r), h]),
           ]),
@@ -194,7 +194,7 @@ class _MuhasebeSayfasiState extends State<MuhasebeSayfasi> {
       const SizedBox(height: 12),
       Kutu(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Baslik(Icons.show_chart_rounded, 'Şirket değeri', renk: ana, alt: 'Son ${o.degerGecmisi.length} gün', sag: Text(tl(o.deger), style: const TextStyle(fontWeight: FontWeight.w800, fontFeatures: rakam))),
+          Baslik(Icons.show_chart_rounded, 'Şirket değeri', renk: ana, alt: 'Son ${o.degerGecmisi.length} dk', sag: Text(tl(o.deger), style: const TextStyle(fontWeight: FontWeight.w800, fontFeatures: rakam))),
           const SizedBox(height: 8),
           DegerGrafigi(o.degerGecmisi),
         ]),
@@ -374,7 +374,7 @@ class _MuhasebeSayfasiState extends State<MuhasebeSayfasi> {
           const SizedBox(height: 8),
           Ilerleme(r.puan / 100, renk: r.puan >= 55 ? yesil : (r.puan >= 35 ? altin : kirmizi), kalinlik: 6),
           const SizedBox(height: 8),
-          Satir('Likidite', '${r.likidite.toStringAsFixed(1)} kat', alt: 'nakit + mevduat + menkul / 3 aylık sabit gider ve taksit'),
+          Satir('Likidite', '${r.likidite.toStringAsFixed(1)} kat', alt: 'nakit + mevduat + menkul / 3 dönemlik sabit gider ve taksit'),
           Satir('Faiz karşılama', r.faizKarsilama >= 99 ? 'faiz yok' : '${r.faizKarsilama.toStringAsFixed(1)} kat'),
           Satir('Kredi notu', '${o.banka.krediNotu} (${o.banka.notAdi})', alt: 'yöneldiği değer ${o.krediNotuHedef}'),
           for (final u in r.uyarilar) Padding(padding: const EdgeInsets.only(top: 6), child: Text('• $u', style: const TextStyle(fontSize: 12, color: turuncu))),
@@ -404,7 +404,7 @@ class _MuhasebeSayfasiState extends State<MuhasebeSayfasi> {
         const SizedBox(height: 10),
         Kutu(
           child: Column(children: [
-            const Baslik(Icons.percent_rounded, 'Aylık gelir vergisi dilimleri', renk: altin),
+            const Baslik(Icons.percent_rounded, '30 dakikalık gelir vergisi dilimleri', renk: altin),
             const SizedBox(height: 6),
             for (var i = 0; i < gelirVergisiDilimleri.length; i++)
               Satir(
@@ -427,16 +427,16 @@ class _MuhasebeSayfasiState extends State<MuhasebeSayfasi> {
           ]),
         ),
       const SizedBox(height: 8),
-      const Text('Oyun içi sade vergi: KDV aylık mahsup edilir; kâr vergisinde geçmiş zarar düşülür, muhasebeci %15\'e kadar azaltır. '
+      const Text('Oyun içi sade vergi: KDV her 30 dakikada mahsup edilir; kâr vergisinde geçmiş zarar düşülür, muhasebeci %15\'e kadar azaltır. '
           'Hisse, fon, döviz ve tahvil kazancı kaynağında stopajla vergilenir.', style: bilgiStili),
     ];
   }
 
   List<Widget> _raporlar(Oyun o) {
     final m = o.muhasebe;
-    if (m.aylar.isEmpty) return [const Text('İlk ay kapanınca aylık rapor burada görünür.', style: bilgiStili)];
+    if (m.aylar.isEmpty) return [const Text('İlk 30 dakika dolunca rapor burada görünür.', style: bilgiStili)];
     return [
-      const Bolum('Aylık raporlar', alt: 'Son 12 ay'),
+      const Bolum('30 dakikalık raporlar', alt: 'Son 12 dönem'),
       for (final r in m.aylar.reversed) ...[_RaporKarti(donemAdi(r.ay), r), const SizedBox(height: 8)],
       const Bolum('Yıllık raporlar', alt: 'Son 5 yıl'),
       for (final r in m.yillar.reversed) ...[_RaporKarti('${r.yil} (${r.aySayisi} ay)', r), const SizedBox(height: 8)],

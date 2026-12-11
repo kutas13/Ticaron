@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ticaron/art.dart';
 import 'package:ticaron/data.dart';
 import 'package:ticaron/game.dart';
+import 'package:ticaron/home.dart';
 import 'package:ticaron/main.dart';
 import 'package:ticaron/online.dart';
 import 'package:ticaron/sound.dart';
@@ -339,7 +340,8 @@ void main() {
     expect(o.para, lessThan(ikinci));
     o.para = 1e9;
     expect(o.subeAc(meslekBul('Bakkal'), ilBul(34)), isTrue);
-    expect(o.subeUcreti(ilBul(34), meslekBul('Bakkal')), closeTo(ikinci * subeZamKatsayisi, 2000));
+    // İkinci şube indirimli; üçüncüden itibaren tam fiyat ve zam.
+    expect(o.subeUcreti(ilBul(34), meslekBul('Bakkal')), closeTo(ikinci / ikinciSubeIndirimi * subeZamKatsayisi, 2000));
   });
 
   testWidgets('giriş yapmadan oyuna girilemez', (t) async {
@@ -423,10 +425,9 @@ void main() {
       await bekle();
     }
 
-    // Zincir kartına basınca şubeleri açılır.
+    // Yeni oyuncuda tek dokunuşla doldurma var; zincir listesi tek dükkanda gizli.
     await basaDon();
-    await bulVeBas(find.text('Bakkal • 1 şube • 1 il'));
-    expect(find.textContaining('Sv.2 •'), findsOneWidget);
+    expect(find.text('İşletmelerim'), findsNothing);
     // Sipariş formu.
     await bulVeBas(find.text('SİPARİŞ VER'));
     expect(find.text('TEDARİKÇİLER'), findsOneWidget);
@@ -439,6 +440,24 @@ void main() {
       await t.tap(find.text(sekme).last);
       await bekle();
       await sonunaKadar(sekme);
+      await basaDon();
+    }
+
+    // Gizli kartlar açılınca da taşma olmamalı.
+    await t.tap(find.text('Dükkan').last);
+    await bekle();
+    await bulVeBas(find.byKey(const ValueKey('dahaFazla')));
+    await basaDon();
+    await sonunaKadar('Dükkan açık');
+    await basaDon();
+
+    // Şirket büyüyünce depo, borsa ve diğer ileri bölümler açılır.
+    t.widget<AnaEkran>(find.byType(AnaEkran)).oyun.enYuksekDeger = 2e6;
+    await t.pump(const Duration(seconds: 2));
+    for (final sekme in ['Lojistik', 'Harita', 'Finans']) {
+      await t.tap(find.text(sekme).last);
+      await bekle();
+      await sonunaKadar('$sekme ileri');
       await basaDon();
     }
 

@@ -146,7 +146,7 @@ extension StokYonetimi on Oyun {
     final g = max(1.0, urunGunlukTahmin(s, i));
     var mx = k.maxGun * g;
     final o = urunOmru(s.meslek, i);
-    if (o.bozulur) mx = min(mx, max(g, g * o.gun! * 0.7));
+    if (o.bozulur) mx = min(mx, max(g, g * o.gun! * dukkanOmurKati * 0.7));
     mx = min(mx, s.kapasite.toDouble());
     return (min(k.minGun * g, mx).floorToDouble(), mx.floorToDouble());
   }
@@ -212,7 +212,7 @@ extension StokYonetimi on Oyun {
       final g = urunGunlukTahmin(s, i);
       final o = urunOmru(m, i);
       var hedef = kap * urunPayi(s, i);
-      if (o.bozulur) hedef = min(hedef, max(g, g * o.gun! * 0.7));
+      if (o.bozulur) hedef = min(hedef, max(g, g * o.gun! * dukkanOmurKati * 0.7));
       final sinir = stokSiniri(s, i);
       if (sinir != null) hedef = sinir.$2;
       eksik[i] = max(0.0, hedef - s.urunStok.miktar(i) - yoldaUrun(s, i));
@@ -297,7 +297,7 @@ extension StokYonetimi on Oyun {
       if (!f.satar(t.urun)) return 'Bu ürünü satmıyor';
       if (t.adet < f.minAdet(m) - 0.5) return 'En az ${f.minAdet(m).round()} ${m.sektor.urun}';
       if (t.adet > f.maksAdet(m) + 0.5) return 'En çok ${f.maksAdet(m).round()} ${m.sektor.urun}';
-      if (t.vade > f.enUzunVade) return f.enUzunVade == 0 ? 'Yalnızca peşin satar' : 'En çok ${f.enUzunVade} gün vade';
+      if (t.vade > f.enUzunVade) return f.enUzunVade == 0 ? 'Yalnızca peşin satar' : 'En çok ${f.enUzunVade} dk vade';
       if (t.vade > 0 && iliski(f.id).geciken > 0) return 'Geciken borcun var, vadeli satmıyor';
     } else if (t.vade > 0) {
       return 'Toptancı yalnızca peşin satar';
@@ -651,7 +651,7 @@ extension StokYonetimi on Oyun {
     if (!f.satar(urun)) return 'Bu ürünü satmıyor';
     if (adet < f.minAdet(m) - 0.5) return 'Teslimat başına en az ${f.minAdet(m).round()}';
     if (adet > f.maksAdet(m) + 0.5) return 'Teslimat başına en çok ${f.maksAdet(m).round()}';
-    if (vade > f.enUzunVade) return 'En çok ${f.enUzunVade} gün vade';
+    if (vade > f.enUzunVade) return 'En çok ${f.enUzunVade} dk vade';
     if (vade > 0 && iliski(f.id).geciken > 0) return 'Geciken borcun var';
     if (h.sube != null && h.sube!.meslekAdi != m.ad) return 'Bu dükkan bu malı satmıyor';
     if (anlasmalar.any((a) => a.firma == f.id && a.urun == urun && anlasmaHedefi(a) == h)) return 'Bu firmayla aynı anlaşma zaten var';
@@ -665,7 +665,7 @@ extension StokYonetimi on Oyun {
     anlasmalar.add(Anlasma(++_kimlikSayaci, f.id, m.ad, urun, adet.floorToDouble(), periyot, vade, h.sube != null ? 's' : 'd',
         h.sube != null ? subeler.indexOf(h.sube!) : depolar.indexOf(h.depo!), t.birimAlis * (1 - anlasmaIndirimi), endeks, bugun, bugun + sureAy * 30,
         sonraki: bugun));
-    _haber('🤝', '${f.ad} ile $sureAy aylık anlaşma imzalandı.');
+    _haber('🤝', '${f.ad} ile $sureAy dönemlik anlaşma imzalandı.');
     _bildir();
     return true;
   }

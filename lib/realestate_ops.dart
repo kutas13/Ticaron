@@ -215,15 +215,15 @@ extension GayrimenkulOps on Oyun {
       case MulkKullanim.sube:
         for (final s in subeler) {
           final a = gmSubeAnahtari(s);
-          if (s.plaka == m.plaka && !s.mulk && !gmKullaniliyor(a)) l.add((a, '${s.ad} • aylık kira ${tl(kiraBrut(s))}'));
+          if (s.plaka == m.plaka && !s.mulk && !gmKullaniliyor(a)) l.add((a, '${s.ad} • kira / 30 dk ${tl(kiraBrut(s))}'));
         }
       case MulkKullanim.depo:
         for (final d in depolar) {
-          if (d.plaka == m.plaka && !gmKullaniliyor('d${d.plaka}')) l.add(('d${d.plaka}', '${d.ad} • aylık kira ${tl(depoKira(d))}'));
+          if (d.plaka == m.plaka && !gmKullaniliyor('d${d.plaka}')) l.add(('d${d.plaka}', '${d.ad} • kira / 30 dk ${tl(depoKira(d))}'));
         }
       case MulkKullanim.fabrika:
         for (final f in fabrikalar) {
-          if (f.plaka == m.plaka && !f.arsa && !gmKullaniliyor('f${f.id}')) l.add(('f${f.id}', '${f.ad} • aylık kira ${tl(fabrikaKiraBrut(f))}'));
+          if (f.plaka == m.plaka && !f.arsa && !gmKullaniliyor('f${f.id}')) l.add(('f${f.id}', '${f.ad} • kira / 30 dk ${tl(fabrikaKiraBrut(f))}'));
         }
       case MulkKullanim.yok:
         break;
@@ -357,7 +357,7 @@ extension GayrimenkulOps on Oyun {
     final plan = insaatPlani(t, arsa.m2, arsa.plaka, kalite);
     final harc = insaatRuhsatHarci(plan);
     final gunluk = (plan.iscilik + plan.diger) / max(1, plan.sure);
-    if (para < harc + gunluk * 10) return 'Ruhsat harcı ve ilk 10 günün işçiliği için yeterli paran yok (${tl(harc + gunluk * 10)}).';
+    if (para < harc + gunluk * 10) return 'Ruhsat harcı ve ilk 10 dakikanın işçiliği için yeterli paran yok (${tl(harc + gunluk * 10)}).';
     final arsaDegeri = mulkDegeri(arsa);
     para -= harc;
     final p = GmProje(++gayrimenkul.sayac, t, arsa.plaka, arsa.m2, plan.brut, plan.adet, kalite.clamp(0, 2), plan.sure, bugun, plan.iscilik, plan.diger, plan.malzeme,
@@ -403,7 +403,7 @@ extension GayrimenkulOps on Oyun {
   void _gmProjeGunu(GmProje p) => _kalemle('gayrimenkul', () {
     if (p.ruhsat > 0) {
       p.ruhsat--;
-      p.durum = p.ruhsat > 0 ? 'Ruhsat bekleniyor (${p.ruhsat} gün)' : 'Ruhsat çıktı';
+      p.durum = p.ruhsat > 0 ? 'Ruhsat bekleniyor (${p.ruhsat} dk)' : 'Ruhsat çıktı';
       return;
     }
     final dp = min(1 - p.ilerleme, gmInsaatHizi / p.sure);

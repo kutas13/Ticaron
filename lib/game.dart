@@ -257,8 +257,8 @@ class Sube {
     return aylikCiro / (s.fiyat / (1 + s.kdv)) / aySuresi;
   }
 
-  /// Dükkanın kendi deposuna (raf ve arka oda) sığan ürün: yaklaşık 6 günlük satış.
-  int get kapasite => max(20, (temelAdet * gunSuresi * 6 * (1 + 0.4 * (seviye - 1)) * mkStokKapasite).round());
+  /// Dükkanın kendi deposuna (raf ve arka oda) sığan ürün: yaklaşık 12 dakikalık satış.
+  int get kapasite => max(20, (temelAdet * gunSuresi * 12 * (1 + 0.4 * (seviye - 1)) * mkStokKapasite).round());
 
   /// Dükkanın saniyede en fazla hizmet verebileceği müşteri.
   double get hizmetKapasitesi => temelAdet * (1 + 0.3 * (seviye - 1)) * ik.kapasite * ikYonetim * mkKapasite;
@@ -819,10 +819,10 @@ class Oyun extends ChangeNotifier {
   factory Oyun.yeni(String ad, int logo, Meslek meslek, Il il, String zincir, {Random? rastgele}) {
     final s = Sube(meslekAdi: meslek.ad, plaka: il.plaka, zincir: zincir.trim());
     final o = Oyun(sirketAdi: ad, logo: logo, subeler: [s], rastgele: rastgele);
-    // Açılışta raf üçte bir dolu gelir.
+    // Açılışta raf neredeyse dolu gelir: ilk 10 dakika oyunu tanımaya yeter.
     s
-      ..yatirim = o.subeUcreti(il, meslek)
-      ..stok = (s.kapasite * 0.35).roundToDouble()
+      ..yatirim = o._tamSubeUcreti(il, meslek)
+      ..stok = (s.kapasite * 0.85).roundToDouble()
       ..birimMaliyet = o.tahminiMaliyet(s);
     o._stokEsitle(s);
     o.enYuksekDeger = o.deger;
@@ -1213,6 +1213,27 @@ class Oyun extends ChangeNotifier {
     return true;
   }
 
+  /// Yeni oyuncuyu boğmamak için ileri bölümler şirket büyüyünce açılır.
+  bool get ileriEkranlar => subeler.length >= 2 || depolar.isNotEmpty || fabrikalar.isNotEmpty || enYuksekDeger >= ileriEkranDegeri;
+
+  /// Tek dokunuşla doldurmanın en iyi teklifi; para yetmiyorsa daha az adetli. null: verilemez.
+  Teklif? dolumTeklifi(Sube s) {
+    var adet = bosYer(Hedef.sube(s), s.meslek);
+    while (adet >= max(1.0, s.kapasite * 0.05)) {
+      for (final t in teklifler(s.meslek, s.plaka, adet, adetSiniri: 3)) {
+        if (teklifSorunu(t, Hedef.sube(s)) == null) return t;
+      }
+      adet = (adet * 0.7).floorToDouble();
+    }
+    return null;
+  }
+
+  /// Rafı en ucuz tedarikçiden doldurur.
+  bool rafiDoldur(Sube s) {
+    final t = dolumTeklifi(s);
+    return t != null && siparisVer(t, Hedef.sube(s));
+  }
+
   Nakliye sevkNakliyesi(Depo d, Sube s, double adet, {bool soguk = false}) => transferNakliyesi(d.plaka, s.plaka, adet, s.meslek, soguk: soguk);
 
   /// Depodan dükkana sevk ([urun] verilirse yalnızca o ürün). Soğuk mal varsa soğutmalı araç gider.
@@ -1236,9 +1257,8 @@ class Oyun extends ChangeNotifier {
     final depolu = depolar.where((d) => d.adet(s.meslekAdi) >= min(ihtiyac, s.paletBasi)).toList()
       ..sort((a, b) => mesafe(a.plaka, s.plaka).compareTo(mesafe(b.plaka, s.plaka)));
     if (depolu.isNotEmpty && sevkEt(depolu.first, s, min(ihtiyac, depolu.first.adet(s.meslekAdi)), otomatik: true)) return;
-    for (final t in teklifler(s.meslek, s.plaka, ihtiyac, adetSiniri: 3)) {
-      if (siparisVer(t, Hedef.sube(s), otomatik: true)) return;
-    }
+    final t = dolumTeklifi(s);
+    if (t != null) siparisVer(t, Hedef.sube(s), otomatik: true);
   }
 
   /// Otomatik depo: ürünler azalınca lojistik uzmanı yenisini sipariş eder.
@@ -1408,7 +1428,10 @@ class Oyun extends ChangeNotifier {
 
   bool meslekAcik(Meslek m) => enYuksekDeger >= m.kademeBilgisi.gerekenDeger;
 
-  double subeUcreti(Il il, Meslek m) => _bin(temelSubeAcilis *
+  /// İkinci şube indirimlidir: ilk büyüme anı ilk saat içinde gelsin.
+  double subeUcreti(Il il, Meslek m) => subeler.length == 1 ? _bin(_tamSubeUcreti(il, m) * ikinciSubeIndirimi) : _tamSubeUcreti(il, m);
+
+  double _tamSubeUcreti(Il il, Meslek m) => _bin(temelSubeAcilis *
       m.kademeBilgisi.maliyet *
       (0.7 + 0.3 * il.kira) *
       pow(subeZamKatsayisi, max(0, subeler.length - 1)) *

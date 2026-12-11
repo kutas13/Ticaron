@@ -356,7 +356,7 @@ extension IhaleOps on Oyun {
         continue;
       } else {
         d.sozlesmeler.add(IhaleSozlesmesi(id, i.miktar.toDouble(), bugun, bugun + i.sure, fiyat));
-        _haber('🏆', '${i.baslik} ihalesini kazandın (${i.alici}, oyun içi). Termin ${i.sure} gün.');
+        _haber('🏆', '${i.baslik} ihalesini kazandın (${i.alici}, oyun içi). Termin ${i.sure} dk.');
       }
     }
   }

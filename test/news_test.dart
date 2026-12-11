@@ -557,7 +557,7 @@ void main() {
     });
 
     testWidgets('Finans sekmesinden haber ekranı açılır', (t) async {
-      final o = oyun();
+      final o = oyun()..enYuksekDeger = 2e6; // haberler ileri bölümde
       await t.binding.setSurfaceSize(const Size(420, 2400));
       addTearDown(() => t.binding.setSurfaceSize(null));
       await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: Scaffold(body: FinansSayfasi(o))));

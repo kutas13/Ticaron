@@ -138,7 +138,7 @@ extension FinansOps on Oyun {
     final y = banka.yapilandir(k, ekAy);
     if (y == null) return false;
     merkez.last.faiz += y.kalan - once;
-    _haber('🔁', '${y.kurum.kisa} kredisi yapılandırıldı: ${y.kalanAy} taksit, aylık ${tl(y.taksit)}.');
+    _haber('🔁', '${y.kurum.kisa} kredisi yapılandırıldı: ${y.kalanAy} taksit, 30 dakikada ${tl(y.taksit)}.');
     _bildir();
     return true;
   }

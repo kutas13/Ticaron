@@ -228,6 +228,7 @@ void main() {
   test('akaryakıt: tanker ucuza gelir ama tanka sığmalı; pompa ve tank kapasite verir', () {
     final o = oyun('Akaryakıt istasyonu');
     final s = o.sube;
+    s.stok = (s.kapasite - tankerBirim(s.meslekAdi)).toDouble(); // tam bir tankerlik yer
     final st = s.stok, p = o.para;
     expect(o.tankerBirimMaliyeti(s), lessThan(o.alisFiyati(s.meslek, s.plaka, 1)));
     expect(o.tankerAl(s), isTrue);

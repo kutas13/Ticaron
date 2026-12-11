@@ -10,7 +10,7 @@ import 'stock.dart';
 /// Peşin ve vadeli alım seçenekleri (gün; 1 oyun günü = 1 dakika).
 const vadeler = [0, 30, 60, 90];
 
-String vadeAdi(int v) => v == 0 ? 'Peşin' : '$v gün';
+String vadeAdi(int v) => v == 0 ? 'Peşin' : '$v dk';
 
 /// Vade farkı oranı: politika faizine bağlı aylık oran x ay sayısı.
 double vadeFarkiOrani(int vade, double politikaFaizi) => vade <= 0 ? 0 : (politikaFaizi + 0.06) / 12 * vade / 30;

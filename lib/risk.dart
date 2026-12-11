@@ -48,7 +48,7 @@ const riskBilgileri = <RiskTuru, RiskBilgi>{
   RiskTuru.urunHasari: RiskBilgi('Ürün hasarı', 'Depoda su baskını, çökme ya da taşıma sırasında mal zarar görür.', 0.0018, 0.03, 0.07, null, 1),
   RiskTuru.bozulma: RiskBilgi('Ürün bozulması', 'Soğutma arızası: bozulabilir mal çürür.', 0.0018, 0.08, 0.20, OnlemTuru.sogutmaYedegi, 0.3),
   RiskTuru.teslimatGecikme: RiskBilgi('Teslimat gecikmesi', 'Yoldaki mal ve internet siparişleri geç gelir, gecikme tazminatı doğar.', 0.0035, 0.01, 0.02, null, 1),
-  RiskTuru.talepDususu: RiskBilgi('Talep düşüşü', 'Müşteriler birkaç gün harcamayı kısar.', 0.0018, 0.05, 0.12, OnlemTuru.acilDurumPlani, 0.8, sigortali: false),
+  RiskTuru.talepDususu: RiskBilgi('Talep düşüşü', 'Müşteriler birkaç dakika harcamayı kısar.', 0.0018, 0.05, 0.12, OnlemTuru.acilDurumPlani, 0.8, sigortali: false),
   RiskTuru.kriz: RiskBilgi('Ekonomik kriz', 'Uzun süren, hafif bir daralma: talep düşer, bankalar temkinli olur.', 0.0005, 0.08, 0.18, OnlemTuru.acilDurumPlani, 0.7, sigortali: false),
   RiskTuru.krediZorlugu: RiskBilgi('Kredi ödeme zorluğu', 'Bankalar kredi notunu düşürür.', 0.0012, 0, 0, OnlemTuru.acilDurumPlani, 0.5, sigortali: false),
 };

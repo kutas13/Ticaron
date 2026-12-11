@@ -93,12 +93,16 @@ Omur urunOmru(Meslek m, int urun) {
 /// Mesleğin herhangi bir ürünü soğuk zincir istiyor mu.
 bool sogukUrunVar(Meslek m) => [for (var i = 0; i < urunSayisi; i++) urunOmru(m, i)].any((o) => o.soguk);
 
+/// Dükkan dolabında ve rafında mal bu kat daha uzun dayanır; yoksa ekmek birkaç
+/// dakikada bozulur ve oyuncu sürekli sipariş vermek zorunda kalır.
+const dukkanOmurKati = 8.0;
+
 /// Ürünün bulunduğu yerde ömrünün ne hızla eridiği (1: normal).
 /// Dükkanlarda dolap vardır. Soğuk hava deposu ömrü uzatır; normal depo ve soğutmasız
 /// araç soğuk ürünü hızla bozar.
 double omurCarpani(Omur o, {required bool sogukOrtam, bool dukkan = false}) {
   if (!o.bozulur) return 1;
-  if (dukkan) return 1;
+  if (dukkan) return dukkanOmurKati;
   if (sogukOrtam) return 1.6;
   return o.soguk ? 0.4 : 1;
 }

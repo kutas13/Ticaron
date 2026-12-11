@@ -372,7 +372,7 @@ FinansalRisk riskDegerlendir(
   p += 15 * (krediNotu / 1900).clamp(0.0, 1.0);
   final u = <String>[
     if (kaldirac > 0.6) 'Borçlar varlıkların %${(kaldirac * 100).round()}\'i: yeni kredi yerine borç azalt.',
-    if (likidite < 0.5) 'Nakit ve mevduat 3 aylık sabit gideri karşılamıyor: nakit tamponu oluştur.',
+    if (likidite < 0.5) 'Nakit ve mevduat 3 dönemlik sabit gideri karşılamıyor: nakit tamponu oluştur.',
     if (faizKarsilama < 1.5 && aylikFaiz > 1) 'Faaliyet kârı faizi zor karşılıyor: pahalı krediyi kapat ya da yapılandır.',
     if (borcYuku > 4 && borc > 0) 'Borç, yıllık faaliyet kârının ${borcYuku >= 99 ? 'çok' : '${borcYuku.toStringAsFixed(1)} katı'} üstünde.',
     if (krediNotu < 1100) 'Kredi notu düşük: taksitleri zamanında öde, nakit akışını artı tut.',

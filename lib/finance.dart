@@ -26,7 +26,7 @@ class KrediTuruBilgi {
 }
 
 const krediTurleri = <KrediTuru, KrediTuruBilgi>{
-  KrediTuru.isletme: KrediTuruBilgi('İşletme kredisi', 'Teminatsız, kısa vadeli. Stok, maaş, günlük nakit için.', 0, [6, 12, 24, 36]),
+  KrediTuru.isletme: KrediTuruBilgi('İşletme kredisi', 'Teminatsız, kısa vadeli. Stok, maaş, dakikalık nakit için.', 0, [6, 12, 24, 36]),
   KrediTuru.yatirim: KrediTuruBilgi('Yatırım kredisi', 'Uzun vade, biraz daha ucuz. Yatırım teşviki haberinde ek indirim.', -0.01, [24, 36, 48, 60], acilis: 2e6),
   KrediTuru.arac: KrediTuruBilgi('Araç kredisi', 'Filo ve galeri araçları teminat. Teminatın %70\'i kadar.', -0.02, [12, 24, 36, 48], ltv: 0.7, acilis: 2e6),
   KrediTuru.fabrika: KrediTuruBilgi('Fabrika kredisi', 'Fabrika makine, bina ve arsası teminat. Değerin %60\'ı kadar.', -0.03, [24, 48, 72, 84], ltv: 0.6, acilis: 3e6),
@@ -499,7 +499,7 @@ List<Hisse> _ilkHisseler() => [
     ];
 
 List<Fon> _ilkFonlar() => [
-      Fon('para', 'Para Piyasası Fonu', '💵', 'Düşük risk. Getirisi faize yakın, her gün az az artar.', 0.01, 0.175),
+      Fon('para', 'Para Piyasası Fonu', '💵', 'Düşük risk. Getirisi faize yakın, her dakika az az artar.', 0.01, 0.175),
       Fon('altin', 'Altın Fonu', '🥇', 'Gram altına endeksli. Kur şoklarında değer kazanır.', 0.17, 0.175),
       Fon('hisse', 'Hisse Senedi Fonu', '📈', 'Borsa endeksini izler. Yüksek risk, uzun vadede yüksek getiri.', 0, 0),
       Fon('doviz', 'Döviz Fonu', '💶', 'Dolar ve euroya endeksli. Kur artışından kazanır.', 0.09, 0.175),

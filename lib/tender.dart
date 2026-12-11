@@ -29,7 +29,7 @@ const ihaleSablonlari = <IhaleSablonu>[
   IhaleSablonu('un', 'Un tedariki', IhaleTuru.mal, 'un', 'çuval', [100, 300, 1000], [14, 20, 30]),
   IhaleSablonu('tekstil', 'Tekstil ürünü üretimi', IhaleTuru.mal, 'Tekstil atölyesi:0', 'adet', [20000, 100000, 1000000], [30, 60, 150]),
   IhaleSablonu('tasima', 'Araç taşıma sözleşmesi', IhaleTuru.filo, null, 'sefer', [40, 120, 400], [10, 18, 30]),
-  IhaleSablonu('lojistik', '12 aylık lojistik anlaşması', IhaleTuru.filo, null, 'sefer', [720, 1440, 2880], [360, 360, 360]),
+  IhaleSablonu('lojistik', 'Uzun süreli lojistik anlaşması', IhaleTuru.filo, null, 'sefer', [720, 1440, 2880], [360, 360, 360]),
   IhaleSablonu('yemek', 'Yemek organizasyonu', IhaleTuru.yemek, null, 'porsiyon', [1000, 3000, 10000], [8, 14, 25]),
   IhaleSablonu('insaat', 'Konut inşaat projesi', IhaleTuru.insaat, null, 'konut', [20, 100, 500], [150, 300, 540]),
 ];
@@ -94,7 +94,7 @@ String ihaleBasligi(Ihale i) {
     'un' => '${_say(m * 50 ~/ 1000)} ton un tedariki',
     'tekstil' => m >= 1000000 ? '1 milyon tekstil ürünü üretimi' : '${_say(m)} tekstil ürünü üretimi',
     'tasima' => '${_say(m ~/ 2)} araçlık taşıma sözleşmesi',
-    'lojistik' => '12 aylık lojistik anlaşması (günde ${(m / 360).round()} sefer)',
+    'lojistik' => 'Uzun süreli lojistik anlaşması (dakikada ${(m / 360).round()} sefer)',
     'yemek' => '${_say(m)} kişilik yemek organizasyonu',
     'insaat' => '${_say(m)} konutluk inşaat projesi',
     _ => i.sablon.ad,

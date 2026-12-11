@@ -87,9 +87,9 @@ void main() {
                     onPressed: () => alttanAc(c, (_) => SiparisFormu(o, hedef: Hedef.depo(o.depolar.single), firma: f.id)), child: const Text('aç'))))));
     await t.tap(find.text('aç'));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('30 gün'));
+    await t.ensureVisible(find.text('30 dk'));
     await t.pumpAndSettle();
-    await t.tap(find.text('30 gün'));
+    await t.tap(find.text('30 dk'));
     await t.pump();
     await t.scrollUntilVisible(find.text('Vade farkı'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Vade farkı'), findsOneWidget);
