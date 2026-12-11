@@ -1756,7 +1756,7 @@ class Oyun extends ChangeNotifier {
     _disTicaretGunu();
     _gayrimenkulGunu();
     _ikGunu();
-    _pazarlamaGunu();
+    _kmpGunu();
     if (!pazar.bos) rakipEtkileriniGuncelle();
     for (final d in depolar) {
       if (d.otomatik) _depoCalisir(d);

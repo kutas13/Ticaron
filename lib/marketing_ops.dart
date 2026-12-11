@@ -249,7 +249,7 @@ extension PazarlamaOps on Oyun {
     }
   }
 
-  void _pazarlamaGunu() {
+  void _kmpGunu() {
     final p = pazarlama;
     if (p.aktif.isNotEmpty) _kmpAtfet();
     if (!p.bos) p.son();
