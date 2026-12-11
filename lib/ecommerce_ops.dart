@@ -199,7 +199,7 @@ extension EticaretOps on Oyun {
 
   // --- Günlük akış ---
 
-  void _eticaretGunu() {
+  void _eMagazaGunu() {
     final e = eMagaza;
     if (!e.acik || e.sonGun == bugun) return;
     e.sonGun = bugun;
@@ -422,7 +422,7 @@ extension EticaretOps on Oyun {
   }
 
   /// Ay sonu: kargo anlaşması ücretleri; aylık özet sıfırlanır.
-  void _eticaretAyi() {
+  void _eMagazaAyi() {
     final e = eMagaza;
     if (!e.acik) return;
     var ucret = 0.0;

@@ -551,7 +551,7 @@ extension RiskOps on Oyun {
     final yeterli = l.where((v) => v.net >= acik).toList();
     final v = yeterli.isNotEmpty ? yeterli.first : l.last;
     if (varlikSat(v.id) != null) return;
-    final odenen = borcOde(acik);
+    final odenen = riskBorcOde(acik);
     _haber('🏚️', 'Ödenmeyen borç için ${v.ad} satıldı; ${tl(odenen)} borca mahsup edildi.');
   }
 
@@ -562,7 +562,7 @@ extension RiskOps on Oyun {
       if (s.mulk) l.add(VarlikSatisi('m$i', '${s.ad} binası', mulkSatisTutari(s)));
     }
     for (final m in gayrimenkul.mulkler) {
-      l.add(VarlikSatisi('g${m.id}', '${m.ad} (${tl(mulkDegeri(m))})', mulkSatisNet(m)));
+      l.add(VarlikSatisi('g${m.id}', '${m.tur.bilgi.ad} (${tl(mulkDegeri(m))})', mulkSatisNet(m)));
     }
     if (fabrika) {
       for (final f in fabrikalar) {
@@ -655,7 +655,7 @@ extension RiskOps on Oyun {
   });
 
   /// Eldeki nakitle borca ödeme: önce gecikmiş krediler, sonra kart, vadesi geçen ticari borç, kalan krediler.
-  double borcOde(double tutar) {
+  double riskBorcOde(double tutar) {
     var kalan = min(max(0.0, tutar), max(0.0, para));
     var odenen = 0.0;
     final krediler = [...banka.krediler]..sort((a, b) => b.gecikme.compareTo(a.gecikme));
@@ -738,8 +738,8 @@ extension RiskOps on Oyun {
     banka.takipBitis = max(banka.takipBitis, ay + iflasKrediYasagiAyi);
     ihaleDurumu.itibar = ihaleDurumu.itibar * 0.5;
     pazarlama.itibar = min(pazarlama.itibar, 35.0);
+    r.iflasSayisi++;
     r
-      ..iflasSayisi++
       ..sonIflasAy = ay
       ..sikintiAy = 0;
     // 4. Yeniden başlama sermayesi.

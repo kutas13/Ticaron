@@ -1819,7 +1819,7 @@ class Oyun extends ChangeNotifier {
     _kalemle('personel', () => _ikGunu());
     _kalemle('pazarlama', () => _kmpGunu());
     _kalemle('risk', () => _riskGunu());
-    _kalemle('eticaret', () => _eticaretGunu());
+    _kalemle('eticaret', () => _eMagazaGunu());
     _kalemle('menkul', () => _finansGunu2());
     if (!pazar.bos) rakipEtkileriniGuncelle();
     _kalemle('alim', () {
@@ -1944,7 +1944,7 @@ class Oyun extends ChangeNotifier {
     _kalemle('mekanik', () => _mekanikAyi());
     _kalemle('personel', () => _ikAyi());
     _kalemle('franchise', () => _franchiseAyi());
-    _kalemle('eticaret', () => _eticaretAyi());
+    _kalemle('eticaret', () => _eMagazaAyi());
     _ortaklikAyi();
     _muhasebeAyi(o);
     ay++;

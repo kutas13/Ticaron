@@ -413,7 +413,7 @@ class _RiskSayfasiState extends State<RiskSayfasi> {
             renk: yesil,
             yukseklik: 44,
             onTap: () {
-              final x = o.borcOde(o.para);
+              final x = o.riskBorcOde(o.para);
               bildir(context, x > 0 ? '${tl(x)} borç ödendi.' : 'Ödenecek borç ya da nakit yok.', ikon: Icons.payments_rounded);
             },
             child: const Text('ELDEKİ NAKİTLE BORÇ ÖDE'),

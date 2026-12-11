@@ -277,12 +277,12 @@ void main() {
     test('borç ödeme: gecikmiş kredi önce, nakit eksiye düşmez', () {
       final o = kur(para: 1e6);
       final k1 = o.banka.krediAc(2e6, 12), k2 = o.banka.krediAc(2e6, 12)..gecikme = 1;
-      final odenen = o.borcOde(5e5);
+      final odenen = o.riskBorcOde(5e5);
       expect(odenen, closeTo(5e5, 1));
       expect(k2.kalan, closeTo(2e6 - 5e5, 1));
       expect(k1.kalan, 2e6);
       expect(o.para, closeTo(5e5, 1));
-      expect(o.borcOde(1e9), lessThanOrEqualTo(5e5 + 1));
+      expect(o.riskBorcOde(1e9), lessThanOrEqualTo(5e5 + 1));
       expect(o.para, greaterThanOrEqualTo(0));
       expect(o.kasaFarki.abs(), lessThan(1));
     });
