@@ -20,7 +20,14 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --release
+      - name: Derle
+        run: |
+          set +e
+          flutter build apk --release > derle.txt 2>&1
+          kod=$?
+          tail -40 derle.txt
+          grep -iE "error|FAILURE|What went wrong|Could not|not found|Execution failed" -A2 derle.txt | head -30 | while IFS= read -r satir; do echo "::error::${satir}"; done
+          exit $kod
       - name: Yayinla
         env:
           GH_TOKEN: ${{ github.token }}
