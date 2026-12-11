@@ -40,7 +40,7 @@ extension MeslekMekanigi on Oyun {
   // --- Muhasebe yardımcıları ---
 
   /// Mekanik satış: net gelir (KDV hariç) ve maliyet dükkânın hesabına, brüt tutar kasaya.
-  void _mkGelir(Sube s, double net, {double smm = 0, double? kdv}) {
+  void _mkGelir(Sube s, double net, {double smm = 0, double? kdv}) => _kalemle('mekanik', () {
     if (net <= 0 && smm <= 0) return;
     final oran = kdv ?? s.meslek.sektor.kdv;
     final brut = max(0.0, net) * (1 + oran);
@@ -50,10 +50,10 @@ extension MeslekMekanigi on Oyun {
     s.buAy
       ..gelir += net
       ..smm += smm;
-  }
+  });
 
   /// Nakit gider; para yetmezse ödenmez ve false döner. [kdv] indirilecek KDV oranı.
-  bool _mkOde(Sube s, double tutar, MkKalem k, {double kdv = 0}) {
+  bool _mkOde(Sube s, double tutar, MkKalem k, {double kdv = 0}) => _kalemle('mekanik', () {
     if (tutar <= 0) return true;
     final brut = tutar * (1 + kdv);
     if (para < brut) return false;
@@ -73,17 +73,17 @@ extension MeslekMekanigi on Oyun {
         h.kira += tutar;
     }
     return true;
-  }
+  });
 
   /// Varlık alımı (araç, arsa, ham madde, altın): gider yazılmaz; varlık şirket değerine girer.
-  bool _mkVarlikAl(double net, {double kdv = 0}) {
+  bool _mkVarlikAl(double net, {double kdv = 0}) => _kalemle('mekanik', () {
     if (net <= 0 || !net.isFinite) return false;
     final brut = net * (1 + kdv);
     if (para < brut) return false;
     para -= brut;
     kdvIndirilecek += net * kdv;
     return true;
-  }
+  });
 
   /// Dükkânın deposunda kalan boş yer (yoldaki mal düşülür).
   double mkBosYer(Sube s) => max(0.0, s.kapasite - s.stok - yoldaSube(s));
@@ -112,7 +112,7 @@ extension MeslekMekanigi on Oyun {
 
   /// Raftaki maldan satış (online sipariş, grup): fiyat, KDV, gelir, SMM ve istatistik rafla aynı.
   /// Yalnızca eldeki kadar satılır; satılan miktarı döndürür.
-  double _mkStokSat(Sube s, double adet, {Set<int>? izinli, double oran = 1}) {
+  double _mkStokSat(Sube s, double adet, {Set<int>? izinli, double oran = 1}) => _kalemle('mekanik', () {
     if (adet <= 1e-6) return 0;
     _stokEsitle(s);
     final izin = izinli ?? s.raftakiler.toSet();
@@ -132,7 +132,7 @@ extension MeslekMekanigi on Oyun {
     para += brut;
     toplamSatis += net;
     return n;
-  }
+  });
 
   /// Dünden kalan bozulabilir malın bir oranı bayatlar; değeri SMM'ye (fire) yazılır.
   double _mkBayat(Sube s, double oran) {
@@ -253,7 +253,7 @@ extension MeslekMekanigi on Oyun {
   }
 
   /// Raf ve arka depo genişler: stok kapasitesi her seviyede %25 artar (en çok 3).
-  bool rafGenislet(Sube s) {
+  bool rafGenislet(Sube s) => _kalemle('yatirim', () {
     final d = mekanik(s);
     if (d is! MarketDurumu || d.rafSeviye >= 3) return false;
     final u = rafGenisletmeUcreti(s);
@@ -263,7 +263,7 @@ extension MeslekMekanigi on Oyun {
     mkEtkiHesapla(s);
     _bildir();
     return true;
-  }
+  });
 
   /// Kampanyanın günlük afiş, broşür ve dijital duyuru gideri.
   double kampanyaGunlukGideri(Sube s) => (1500 * endeks * s.meslek.kademeBilgisi.gelir).roundToDouble();
@@ -361,7 +361,7 @@ extension MeslekMekanigi on Oyun {
     return _bin(120000 * endeks * s.meslek.kademeBilgisi.maliyet * (d is FirinDurumu ? d.firin : 1));
   }
 
-  bool firinYukselt(Sube s) {
+  bool firinYukselt(Sube s) => _kalemle('yatirim', () {
     final d = mekanik(s);
     if (d is! FirinDurumu || d.firin >= 4) return false;
     final u = firinYukseltmeUcreti(s);
@@ -370,7 +370,7 @@ extension MeslekMekanigi on Oyun {
     d.firin++;
     _bildir();
     return true;
-  }
+  });
 
   /// Satılmayan dünkü malın bayatlayan oranı.
   double bayatOrani(String meslek) => const {'Fırın': 0.4, 'Simitçi': 0.4, 'Pastane': 0.15}[meslek] ?? 0.03;
@@ -416,7 +416,7 @@ extension MeslekMekanigi on Oyun {
   double masaUcreti(Sube s) => _bin(30000 * endeks * s.meslek.kademeBilgisi.maliyet);
   double asciMaasi() => (40000 * endeks).roundToDouble();
 
-  bool masaEkle(Sube s) {
+  bool masaEkle(Sube s) => _kalemle('yatirim', () {
     final d = mekanik(s);
     if (d is! RestoranDurumu || d.masa >= enFazlaMasa(s)) return false;
     final u = masaUcreti(s);
@@ -426,7 +426,7 @@ extension MeslekMekanigi on Oyun {
     mkEtkiHesapla(s);
     _bildir();
     return true;
-  }
+  });
 
   bool asciAl(Sube s, {bool otomatik = false}) {
     final d = mekanik(s);

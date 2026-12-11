@@ -184,12 +184,12 @@ extension PazarlamaOps on Oyun {
   // --- Muhasebe (tek yer) ---
 
   /// Kampanya bütçesi: kasadan düşer, merkez gelir tablosunun reklam kalemine (KDV hariç) yazılır.
-  void _kmpGider(double brut) {
+  void _kmpGider(double brut) => _kalemle('pazarlama', () {
     if (!(brut > 0)) return;
     para -= brut;
     kdvIndirilecek += brut - brut / 1.2;
     merkez.last.reklam += brut / 1.2;
-  }
+  });
 
   // --- Günlük ---
 

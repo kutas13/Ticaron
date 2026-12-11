@@ -114,7 +114,7 @@ extension PersonelYonetimi on Oyun {
   /// İşe alım masrafı: aylık maaşın %25'i (yöneticide %50'si).
   double iseAlimMasrafi(Kisi aday) => (kisiMaasi(aday) * (aday.rolu.rutbe == 1 ? 0.5 : 0.25)).roundToDouble();
 
-  bool kisiIseAl(KadroYeri y, Kisi aday) {
+  bool kisiIseAl(KadroYeri y, Kisi aday) => _kalemle('personel', () {
     if (iseAlmaSorunu(y, aday.rol) != null) return false;
     if (_alinanTohumlar().contains(aday.tohum)) return false;
     final m = iseAlimMasrafi(aday);
@@ -126,12 +126,12 @@ extension PersonelYonetimi on Oyun {
     if (aday.rol == 'fmudur' && y.fabrika != null) y.fabrika!.otoTedarik = true;
     _kadroDegisti(y);
     return true;
-  }
+  });
 
   /// İşten çıkarma: yarım aylık tazminat.
   double tazminat(Kisi k) => (kisiMaasi(k) * 0.5).roundToDouble();
 
-  bool kisiCikar(KadroYeri y, Kisi k) {
+  bool kisiCikar(KadroYeri y, Kisi k) => _kalemle('personel', () {
     final l = kadroListesi(y);
     if (!l.contains(k)) return false;
     final t = tazminat(k);
@@ -144,7 +144,7 @@ extension PersonelYonetimi on Oyun {
     }
     _kadroDegisti(y);
     return true;
-  }
+  });
 
   // --- Maaş, terfi, eğitim, prim ---
 
@@ -208,7 +208,7 @@ extension PersonelYonetimi on Oyun {
   }
 
   /// Eğitim: asıl yetenek (doluysa en düşük) +1, verim +0,02, her 3 eğitimde bir eğitim seviyesi; ay sonuna kadar yarı verimle çalışır.
-  bool egitimVer(KadroYeri y, Kisi k) {
+  bool egitimVer(KadroYeri y, Kisi k) => _kalemle('personel', () {
     if (!kadroListesi(y).contains(k) || egitimSorunu(k) != null) return false;
     final u = kisiEgitimUcreti(k);
     if (!_ode(u)) return false;
@@ -226,12 +226,12 @@ extension PersonelYonetimi on Oyun {
     if (k.egitimSayisi % 3 == 0 && k.egitim < 4) k.egitim++;
     _kadroDegisti(y);
     return true;
-  }
+  });
 
   double primTutari(Kisi k, double maasKati) => (kisiMaasi(k) * maasKati).roundToDouble();
 
   /// Prim: [maasKati] aylık maaş kadar; mutluluk hemen yükselir, etkisi birkaç gün sürer.
-  bool primVer(KadroYeri y, Kisi k, double maasKati) {
+  bool primVer(KadroYeri y, Kisi k, double maasKati) => _kalemle('personel', () {
     if (maasKati <= 0 || maasKati > 3 || !kadroListesi(y).contains(k)) return false;
     final t = primTutari(k, maasKati);
     if (!_ode(t)) return false;
@@ -241,12 +241,12 @@ extension PersonelYonetimi on Oyun {
       ..prim += 10 * maasKati;
     _kadroDegisti(y);
     return true;
-  }
+  });
 
   // --- Toplu işlemler (yüzlerce şube için) ---
 
   /// Verilen kişilere prim verir; para bitince durur. Döndürdüğü: prim alan sayısı.
-  int topluPrim(Iterable<(KadroYeri, Kisi)> l, double maasKati) {
+  int topluPrim(Iterable<(KadroYeri, Kisi)> l, double maasKati) => _kalemle('personel', () {
     var n = 0;
     for (final (y, k) in [...l]) {
       final t = primTutari(k, maasKati);
@@ -261,7 +261,7 @@ extension PersonelYonetimi on Oyun {
     }
     _kadroDegisti(const KadroYeri.merkez());
     return n;
-  }
+  });
 
   int topluMaasArtir(Iterable<(KadroYeri, Kisi)> l, double oran) {
     var n = 0;
@@ -467,7 +467,7 @@ extension PersonelYonetimi on Oyun {
 
   double fabrikaPrimTutari(Fabrika f, double maasKati) => (f.isci * isciMaasi(f) * maasKati).roundToDouble();
 
-  bool fabrikaPrim(Fabrika f, double maasKati) {
+  bool fabrikaPrim(Fabrika f, double maasKati) => _kalemle('personel', () {
     final t = fabrikaPrimTutari(f, maasKati);
     if (t <= 0 || !_ode(t)) return false;
     merkez.last.maas += t;
@@ -475,7 +475,7 @@ extension PersonelYonetimi on Oyun {
     f.isciPrim += 10 * maasKati;
     _bildir();
     return true;
-  }
+  });
 
   /// Büyük şubelerde güvenlik yoksa ara sıra hırsızlık olur: mal stoktan düşer, değeri satılan malın maliyetine yazılır.
   void _hirsizlik(Sube s) {
@@ -666,7 +666,7 @@ extension PersonelYonetimi on Oyun {
 
   /// Finans müdürü (yoksa genel müdür): nakit tamponu, fazla parayı mevduata, vade ve taksit için gerekeni mevduattan,
   /// pahalı krediyi erken kapatma. Ayar: tampon = (1 + ayar) aylık gider (genel müdürde 2).
-  void _finansGunu() {
+  void _finansGunu() => _kalemle('menkul', () {
     final fm = merkezKadro.where((k) => k.rol == 'finans').toList();
     final gm = merkezKadro.where((k) => k.rol == 'genel').toList();
     if (fm.isEmpty && gm.isEmpty) return;
@@ -698,7 +698,7 @@ extension PersonelYonetimi on Oyun {
       if (para < t) mevduatCek(t - para + 1);
       if (krediKapat(k)) break;
     }
-  }
+  });
 
   // --- Bordro ve aylık ---
 

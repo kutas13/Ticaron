@@ -77,7 +77,7 @@ extension FranchiseOps on Oyun {
   }
 
   /// Sunucuda aktif sözleşmesi olan franchise şubesini kurar (kurulum bedeli kasadan). Hata metni ya da null.
-  String? franchiseSubesiKur(FranchiseBagi b) {
+  String? franchiseSubesiKur(FranchiseBagi b) => _kalemle('franchise', () {
     if (subeler.any((s) => s.frz == b.id)) return null;
     final m = meslekBul(b.meslek);
     if (m.ad != b.meslek) return 'Bu meslek oyunda yok.';
@@ -91,7 +91,7 @@ extension FranchiseOps on Oyun {
     _haber('🤝', '${b.marka} franchise şuben ${ilBul(b.il).ad} ilinde açıldı.');
     _bildir();
     return null;
-  }
+  });
 
   /// Sözleşmesi olup şubesi kurulmamış franchise'lar (ör. uygulama kapanınca yarım kalan).
   List<FranchiseBagi> get kurulmamisFranchiselar => [

@@ -275,12 +275,12 @@ extension TicaretOps on Oyun {
   }
 
   /// Ticaret hesabına yatırılacak parayı kasadan düşer (kendi hesapları arası aktarım, gelir/gider değil).
-  bool ticaretParaAyir(double tutar) {
+  bool ticaretParaAyir(double tutar) => _kalemle('ticaret', () {
     if (tutar < 1 || para + 1e-6 < tutar) return false;
     para -= tutar;
     _bildir();
     return true;
-  }
+  });
 
   // --- Çekilen malın gideceği yer ---
 
@@ -298,7 +298,7 @@ extension TicaretOps on Oyun {
 
   /// Sunucudan çekilen malı yerine koyar. Yer artık yoksa aynı ildeki başka bir fabrika/depoya, o da yoksa
   /// toptancıya satılır (mal kaybolmaz, ikinci kez de eklenmez).
-  void ticaretMalKoy(String? yer, String mal, int kalite, int il, double miktar, double birim) {
+  void ticaretMalKoy(String? yer, String mal, int kalite, int il, double miktar, double birim) => _kalemle('ticaret', () {
     if (miktar <= 1e-9) return;
     final u = malUrunu(mal);
     final om = u == null ? const Omur(null, false) : urunOmru(u.$1, u.$2);
@@ -337,23 +337,23 @@ extension TicaretOps on Oyun {
     toplamSatis += net;
     _haber('📦', 'Ticaret hesabından çekilen ${malAdi(mal).toLowerCase()} için ${ilBul(il).ad} ilinde yer yoktu; toptancıya satıldı.');
     _bildir();
-  }
+  });
 
-  void ticaretParaKoy(double tutar) {
+  void ticaretParaKoy(double tutar) => _kalemle('ticaret', () {
     if (tutar <= 0) return;
     para += tutar;
     _bildir();
-  }
+  });
 
   /// Yatırma kesin reddedildi: düşülen para/mal geri konur.
-  void ticaretIadeEt(BekleyenIslem b) {
+  void ticaretIadeEt(BekleyenIslem b) => _kalemle('ticaret', () {
     if (b.para) {
       para += b.tutar;
     } else {
       ticaretMalKoy(b.yer, b.mal!, b.kalite, b.il ?? 34, b.miktar, b.birimMaliyet);
     }
     _bildir();
-  }
+  });
 
   /// Yatırılan malın maliyetini sunucudaki aynı malın maliyetiyle ağırlıklı ortalar.
   void ticaretMaliyetEkle(String mal, int kalite, double miktar, double birim) {

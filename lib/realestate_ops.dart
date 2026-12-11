@@ -105,22 +105,22 @@ extension GayrimenkulOps on Oyun {
 
   // --- Muhasebe (tek yer) ---
 
-  void _gmGelir(double net, double kdvOrani) {
+  void _gmGelir(double net, double kdvOrani) => _kalemle('gayrimenkul', () {
     if (net <= 0 || !net.isFinite) return;
     final kdv = net * kdvOrani;
     para += net + kdv;
     kdvHesaplanan += kdv;
     merkez.last.gelir += net;
-  }
+  });
 
   /// Gider: harç ve vergi -> vergi kalemi; bakım, komisyon -> fatura kalemi. Kasadan düşer (kontrol çağıranda).
-  void _gmGider({double vergi = 0, double fatura = 0}) {
+  void _gmGider({double vergi = 0, double fatura = 0}) => _kalemle('gayrimenkul', () {
     if (vergi + fatura <= 0) return;
     para -= vergi + fatura;
     merkez.last
       ..vergi += vergi
       ..fatura += fatura;
-  }
+  });
 
   // --- Satın alma ---
 
@@ -131,7 +131,7 @@ extension GayrimenkulOps on Oyun {
   double mulkAlisMasrafi(double fiyat) => (fiyat * (tapuHarci + emlakKomisyonu)).ceilToDouble();
 
   /// Satın alır; hata varsa nedenini yazı olarak döndürür (null: tamam).
-  String? mulkSatinAl(MulkTuru t, int plaka, double m2) {
+  String? mulkSatinAl(MulkTuru t, int plaka, double m2) => _kalemle('gayrimenkul', () {
     final b = t.bilgi;
     if (!turAcik(t)) return 'Bu tür henüz açılmadı.';
     if (!b.boyutlar.contains(m2)) return 'Geçersiz boyut.';
@@ -151,7 +151,7 @@ extension GayrimenkulOps on Oyun {
     _haber('🏢', '${ilBul(plaka).ad}: ${b.ad.toLowerCase()} satın alındı (${tl(fiyat)}).');
     _bildir();
     return null;
-  }
+  });
 
   // --- Satış ---
 
@@ -166,7 +166,7 @@ extension GayrimenkulOps on Oyun {
   }
 
   /// Satar (konutta [adet] birim). Gelir = satış bedeli (KDV hariç), SMM = defter maliyeti; hata yazısı ya da null.
-  String? gayrimenkulSat(Mulk m, [int? adet]) {
+  String? gayrimenkulSat(Mulk m, [int? adet]) => _kalemle('gayrimenkul', () {
     if (!gayrimenkul.mulkler.contains(m)) return 'Bu gayrimenkul artık yok.';
     final n = (adet ?? m.adet);
     if (n < 1 || n > m.adet) return 'Geçersiz adet.';
@@ -195,7 +195,7 @@ extension GayrimenkulOps on Oyun {
     gayrimenkul.yenile();
     _bildir();
     return null;
-  }
+  });
 
   /// Kiradaki birim sayısını ayarlar (kullanımdaki pay otomatik düşer).
   void mulkKiraAyarla(Mulk m, int adet) {
@@ -345,7 +345,7 @@ extension GayrimenkulOps on Oyun {
   double insaatRuhsatHarci(GmPlan p) => ((p.iscilik + p.diger + p.malzemeTutari) * 0.01).roundToDouble();
 
   /// Arsa gayrimenkulünden proje başlatır; hata yazısı ya da null.
-  String? insaatBaslat(Mulk arsa, MulkTuru t, int kalite) {
+  String? insaatBaslat(Mulk arsa, MulkTuru t, int kalite) => _kalemle('gayrimenkul', () {
     final b = t.bilgi;
     if (!insaatAcik) return 'İnşaat henüz açılmadı.';
     if (!gayrimenkul.mulkler.contains(arsa) || arsa.tur != MulkTuru.arsa) return 'Önce bir arsa seç.';
@@ -368,7 +368,7 @@ extension GayrimenkulOps on Oyun {
     _haber('📐', '${ilBul(arsa.plaka).ad}: ${b.ad.toLowerCase()} projesi için ruhsat süreci başladı.');
     _bildir();
     return null;
-  }
+  });
 
   /// Ön satışta bir birimin fiyatı (KDV dahil): piyasa değerinin %92'si.
   double onSatisBirimFiyati(GmProje p) => (p.brut * mulkM2Fiyati(p.tur, p.plaka) * insaatKaliteDeger[p.kalite] / p.adet * 0.92).roundToDouble();
@@ -380,7 +380,7 @@ extension GayrimenkulOps on Oyun {
   }
 
   /// Ön satış yapar: avans hemen kasaya girer (teslime kadar borç), teslimde gelir olur.
-  String? onSatisYap(GmProje p, int adet) {
+  String? onSatisYap(GmProje p, int adet) => _kalemle('gayrimenkul', () {
     if (!gayrimenkul.projeler.contains(p)) return 'Proje yok.';
     if (adet < 1 || adet > onSatisEnCok(p)) return 'En fazla ${onSatisEnCok(p)} birim ön satışa açılabilir.';
     final tutar = onSatisBirimFiyati(p) * adet;
@@ -390,7 +390,7 @@ extension GayrimenkulOps on Oyun {
     para += tutar;
     _bildir();
     return null;
-  }
+  });
 
   /// Günlük proje işlemi (_gunGecti'den).
   void _gayrimenkulGunu() {
@@ -400,7 +400,7 @@ extension GayrimenkulOps on Oyun {
     }
   }
 
-  void _gmProjeGunu(GmProje p) {
+  void _gmProjeGunu(GmProje p) => _kalemle('gayrimenkul', () {
     if (p.ruhsat > 0) {
       p.ruhsat--;
       p.durum = p.ruhsat > 0 ? 'Ruhsat bekleniyor (${p.ruhsat} gün)' : 'Ruhsat çıktı';
@@ -440,9 +440,9 @@ extension GayrimenkulOps on Oyun {
     p.ilerleme = min(1.0, hedef);
     p.durum = 'İnşaat sürüyor';
     if (p.ilerleme >= 1 - 1e-9) _gmProjeBitir(p);
-  }
+  });
 
-  void _gmProjeBitir(GmProje p) {
+  void _gmProjeBitir(GmProje p) => _kalemle('gayrimenkul', () {
     p.ilerleme = 1;
     final b = p.tur.bilgi;
     final kalan = p.adet - p.onAdet;
@@ -474,7 +474,7 @@ extension GayrimenkulOps on Oyun {
     gayrimenkul.projeler.remove(p);
     gayrimenkul.yenile();
     _haber('🏗️', '${ilBul(p.plaka).ad}: ${b.ad.toLowerCase()} projesi tamamlandı${p.onAdet > 0 ? ' (${p.onAdet} birim ön satıştan teslim edildi)' : ''}.');
-  }
+  });
 
   // --- Kayıt ---
 

@@ -197,23 +197,23 @@ extension IhaleOps on Oyun {
   // --- Muhasebe: gelir/gider tek yerden ---
 
   /// Sözleşme geliri (KDV hariç [net]): kasaya KDV'siyle girer, merkez hesabına gelir yazılır.
-  void _ihaleGelir(double net, double kdvOrani) {
+  void _ihaleGelir(double net, double kdvOrani) => _kalemle('ihale', () {
     if (net <= 0) return;
     final kdv = net * kdvOrani;
     para += net + kdv;
     kdvHesaplanan += kdv;
     merkez.last.gelir += net;
     toplamSatis += net;
-  }
+  });
 
   /// Sözleşme gideri (malzeme, işçilik, ceza): kasadan düşer, SMM'ye yazılır. Para yetmezse yetene kadar; ödenen tutarı döndürür.
-  double _ihaleGider(double tutar) {
+  double _ihaleGider(double tutar) => _kalemle('ihale', () {
     final x = min(max(0.0, tutar), max(0.0, para));
     if (x <= 0) return 0;
     para -= x;
     merkez.last.smm += x;
     return x;
-  }
+  });
 
   // --- Teslimat ---
 

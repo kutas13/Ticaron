@@ -63,7 +63,7 @@ extension MeslekMekanigi3 on Oyun {
   }
 
   /// Araç satışı: ikinci elde KDV kâr üzerinden (özel matrah); SMM alış tutarıdır.
-  void _aracSat(Sube s, GaleriDurumu d, Arac a, double fiyat) {
+  void _aracSat(Sube s, GaleriDurumu d, Arac a, double fiyat) => _kalemle('mekanik', () {
     final kdv = max(0.0, fiyat - a.alis) * 0.2 / 1.2;
     final net = fiyat - kdv;
     kdvHesaplanan += kdv;
@@ -77,7 +77,7 @@ extension MeslekMekanigi3 on Oyun {
     d
       ..satilan += 1
       ..toplamKar += net - a.alis;
-  }
+  });
 
   Arac? _alicininAraci(GaleriDurumu d, AracTeklifi t) {
     for (final a in d.araclar) {
@@ -215,7 +215,7 @@ extension MeslekMekanigi3 on Oyun {
   }
 
   /// Hası işleyip vitrine koyar: maliyet = has + işçilik (peşin). İşlenen miktarı döndürür.
-  double isle(Sube s, double adet, {bool otomatik = false}) {
+  double isle(Sube s, double adet, {bool otomatik = false}) => _kalemle('mekanik', () {
     final d = mekanik(s);
     if (d is! KuyumcuDurumu || adet <= 0) return 0;
     final g = birimGram(s.meslek), isc = iscilikBirim(s);
@@ -227,7 +227,7 @@ extension MeslekMekanigi3 on Oyun {
     final konan = _mkStogaKoy(s, n, birim, arz: false);
     if (!otomatik) _bildir();
     return konan;
-  }
+  });
 
   double cesitUcreti(Sube s) {
     final d = mekanik(s);
@@ -235,7 +235,7 @@ extension MeslekMekanigi3 on Oyun {
   }
 
   /// Vitrine yeni koleksiyon: müşteri %6 artar (en çok 3).
-  bool cesitEkle(Sube s) {
+  bool cesitEkle(Sube s) => _kalemle('yatirim', () {
     final d = mekanik(s);
     if (d is! KuyumcuDurumu || d.cesit >= 3) return false;
     final u = cesitUcreti(s);
@@ -245,7 +245,7 @@ extension MeslekMekanigi3 on Oyun {
     mkEtkiHesapla(s);
     _bildir();
     return true;
-  }
+  });
 
   void bozdurmaAyarla(Sube s, bool acik) {
     final d = mekanik(s);
@@ -408,7 +408,7 @@ extension MeslekMekanigi3 on Oyun {
   }
 
   /// Aracı ikinci ele satar: defter değerinin %95'i; fark gidere yazılır.
-  bool filoAracSat(Sube s, FiloArac a) {
+  bool filoAracSat(Sube s, FiloArac a) => _kalemle('mekanik', () {
     final d = mekanik(s);
     if (d is! LojistikDurumu || !d.araclar.contains(a)) return false;
     final v = a.deger(bugun);
@@ -417,7 +417,7 @@ extension MeslekMekanigi3 on Oyun {
     d.araclar.remove(a);
     _bildir();
     return true;
-  }
+  });
 
   double bakimUcreti(Sube s, FiloArac a) => (aracTipi(s, a).fiyat * endeks * 0.03 * (1 - a.bakim) + 2000 * endeks).roundToDouble();
 

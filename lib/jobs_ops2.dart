@@ -66,7 +66,7 @@ extension MeslekMekanigi2 on Oyun {
   int enFazlaBirim(Sube s) => konaklamaBirimi(s.meslekAdi).$2 * (1 + s.seviye);
   double birimUcreti(Sube s) => _bin(konaklamaBirimi(s.meslekAdi).$3 * endeks);
 
-  bool birimEkle(Sube s) {
+  bool birimEkle(Sube s) => _kalemle('yatirim', () {
     final d = mekanik(s);
     if (d is! KonaklamaDurumu || d.birim >= enFazlaBirim(s)) return false;
     final u = birimUcreti(s);
@@ -76,7 +76,7 @@ extension MeslekMekanigi2 on Oyun {
     mkEtkiHesapla(s);
     _bildir();
     return true;
-  }
+  });
 
   /// Grup rezervasyonunun toplam brüt tutarı (KDV dahil).
   double grupTutari(Sube s, GrupTalebi t) => t.adet * t.gece * birimBasina(s) * satisFiyati(s) * t.oran;
@@ -266,7 +266,7 @@ extension MeslekMekanigi2 on Oyun {
     return _bin(500000 * endeks * ((d is AkaryakitDurumu ? d.tank : 0) + 1));
   }
 
-  bool pompaEkle(Sube s) {
+  bool pompaEkle(Sube s) => _kalemle('yatirim', () {
     final d = mekanik(s);
     if (d is! AkaryakitDurumu || d.pompa >= enFazlaPompa(s)) return false;
     final u = pompaUcreti(s);
@@ -276,9 +276,9 @@ extension MeslekMekanigi2 on Oyun {
     mkEtkiHesapla(s);
     _bildir();
     return true;
-  }
+  });
 
-  bool tankBuyut(Sube s) {
+  bool tankBuyut(Sube s) => _kalemle('yatirim', () {
     final d = mekanik(s);
     if (d is! AkaryakitDurumu || d.tank >= 3) return false;
     final u = tankUcreti(s);
@@ -288,7 +288,7 @@ extension MeslekMekanigi2 on Oyun {
     mkEtkiHesapla(s);
     _bildir();
     return true;
-  }
+  });
 
   void _akaryakitGunu(Sube s, AkaryakitDurumu d) {
     d.dunArac = dunkuSatis(s) * litreBirim(s.meslekAdi) / (s.meslekAdi == 'Tüpçü' ? 12 : 40);

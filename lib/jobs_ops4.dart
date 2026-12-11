@@ -78,7 +78,7 @@ extension MeslekMekanigi4 on Oyun {
 
   double atolyeMakineUcreti(Sube s) => _bin(250000 * endeks * s.meslek.kademeBilgisi.maliyet);
 
-  bool atolyeMakineAl(Sube s) {
+  bool atolyeMakineAl(Sube s) => _kalemle('yatirim', () {
     final d = mekanik(s);
     if (d is! AtolyeDurumu || d.makine >= enFazlaMakine(s)) return false;
     final u = atolyeMakineUcreti(s);
@@ -87,7 +87,7 @@ extension MeslekMekanigi4 on Oyun {
     d.makine++;
     _bildir();
     return true;
-  }
+  });
 
   bool atolyeIsciAl(Sube s) {
     final d = mekanik(s);
@@ -317,7 +317,7 @@ extension MeslekMekanigi4 on Oyun {
 
   double sulamaUcreti(Sube s) => _bin(toplamArazi(s) * 2500 * endeks);
 
-  bool sulamaKur(Sube s) {
+  bool sulamaKur(Sube s) => _kalemle('yatirim', () {
     final d = mekanik(s);
     if (d is! TarimDurumu || d.sulama || tarimB(s).hayvan) return false;
     final u = sulamaUcreti(s);
@@ -326,7 +326,7 @@ extension MeslekMekanigi4 on Oyun {
     d.sulama = true;
     _bildir();
     return true;
-  }
+  });
 
   int enFazlaHayvan(Sube s) => (tarimB(s).alan * s.seviye).round();
   double hayvanFiyati(Sube s) => (tarimB(s).maliyet * endeks).roundToDouble();
@@ -345,7 +345,7 @@ extension MeslekMekanigi4 on Oyun {
   }
 
   /// Hayvan satışı: defter değerinin %85'i; fark gidere yazılır.
-  bool hayvanSat(Sube s, int n) {
+  bool hayvanSat(Sube s, int n) => _kalemle('mekanik', () {
     final d = mekanik(s);
     if (d is! TarimDurumu || !tarimB(s).hayvan || n <= 0 || n > d.ekili + 1e-9) return false;
     final v = d.hayvanDegeri * n / d.ekili;
@@ -362,7 +362,7 @@ extension MeslekMekanigi4 on Oyun {
     }
     _bildir();
     return true;
-  }
+  });
 
   void tarimUrunSec(Sube s, int urun) {
     final d = mekanik(s);

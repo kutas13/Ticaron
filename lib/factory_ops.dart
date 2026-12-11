@@ -170,7 +170,7 @@ extension FabrikaYonetimi on Oyun {
     return null;
   }
 
-  Fabrika? fabrikaKur(FabrikaTuru t, Il il) {
+  Fabrika? fabrikaKur(FabrikaTuru t, Il il) => _kalemle('yatirim', () {
     if (fabrikaKurSorunu(t, il) != null) return null;
     final u = fabrikaKurulumUcreti(t, il);
     para -= u;
@@ -187,7 +187,7 @@ extension FabrikaYonetimi on Oyun {
     _haber('🏭', '${f.ad} kuruldu.');
     _bildir();
     return f;
-  }
+  });
 
   // --- Geliştirme ---
 
@@ -202,7 +202,7 @@ extension FabrikaYonetimi on Oyun {
   }
 
   /// Bina büyür: depolama artar, yeni makine hattına yer açılır, verim biraz artar.
-  bool fabrikaBuyut(Fabrika f) {
+  bool fabrikaBuyut(Fabrika f) => _kalemle('yatirim', () {
     if (f.seviye >= enFazlaFabrikaSeviyesi) return false;
     final u = fabrikaBuyutmeUcreti(f);
     if (!_ode(u)) return false;
@@ -210,10 +210,10 @@ extension FabrikaYonetimi on Oyun {
     _yatir(f, u);
     _bildir();
     return true;
-  }
+  });
 
   /// Yeni üretim makinesi (hat): kapasite bir hat kadar artar, kadro ve elektrik de artar.
-  bool makineAl(Fabrika f) {
+  bool makineAl(Fabrika f) => _kalemle('yatirim', () {
     if (f.hat >= f.enFazlaHat) return false;
     final u = makineUcreti(f);
     if (!_ode(u)) return false;
@@ -221,10 +221,10 @@ extension FabrikaYonetimi on Oyun {
     _yatir(f, u);
     _bildir();
     return true;
-  }
+  });
 
   /// Otomasyon: gereken işçi %22 azalır (fazlası ayrılır), verim %8 artar, elektrik ve bakım biraz artar.
-  bool otomasyonKur(Fabrika f) {
+  bool otomasyonKur(Fabrika f) => _kalemle('yatirim', () {
     if (f.otomasyon >= enFazlaOtomasyon) return false;
     final u = otomasyonUcreti(f);
     if (!_ode(u)) return false;
@@ -233,12 +233,12 @@ extension FabrikaYonetimi on Oyun {
     _yatir(f, u);
     _bildir();
     return true;
-  }
+  });
 
   /// Çıkarılan her işçiye yarım aylık tazminat ödenir.
   double isciTazminati(Fabrika f, int yeni) => max(0, f.isci - yeni) * isciMaasi(f) * 0.5;
 
-  bool isciAyarla(Fabrika f, int yeni) {
+  bool isciAyarla(Fabrika f, int yeni) => _kalemle('personel', () {
     yeni = yeni.clamp(0, f.gerekenIsci * 2);
     final t = isciTazminati(f, yeni);
     if (t > 0) {
@@ -248,7 +248,7 @@ extension FabrikaYonetimi on Oyun {
     f.isci = yeni;
     _bildir();
     return true;
-  }
+  });
 
   void receteSec(Fabrika f, int i) {
     if (i < 0 || i >= f.turu.receteler.length || i == f.recete) return;
@@ -276,7 +276,7 @@ extension FabrikaYonetimi on Oyun {
   double arsaFiyati(Fabrika f) => _bin(fabrikaKiraBrut(f) * 12 * 6 * f.il.arsaCarpani * pow(ilEndeksi(f.plaka), 1.5));
 
   /// Arsa ve binayı satın al: kira biter, arsa değeri enflasyonla artar.
-  bool arsaAl(Fabrika f) {
+  bool arsaAl(Fabrika f) => _kalemle('yatirim', () {
     if (f.arsa) return false;
     final u = arsaFiyati(f);
     if (!_ode(u)) return false;
@@ -285,7 +285,7 @@ extension FabrikaYonetimi on Oyun {
       ..arsaDegeri = u;
     _bildir();
     return true;
-  }
+  });
 
   // --- Ham madde ---
 
@@ -298,7 +298,7 @@ extension FabrikaYonetimi on Oyun {
   }
 
   /// Piyasadan ham madde: para hemen çıkar, mal nakliye süresi sonunda gelir.
-  bool hamMaddeAl(Fabrika f, String mal, double adet, {bool otomatik = false}) {
+  bool hamMaddeAl(Fabrika f, String mal, double adet, {bool otomatik = false}) => _kalemle('fabrika', () {
     adet = adet.floorToDouble();
     if (adet < 1 || !gecerliMal(mal)) return false;
     final t = hamMaddeTeklifi(f, mal, adet);
@@ -314,7 +314,7 @@ extension FabrikaYonetimi on Oyun {
       _bildir();
     }
     return true;
-  }
+  });
 
   /// Depodaki maldan (ör. buğday) fabrikaya.
   double depodanFabrikayaEnCok(Depo d, Fabrika f, String mal) {
@@ -325,7 +325,7 @@ extension FabrikaYonetimi on Oyun {
     return min(var_, fabrikaBosYer(f, mal)).floorToDouble();
   }
 
-  bool depodanFabrikaya(Depo d, Fabrika f, String mal, double adet, {bool otomatik = false}) {
+  bool depodanFabrikaya(Depo d, Fabrika f, String mal, double adet, {bool otomatik = false}) => _kalemle('nakliye', () {
     final u = malUrunu(mal);
     if (u == null || !fabrikalar.contains(f)) return false;
     adet = adet.floorToDouble();
@@ -346,7 +346,7 @@ extension FabrikaYonetimi on Oyun {
     sevkSayisi++;
     if (!otomatik) _bildir();
     return true;
-  }
+  });
 
   // --- Ürünün gidişi ---
 
@@ -371,7 +371,7 @@ extension FabrikaYonetimi on Oyun {
   }
 
   /// Fabrikadan depoya ya da şubeye kendi aracınla sevk; nakliye ürünün maliyetine eklenir.
-  bool fabrikadanSevk(Fabrika f, String mal, Hedef h, double adet, {bool otomatik = false}) {
+  bool fabrikadanSevk(Fabrika f, String mal, Hedef h, double adet, {bool otomatik = false}) => _kalemle('nakliye', () {
     final u = malUrunu(mal);
     if (u == null || !fabrikalar.contains(f)) return false;
     final m = u.$1;
@@ -393,12 +393,12 @@ extension FabrikaYonetimi on Oyun {
     sevkSayisi++;
     if (!otomatik) _bildir();
     return true;
-  }
+  });
 
   double fabrikaArasiEnCok(Fabrika k, Fabrika h, String mal) => max(0.0, min(k.adet(mal), fabrikaBosYer(h, mal))).floorToDouble();
 
   /// Bir fabrikanın ürününü başka bir fabrikaya ham madde olarak gönderir (ör. un → ekmek fabrikası).
-  bool fabrikayaGonder(Fabrika k, Fabrika h, String mal, double adet, {bool otomatik = false}) {
+  bool fabrikayaGonder(Fabrika k, Fabrika h, String mal, double adet, {bool otomatik = false}) => _kalemle('nakliye', () {
     if (k == h || !fabrikalar.contains(k) || !fabrikalar.contains(h)) return false;
     adet = adet.floorToDouble();
     if (adet < 1 || adet > fabrikaArasiEnCok(k, h, mal) + 1e-6) return false;
@@ -413,11 +413,11 @@ extension FabrikaYonetimi on Oyun {
     sevkSayisi++;
     if (!otomatik) _bildir();
     return true;
-  }
+  });
 
   /// Toptancıya satış: gelir merkezin hesabına, satılan malın maliyeti SMM'ye yazılır.
   /// Ürünün piyasa arzı biraz artar. Kasaya giren tutarı (KDV dahil) döndürür.
-  double fabrikaSat(Fabrika f, String mal, double adet, {double oran = toptanSatisOrani, bool otomatik = false}) {
+  double fabrikaSat(Fabrika f, String mal, double adet, {double oran = toptanSatisOrani, bool otomatik = false}) => _kalemle('fabrika', () {
     adet = min(adet, f.adet(mal));
     if (adet <= 1e-9 || !fabrikalar.contains(f)) return 0;
     final net = malDegeri(mal, f.plaka) * oran * adet;
@@ -438,7 +438,7 @@ extension FabrikaYonetimi on Oyun {
     }
     if (!otomatik) _bildir();
     return net + kdv;
-  }
+  });
 
   /// Otomatik sevk hedefinin okunur adı.
   String fabrikaHedefAdi(String? h) {
@@ -480,7 +480,7 @@ extension FabrikaYonetimi on Oyun {
     return t - f.isci * isciMaasi(f) * 0.5 - fabrikaKadroMaasi(f) * 0.5 - f.odenecek;
   }
 
-  bool fabrikaKapat(Fabrika f) {
+  bool fabrikaKapat(Fabrika f) => _kalemle('yatirim', () {
     if (!fabrikalar.contains(f) || fabrikaKapatSorunu(f) != null) return false;
     // Tahakkuk eden gider ödenir; yarı mamul gidere yazılır.
     para -= f.odenecek;
@@ -509,7 +509,7 @@ extension FabrikaYonetimi on Oyun {
     _haber('🏚️', '${f.ad} kapatıldı.');
     _bildir();
     return true;
-  }
+  });
 
   // --- Şirket değeri ---
 

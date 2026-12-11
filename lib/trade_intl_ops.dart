@@ -131,7 +131,7 @@ extension DisTicaretOps on Oyun {
   }
 
   /// İthalat siparişi: peşinat + nakliye kasadan düşer, mal yola çıkar. Hata varsa nedeni (null: tamam).
-  String? ithalatSiparisVer(Ulke u, String mal, double miktar, Tasima mod, String yer, {bool kilit = false}) {
+  String? ithalatSiparisVer(Ulke u, String mal, double miktar, Tasima mod, String yer, {bool kilit = false}) => _kalemle('distic', () {
     final d = disTicaret;
     miktar = miktar.floorToDouble();
     final hedef = disHedefleri(mal).where((h) => h.yer == yer).firstOrNull;
@@ -149,7 +149,7 @@ extension DisTicaretOps on Oyun {
     _haber('🚢', '${u.ad}\'dan ${malAdi(mal).toLowerCase()} siparişi verildi (${t.konteyner} ${tasimaTipleri[mod]!.birim}, tahmini ${t.sure} gün).');
     _bildir();
     return null;
-  }
+  });
 
   // --- İhracat ---
 
@@ -192,7 +192,7 @@ extension DisTicaretOps on Oyun {
   }
 
   /// İhracat sevkiyatı: mal stoktan düşer, nakliye + belge ödenir; bedel gelişte güncel kurla tahsil edilir.
-  String? ihracatSevkEt(Ulke u, String mal, double miktar, Tasima mod, TicaretKaynagi kaynak, {int sozlesme = -1}) {
+  String? ihracatSevkEt(Ulke u, String mal, double miktar, Tasima mod, TicaretKaynagi kaynak, {int sozlesme = -1}) => _kalemle('distic', () {
     final d = disTicaret;
     miktar = miktar.floorToDouble();
     final t = ihracatTeklifi(u, mal, miktar, mod, kaynak, sozlesme: sozlesme);
@@ -214,7 +214,7 @@ extension DisTicaretOps on Oyun {
     _haber('📦', '${malAdi(mal)} ihracatı yola çıktı: ${u.ad}, ${t.konteyner} ${tasimaTipleri[mod]!.birim}, tahmini ${t.sure} gün.');
     _bildir();
     return null;
-  }
+  });
 
   // --- İhracat sözleşmeleri ---
 
@@ -278,7 +278,7 @@ extension DisTicaretOps on Oyun {
     }
   }
 
-  void _ithalatGeldi(DisSevkiyat s) {
+  void _ithalatGeldi(DisSevkiyat s) => _kalemle('distic', () {
     final d = disTicaret;
     final u = s.ulkeBilgisi;
     // Peşin kısım sipariş kuruyla ödenmişti; kalan bedel gelişte güncel kurla (kur sabitlemede sipariş kuruyla) ödenir.
@@ -305,9 +305,9 @@ extension DisTicaretOps on Oyun {
     d.kayitEkle(DisKayit(true, s.ulke, s.mal, s.miktar, maliyet, s.miktar * malDegeri(s.mal, s.il) - maliyet, bugun));
     final gecikti = s.varis > s.tahmin;
     _haber('🚚', '${malAdi(s.mal)} ithalatı ulaştı${gecikti ? ' (${s.varis - s.tahmin} gün gecikmeli)' : ''}: ${s.miktar.floor()} ${malBirimi(s.mal)}, birim maliyet ${tl(birim)}.');
-  }
+  });
 
-  void _ihracatGeldi(DisSevkiyat s) {
+  void _ihracatGeldi(DisSevkiyat s) => _kalemle('distic', () {
     final d = disTicaret;
     final u = s.ulkeBilgisi;
     var gelir = s.miktar * s.birimTaban * disKur(u);
@@ -333,7 +333,7 @@ extension DisTicaretOps on Oyun {
     final net = gelir - s.miktar * s.birimMaliyet - s.odenen;
     d.kayitEkle(DisKayit(false, s.ulke, s.mal, s.miktar, gelir, net, bugun));
     _haber('🌍', '${malAdi(s.mal)} ihracatı ${u.ad}\'a ulaştı: ${tl(gelir)} tahsil edildi (${net >= 0 ? 'kâr' : 'zarar'} ${tl(net.abs())}).');
-  }
+  });
 
   // --- Kayıt ---
 

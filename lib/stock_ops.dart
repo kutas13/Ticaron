@@ -421,7 +421,7 @@ extension StokYonetimi on Oyun {
   }
 
   /// Malı kendi aracınla bir yerden ötekine gönderir. Nakliye peşin ödenir, maliyete eklenir.
-  bool transferEt(Hedef k, Hedef h, Meslek m, double adet, {int? urun, bool? soguk, bool otomatik = false}) {
+  bool transferEt(Hedef k, Hedef h, Meslek m, double adet, {int? urun, bool? soguk, bool otomatik = false}) => _kalemle('nakliye', () {
     adet = adet.floorToDouble();
     if (k == h) return false;
     if (h.sube != null && h.sube!.meslekAdi != m.ad) return false;
@@ -459,7 +459,7 @@ extension StokYonetimi on Oyun {
     sevkSayisi++;
     if (!otomatik) _bildir();
     return true;
-  }
+  });
 
   // --- Otomatik sipariş (müdür) ---
 
@@ -611,7 +611,7 @@ extension StokYonetimi on Oyun {
   // --- Ticari borç ---
 
   /// Borcu vadesinden önce öder.
-  bool borcOde(TicariBorc b) {
+  bool borcOde(TicariBorc b) => _kalemle('alim', () {
     if (!ticariBorclar.contains(b) || para < b.tutar) return false;
     para -= b.tutar;
     ticariBorclar.remove(b);
@@ -621,7 +621,7 @@ extension StokYonetimi on Oyun {
     }
     _bildir();
     return true;
-  }
+  });
 
   // --- Uzun vadeli anlaşmalar ---
 
@@ -673,7 +673,7 @@ extension StokYonetimi on Oyun {
   /// Erken bitirme cezası: bir teslimat bedelinin yarısı.
   double anlasmaCezasiTutar(Anlasma a) => a.kalanTeslim <= 0 ? 0 : (a.adet * a.birimAlis * endeks / a.endeks * anlasmaCezasi).roundToDouble();
 
-  bool anlasmaIptal(Anlasma a) {
+  bool anlasmaIptal(Anlasma a) => _kalemle('alim', () {
     final c = anlasmaCezasiTutar(a);
     if (!anlasmalar.contains(a) || para < c) return false;
     para -= c;
@@ -682,7 +682,7 @@ extension StokYonetimi on Oyun {
     iliski(a.firma).alim *= 0.8;
     _bildir();
     return true;
-  }
+  });
 
   // --- Toplu yönetim ---
 
@@ -762,7 +762,7 @@ extension StokYonetimi on Oyun {
   double depoEnerji(Depo d) => d.soguk ? sogukEnerjiGideri(d) : 0;
   double sogukEnerjiGideri(Depo d) => (6000 * endeks * (0.6 + 0.4 * d.seviye) * haberEtkisi.elektrik).roundToDouble();
 
-  bool sogukDepoYap(Depo d) {
+  bool sogukDepoYap(Depo d) => _kalemle('yatirim', () {
     if (d.soguk) return false;
     final u = sogukDepoUcreti(d);
     if (!_ode(u)) return false;
@@ -771,7 +771,7 @@ extension StokYonetimi on Oyun {
       ..yatirim += u;
     _bildir();
     return true;
-  }
+  });
 
   // --- Raporlar ---
 
