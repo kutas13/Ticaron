@@ -7,6 +7,7 @@ import 'chat_ui.dart';
 import 'data.dart';
 import 'game.dart';
 import 'home.dart';
+import 'player_news_ui.dart';
 import 'parts.dart';
 import 'sound.dart';
 import 'store_ui.dart';
@@ -24,7 +25,7 @@ class Panel extends StatelessWidget {
 
   /// Bir işletmenin ayrıntı sayfasını açar.
   final ValueChanged<Sube> onDukkan;
-  final VoidCallback? onYeniSehir;
+  final ValueChanged<Il>? onYeniSehir;
   const Panel(this.o, {super.key, required this.kutla, required this.onGit, required this.onDukkan, this.onYeniSehir});
 
   @override
@@ -41,6 +42,8 @@ class Panel extends StatelessWidget {
         const SizedBox(height: 12),
         _YildizKarti(o, onYeniSehir!),
       ],
+      const SizedBox(height: 12),
+      HaberSeridi(onAc: () => ac(const HaberSayfasi())),
       const _Bolum('İŞLETMELERİM'),
       Kutu(
         padding: EdgeInsets.zero,
@@ -57,19 +60,20 @@ class Panel extends StatelessWidget {
       ),
       const _Bolum('YÖNETİM'),
       GridView.count(
-        crossAxisCount: 4,
+        crossAxisCount: 3,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 0.95,
+        childAspectRatio: 1.25,
         children: [
           _Kisayol(Icons.task_alt_rounded, 'Görevler', () => onGit(Sayfa.gorevler), isaret: odulVar),
           _Kisayol(Icons.map_outlined, 'Harita', () => onGit(Sayfa.harita)),
           _Kisayol(Icons.warehouse_outlined, 'Depo', () => onGit(Sayfa.depo), kilit: o.kilitSeviyesi(3)),
           _Kisayol(Icons.account_balance_outlined, 'Banka', () => onGit(Sayfa.banka), kilit: o.kilitSeviyesi(3)),
           _Kisayol(Icons.domain_outlined, 'Merkez', () => onGit(Sayfa.merkez), kilit: o.kilitSeviyesi(4)),
+          _Kisayol(Icons.newspaper_outlined, 'Haberler', () => ac(const HaberSayfasi())),
           _Kisayol(Icons.forum_outlined, 'Sohbet', () => ac(SohbetSayfasi(o)), kilit: o.kilitSeviyesi(2)),
           _Kisayol(Icons.shopping_bag_outlined, 'Mağaza', () => ac(MagazaSayfasi(o))),
           _Kisayol(Icons.play_circle_outline_rounded, 'Sponsor', () => paraReklami(context, o)),
@@ -312,8 +316,10 @@ class _Kisayol extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: FittedBox(
-                      child: Text(kilit != null ? 'Seviye $kilit' : ad,
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kilit != null ? soluk : null))),
+                      child: Column(children: [
+                        Text(ad, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kilit != null ? soluk : null)),
+                        if (kilit != null) Text('Seviye $kilit', style: const TextStyle(fontSize: 10, color: soluk)),
+                      ])),
                 ),
               ]),
             ),
@@ -362,26 +368,47 @@ class _HedefKarti extends StatelessWidget {
 /// Franchise yıldızı: sıfırdan başlayıp kalıcı gelir bonusu kazan.
 class _YildizKarti extends StatelessWidget {
   final Oyun o;
-  final VoidCallback onYeni;
+  final ValueChanged<Il> onYeni;
   const _YildizKarti(this.o, this.onYeni);
 
   Future<void> _sor(BuildContext context) async {
     final n = o.yildizHakki;
-    final evet = await showDialog<bool>(
+    var plaka = o.subeler.first.plaka;
+    final toplam = o.yildiz + n;
+    final il = await showDialog<Il>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text('Yeni şehirde başla (+$n yıldız)'),
-        content: Text(
-            'Bütün işletmelerin, paran ve depoların sıfırlanır. Karşılığında +$n franchise yıldızı kazanırsın: '
-            'toplam ${o.yildiz + n} yıldız, her satışta %${((o.yildiz + n) * 15)} bonus. Yıldızlar kalıcıdır.',
-            style: const TextStyle(color: soluk, height: 1.4)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Başla', style: TextStyle(color: kirmizi))),
-        ],
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text('Yeni şehirde başla (+$n yıldız)'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('KAYBOLANLAR', style: TextStyle(color: kirmizi, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+              const Text('Paran, bütün işletmelerin, depolar, fabrikalar, krediler ve açtığın iller sıfırlanır.', style: TextStyle(height: 1.4)),
+              const SizedBox(height: 12),
+              const Text('KALANLAR', style: TextStyle(color: yesil, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+              Text('Seviyen ve açılmış bölümler, şirket adın ve amblemin, sıralamadaki hesabın.\n'
+                  'Yıldızların: toplam $toplam ★, her satışa %${toplam * 15} bonus.', style: const TextStyle(height: 1.4)),
+              const SizedBox(height: 12),
+              const Text('YENİ BAŞLANGIÇ', style: TextStyle(color: altin, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+              Text('Yıldız başına bonus para: başlangıç kasana +${tl(GunlukSistem.yildizBasiPara * toplam * o.endeks)} eklenir.', style: const TextStyle(height: 1.4)),
+              const SizedBox(height: 10),
+              const Text('Başlayacağın il', style: TextStyle(color: soluk, fontSize: 12)),
+              DropdownButton<int>(
+                isExpanded: true,
+                value: plaka,
+                items: [for (final x in iller) DropdownMenuItem(value: x.plaka, child: Text('${x.plaka} ${x.ad}'))],
+                onChanged: (v) => set(() => plaka = v ?? plaka),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Vazgeç')),
+            TextButton(onPressed: () => Navigator.pop(c, ilBul(plaka)), child: const Text('Başla', style: TextStyle(color: kirmizi))),
+          ],
+        ),
       ),
     );
-    if (evet == true) onYeni();
+    if (il != null) onYeni(il);
   }
 
   @override

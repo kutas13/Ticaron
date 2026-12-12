@@ -27,6 +27,14 @@ class Skor {
   const Skor(this.ad, this.logo, this.deger, this.ben);
 }
 
+/// Oyuncu haberi: sunucu "X şirketi yeni dükkan açtı" gibi metinleri kurar ve herkese gösterir.
+class OyuncuHaberi {
+  final int id;
+  final String tur, metin;
+  final DateTime zaman;
+  const OyuncuHaberi(this.id, this.tur, this.metin, this.zaman);
+}
+
 class Mesaj {
   final int id, logo;
   final String kullaniciId, kod, ad, metin;
@@ -163,6 +171,28 @@ class Online {
       return 'Mesaj gönderilemedi. Sohbet sunucuda henüz kurulmamış olabilir.';
     } catch (e) {
       return 'Mesaj gönderilemedi. İnternetini kontrol et.';
+    }
+  }
+
+  /// Haber yazar (supabase/haber.sql). Başarısız olursa oyun etkilenmez.
+  static Future<void> haberYaz(String tur, [String a = '', String b = '']) async {
+    if (!girisYapildi) return;
+    try {
+      await _db.rpc('haber_yaz', params: {'tur': tur, 'a': a, 'b': b});
+    } catch (e) {
+      debugPrint('Haber yazılamadı: $e');
+    }
+  }
+
+  /// En yeni haberler başta; haber tablosu kurulu değilse null.
+  static Future<List<OyuncuHaberi>?> haberler() async {
+    if (!girisYapildi) return null;
+    try {
+      final satirlar = await _db.from('news').select('id, kind, body, created_at').order('id', ascending: false).limit(40);
+      return [for (final s in satirlar) OyuncuHaberi(s['id'], s['kind'], s['body'], DateTime.parse(s['created_at']).toLocal())];
+    } catch (e) {
+      debugPrint('Haberler alınamadı: $e');
+      return null;
     }
   }
 

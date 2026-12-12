@@ -91,6 +91,7 @@ extension GunlukSistem on Oyun {
 
   /// Deneyim puanı yapılan işlerden hesaplanır; ayrıca saklanmaz.
   int get xp =>
+      kaliciXp +
       siparisSayisi * 10 +
       kasaSayisi * 20 +
       sandikSayisi * 100 +
@@ -119,14 +120,26 @@ extension GunlukSistem on Oyun {
   /// Şirket değerine göre ulaşılabilecek toplam yıldız; eldekinden fazlası yeni şehirde kazanılır.
   int get yildizHakki => max(0, sqrt(max(0, enYuksekDeger) / 2500000).floor() - yildiz);
 
-  /// Aynı sektörde baştan başlar; yıldızlar ve oyuncu ayarları kalır.
-  Oyun yeniSehir({Random? rastgele}) {
+  /// Yeni şehirde başlayınca her yıldız için verilen başlangıç parası.
+  static const yildizBasiPara = 50000.0;
+
+  double get yeniSehirParasi => yildizBasiPara * (yildiz + yildizHakki) * endeks;
+
+  /// Aynı sektörde, seçilen ilde baştan başlar. Yıldızlar, seviye ve oyuncu ayarları kalır; her yıldız için başlangıç parası verilir.
+  Oyun yeniSehir({Il? il, Random? rastgele}) {
     final ilk = subeler.first;
-    final y = Oyun.yeni(sirketAdi, logo, ilk.meslek, ilk.il, ilk.zincir, rastgele: rastgele);
-    return y
+    final hedefIl = il ?? ilk.il;
+    final kazanilan = yildizHakki;
+    final y = Oyun.yeni(sirketAdi, logo, ilk.meslek, hedefIl, ilk.zincir, rastgele: rastgele);
+    final seviye = patronSeviyesi;
+    y
       ..sadeMod = true
-      ..yildiz = yildiz + yildizHakki
-      ..sesAcik = sesAcik;
+      ..yildiz = yildiz + kazanilan
+      ..sesAcik = sesAcik
+      ..kaliciXp = xp
+      ..odenenSeviye = seviye;
+    y.para += yildizBasiPara * y.yildiz * y.endeks;
+    return y;
   }
 
   /// Bölüm [seviye] gerektiriyorsa ve henüz açılmadıysa o seviyeyi, açıksa null döndürür.

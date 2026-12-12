@@ -632,6 +632,14 @@ const gunlukOduller = <double>[5000, 8000, 12000, 16000, 22000, 30000, 60000];
 
 int _gunNo(DateTime d) => DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
 
+/// Şirket değeri bu eşikleri geçince oyuncu haberi yazılır.
+const haberEsikleri = [1e6, 2.5e6, 5e6, 1e7, 2.5e7, 5e7, 1e8, 2.5e8, 5e8, 1e9, 2.5e9, 5e9];
+
+String haberEsikEtiketi(double v) {
+  String f(double x) => (x == x.roundToDouble() ? x.round().toString() : x.toString()).replaceAll('.', ',');
+  return v >= 1e9 ? '₺${f(v / 1e9)} Milyar' : '₺${f(v / 1e6)} Mn';
+}
+
 class Oyun extends ChangeNotifier {
   String sirketAdi;
   int logo;
@@ -707,6 +715,9 @@ class Oyun extends ChangeNotifier {
 
   /// Franchise yıldızı: yeni şehirde baştan başlayınca kazanılan kalıcı gelir bonusu (her biri +%15 satış).
   int yildiz = 0;
+
+  /// Franchise ile yeni şehre geçerken korunan deneyim puanı (seviye ve açılan bölümler kalır).
+  int kaliciXp = 0;
 
   /// Sade modda şube açılabilen iller; yenileri parayla açılır ([ilAc]).
   final Set<int> acikIller = {};
@@ -816,6 +827,9 @@ class Oyun extends ChangeNotifier {
   void Function(AySonu ozet)? ayBitti;
   void Function(Olay olay)? olayBasladi;
   void Function(Basarim b)? basarimKazanildi;
+
+  /// Diğer oyunculara haber olacak gelişmeler (yeni şube, değer eşiği); main.dart sunucuya bağlar.
+  void Function(String tur, String a, String b)? haberVer;
 
   Oyun({
     required this.sirketAdi,
@@ -1473,6 +1487,7 @@ class Oyun extends ChangeNotifier {
     final no = subeler.where((s) => s.meslekAdi == m.ad).length + 1;
     subeler.add(Sube(meslekAdi: m.ad, plaka: il.plaka, zincir: mevcut ?? yeniZincir!.trim(), no: no, yatirim: u, ay: ay));
     aktif = subeler.length - 1;
+    haberVer?.call('sube', m.ad, il.ad);
     notifyListeners();
     return true;
   });
@@ -1788,7 +1803,13 @@ class Oyun extends ChangeNotifier {
       _sonGun = bugun;
       _gunGecti();
     }
+    final onceki = enYuksekDeger;
     enYuksekDeger = max(enYuksekDeger, deger);
+    if (haberVer != null) {
+      for (final e in haberEsikleri) {
+        if (onceki < e && enYuksekDeger >= e) haberVer!('deger', haberEsikEtiketi(e), '');
+      }
+    }
   }
 
   void _gunGecti() {
@@ -2066,6 +2087,7 @@ class Oyun extends ChangeNotifier {
         'odenenSv': odenenSeviye,
         'sm': sadeMod,
         if (yildiz > 0) 'yz': yildiz,
+        if (kaliciXp > 0) 'kx': kaliciXp,
         'ai': acikIller.toList(),
         'ses': sesAcik,
         'banka': banka.toJson(),
@@ -2235,6 +2257,7 @@ class Oyun extends ChangeNotifier {
     o.odenenSeviye = j['odenenSv'] ?? o.patronSeviyesi;
     o.sadeMod = j['sm'] ?? true;
     o.yildiz = j['yz'] ?? 0;
+    o.kaliciXp = j['kx'] ?? 0;
     o.acikIller
       ..addAll(List<int>.from(j['ai'] ?? const []))
       ..addAll(o.subeler.map((s) => s.plaka))

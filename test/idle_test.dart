@@ -64,6 +64,22 @@ void main() {
     expect(fakir.krediTaksitiOde(fakir.banka.krediler.first), isFalse);
   });
 
+  test('haber: yeni şube ve değer eşiği geçince oyun haber verir', () {
+    final o = yeni();
+    final haberler = <String>[];
+    o.haberVer = (t, a, b) => haberler.add('$t|$a|$b');
+    o.para = 1e9;
+    expect(o.ilAc(ilBul(6)), isTrue);
+    expect(o.subeAc(meslekBul('Bakkal'), ilBul(6)), isTrue);
+    expect(haberler, contains('sube|Bakkal|Ankara'));
+    o.enYuksekDeger = 0;
+    o.ilerle(1);
+    expect(haberler.any((h) => h.startsWith('deger|₺1 Mn') || h.startsWith('deger|₺2,5 Mn')), isTrue, reason: '1 milyar para ile değer eşikleri aşılır');
+    expect(haberEsikEtiketi(2.5e6), '₺2,5 Mn');
+    expect(haberEsikEtiketi(1e7), '₺10 Mn');
+    expect(haberEsikEtiketi(1e9), '₺1 Milyar');
+  });
+
   test('bölümler seviyeyle açılır', () {
     final o = yeni();
     expect(o.kilitSeviyesi(1), isNull);
@@ -81,7 +97,12 @@ void main() {
     expect(o.yildizHakki, 0);
     o.enYuksekDeger = 12e6;
     expect(o.yildizHakki, 2);
-    final y = o.yeniSehir(rastgele: Random(1));
+    o.kasaSayisi = 100;
+    final seviye = o.patronSeviyesi;
+    final y = o.yeniSehir(il: ilBul(6), rastgele: Random(1));
+    expect(y.sube.plaka, 6, reason: 'seçilen ilde başlar');
+    expect(y.patronSeviyesi, greaterThanOrEqualTo(seviye), reason: 'seviye kalır');
+    expect(y.para, greaterThan(yeni().para + 99000), reason: 'yıldız başına bonus para');
     expect(y.yildiz, 2);
     expect(y.subeler, hasLength(1));
     expect(y.sadeMod, isTrue);
@@ -126,7 +147,7 @@ void main() {
     for (var i = 0; i < 300; i++) {
       o.ilerle(1);
     }
-    await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: AnaEkran(oyun: o, onSifirla: () {}, onYeniSehir: () {})));
+    await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: AnaEkran(oyun: o, onSifirla: () {}, onYeniSehir: (_) {})));
     for (final ad in ['Depo', 'Banka', 'Merkez', 'Görevler', 'Harita']) {
       await t.pump(const Duration(milliseconds: 300));
       final f = find.text(ad);

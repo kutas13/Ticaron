@@ -1,4 +1,5 @@
 // Ana oyun ekranı ve alt menüdeki sayfalar.
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'charts.dart';
 import 'dashboard.dart';
+import 'player_news_ui.dart';
 import 'overview.dart';
 import 'data.dart';
 import 'factory_ui.dart';
@@ -36,7 +38,7 @@ class AnaEkran extends StatefulWidget {
   final VoidCallback onSifirla;
 
   /// Yeni şehirde baştan başlama (franchise yıldızı kazanma).
-  final VoidCallback? onYeniSehir;
+  final ValueChanged<Il>? onYeniSehir;
   const AnaEkran({super.key, required this.oyun, required this.onSifirla, this.onYeniSehir});
 
   @override
@@ -63,10 +65,17 @@ class _AnaEkranState extends State<AnaEkran> with SingleTickerProviderStateMixin
     _git(i);
   }
 
+  Timer? _haberSaati;
+
   @override
   void initState() {
     super.initState();
     final o = widget.oyun;
+    // Oyuncu haberleri: sunucu bağlıysa açılışta ve 3 dakikada bir yenilenir.
+    if (Online.hazir) {
+      HaberServisi.yenile();
+      _haberSaati = Timer.periodic(const Duration(minutes: 3), (_) => HaberServisi.yenile());
+    }
     o.ayBitti = (x) {
       if (!mounted) return;
       Ses.ayBitti();
@@ -94,6 +103,8 @@ class _AnaEkranState extends State<AnaEkran> with SingleTickerProviderStateMixin
     o.ayBitti = null;
     o.olayBasladi = null;
     o.basarimKazanildi = null;
+    o.haberVer = null;
+    _haberSaati?.cancel();
     _konfeti.dispose();
     super.dispose();
   }

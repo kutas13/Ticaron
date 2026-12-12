@@ -281,6 +281,7 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     _son = DateTime.now();
     _saat?.cancel();
     Ses.acik = o.sesAcik;
+    o.haberVer = Online.haberYaz;
     _saat = Timer.periodic(const Duration(milliseconds: 250), (_) {
       final simdi = DateTime.now();
       final gecen = simdi.difference(_son);
@@ -321,10 +322,12 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
   }
 
   /// Yıldız kazanıp aynı şirketle yeni şehirde baştan başlar.
-  void _yeniSehir() {
+  void _yeniSehir(Il il) {
     final eski = oyun;
     if (eski == null || eski.yildizHakki < 1) return;
-    _baslat(eski.yeniSehir());
+    final yeni = eski.yeniSehir(il: il);
+    _baslat(yeni);
+    Online.haberYaz('yildiz', '${yeni.yildiz}');
     _buluta();
   }
 
