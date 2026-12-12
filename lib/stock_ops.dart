@@ -303,7 +303,7 @@ extension StokYonetimi on Oyun {
       return 'Toptancı yalnızca peşin satar';
     }
     if (t.vade > 0 && ticariBorcToplam + t.toplamBorc > ticariBorcLimiti) return 'Ticari borç limitin yetmiyor';
-    if (para < t.pesinOdeme) return 'Para yetmiyor';
+    if (para < t.pesinOdeme && !_veresiye) return 'Para yetmiyor';
     return null;
   }
 

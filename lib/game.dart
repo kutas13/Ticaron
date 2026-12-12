@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import 'accounting.dart';
+import 'board.dart';
 import 'data.dart';
 import 'ecommerce.dart';
 import 'economy.dart';
@@ -29,6 +30,7 @@ import 'tender.dart';
 import 'trade_intl.dart';
 
 export 'accounting.dart';
+export 'board.dart';
 export 'economy.dart';
 export 'factory.dart';
 export 'finance.dart';
@@ -45,6 +47,7 @@ export 'tender.dart';
 export 'trade_intl.dart';
 
 part 'accounting_ops.dart';
+part 'board_ops.dart';
 part 'daily_ops.dart';
 part 'ecommerce_ops.dart';
 part 'factory_ops.dart';
@@ -722,6 +725,12 @@ class Oyun extends ChangeNotifier {
   /// Sade mod: her işletme stoğunu kendisi yeniler, oyuncu büyütmeye bakar. Eski kayıtlar da bu moda geçer.
   bool sadeMod = false;
 
+  /// Yönetim kurulu: görev kimliği -> tutulan müdür sayısı.
+  final Map<String, int> kurul = {};
+
+  /// Yalnız otomatik dar alım sırasında: kasa yetmese de peşin sipariş verilebilir.
+  bool _veresiye = false;
+
   /// Franchise yıldızı: yeni şehirde baştan başlayınca kazanılan kalıcı gelir bonusu (her biri +%15 satış).
   int yildiz = 0;
 
@@ -1307,6 +1316,11 @@ class Oyun extends ChangeNotifier {
       _kuralliSiparis(s);
       return;
     }
+    // Kasa bir aylık sabit gideri karşılamıyorsa: eksideyken (sade mod) ya da mali müdür bakıyorsa küçük parti al.
+    if ((sadeMod && para <= 0) || (para < aylikSabitGider && kurulBakar('mali', s))) {
+      _darAlim(s);
+      return;
+    }
     final yolda = yoldaSube(s);
     if (s.stok + yolda >= s.kapasite * 0.35) return;
     final ihtiyac = (s.kapasite - s.stok - yolda).floorToDouble();
@@ -1315,7 +1329,11 @@ class Oyun extends ChangeNotifier {
       ..sort((a, b) => mesafe(a.plaka, s.plaka).compareTo(mesafe(b.plaka, s.plaka)));
     if (depolu.isNotEmpty && sevkEt(depolu.first, s, min(ihtiyac, depolu.first.adet(s.meslekAdi)), otomatik: true)) return;
     final t = dolumTeklifi(s);
-    if (t != null) siparisVer(t, Hedef.sube(s), otomatik: true);
+    if (t != null) {
+      siparisVer(t, Hedef.sube(s), otomatik: true);
+    } else if (sadeMod) {
+      _darAlim(s);
+    }
   }
 
   /// Otomatik depo: ürünler azalınca lojistik uzmanı yenisini sipariş eder.
@@ -1645,7 +1663,7 @@ class Oyun extends ChangeNotifier {
 
   /// Bir dükkanın tahmini aylık faaliyet kârı.
   double subeAylikKar(Sube s) {
-    final aktifMi = s.stok >= 1 || s.var_('mudur') || sadeMod || yoldaSube(s) > 0;
+    final aktifMi = s.stok >= 1 || s.var_('mudur') || magazaMudurlu(s) || sadeMod || yoldaSube(s) > 0;
     final satis = aktifMi ? satisHizi(s) * (netFiyat(s) - tahminiMaliyet(s)) * aySuresi : 0.0;
     return satis - aylikKira(s) - aylikMaas(s) - aylikFatura(s) + (s.mk?.gunNet ?? 0) * 30;
   }
@@ -1804,7 +1822,7 @@ class Oyun extends ChangeNotifier {
           _haber('⬆️', '${s.ad} Seviye ${s.seviye} oldu.');
         }
       }
-      if (s.var_('mudur') || sadeMod) {
+      if (s.var_('mudur') || sadeMod || magazaMudurlu(s)) {
         s._otoSayac += sn;
         if (s._otoSayac >= 1) {
           s._otoSayac = 0;
@@ -1874,7 +1892,7 @@ class Oyun extends ChangeNotifier {
       s._bosSure = 0;
       final hedef = (3.3 +
               0.5 * min(1.2, s.ik.enIyi['kasiyer'] ?? 0) +
-              0.2 * min(1.2, s.ik.enIyi['mudur'] ?? 0) +
+              0.2 * max(magazaMudurlu(s) ? 1.0 : 0.0, min(1.2, s.ik.enIyi['mudur'] ?? 0)) +
               s.ik.memnuniyet -
               0.08 * s.ik.eksik +
               min(0.6, 0.12 * (s.seviye - 1)) -
@@ -1933,6 +1951,7 @@ class Oyun extends ChangeNotifier {
     _kalemle('distic', () => _disTicaretGunu());
     _kalemle('gayrimenkul', () => _gayrimenkulGunu());
     _kalemle('personel', () => _ikGunu());
+    _kurulGunu();
     _kalemle('pazarlama', () => _kmpGunu());
     _kalemle('risk', () => _riskGunu());
     _kalemle('eticaret', () => _eMagazaGunu());
@@ -2136,6 +2155,7 @@ class Oyun extends ChangeNotifier {
         'sandik': [sandikGunu, sandikSayisi],
         'odenenSv': odenenSeviye,
         'sm': sadeMod,
+        if (kurul.isNotEmpty) 'yk': kurul,
         if (yildiz > 0) 'yz': yildiz,
         if (kaliciXp > 0) 'kx': kaliciXp,
         'ai': acikIller.toList(),
@@ -2303,6 +2323,7 @@ class Oyun extends ChangeNotifier {
     o._pazarlamaYukle(j);
     o._eticaretYukle(j);
     o._riskYukle(j);
+    o.kurul.addAll({for (final e in (j['yk'] as Map? ?? const {}).entries) e.key as String: (e.value as num).toInt()});
     o._muhasebeYukle(j);
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     // Seviye ödülü olmayan eski kayıtta geçmiş seviyeler toplu ödenmez.

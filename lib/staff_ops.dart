@@ -337,7 +337,7 @@ extension PersonelYonetimi on Oyun {
     final yuk = yonetimYuku, kap = yonetimKapasitesi;
     ikAsim = yuk <= kap ? 0 : (yuk - kap) / yuk;
     for (final s in subeler) {
-      s.ikYonetim = max(0.6, 1 - 0.4 * ikAsim * (s.ik.var_('mudur') ? 0.5 : 1));
+      s.ikYonetim = max(0.6, 1 - 0.4 * ikAsim * (s.ik.var_('mudur') || magazaMudurlu(s) ? 0.5 : 1));
     }
     _ikOtoVar = merkezKadro.any((k) => _otoRolleri.contains(k.rol)) ||
         subeler.any((s) => s.ik.var_('satinalma') || s.ik.var_('depo') || s.ik.var_('pazarlama'));
@@ -345,7 +345,7 @@ extension PersonelYonetimi on Oyun {
 
   /// Merkez ya da yerel muhasebecisi olan şubeler (merkez muhasebecisi 30 şubeye bakar).
   Set<Sube> _muhasebeliler() {
-    final r = <Sube>{for (final s in subeler) if (s.ik.var_('muhasebeci')) s};
+    final r = <Sube>{for (final s in subeler) if (s.ik.var_('muhasebeci')) s, ...kurulSubeleri('mali')};
     for (final k in merkezKadro) {
       if (k.rol != 'muhasebeci') continue;
       var kalan = (30 * min(1.2, k.etkin)).ceil();

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'chat_ui.dart';
+import 'board_ui.dart';
 import 'data.dart';
 import 'game.dart';
 import 'home.dart';
@@ -76,6 +77,7 @@ class Panel extends StatelessWidget {
           _Kisayol(Icons.warehouse_outlined, 'Depo', () => onGit(Sayfa.depo), kilit: o.kilitSeviyesi(3)),
           _Kisayol(Icons.account_balance_outlined, 'Banka', () => onGit(Sayfa.banka), kilit: o.kilitSeviyesi(3)),
           _Kisayol(Icons.domain_outlined, 'Merkez', () => onGit(Sayfa.merkez), kilit: o.kilitSeviyesi(4)),
+          _Kisayol(Icons.groups_2_outlined, 'Yönetim', () => ac(YonetimKuruluSayfasi(o))),
           _Kisayol(Icons.newspaper_outlined, 'Haberler', () => ac(const HaberSayfasi())),
           _Kisayol(Icons.forum_outlined, 'Sohbet', () => ac(SohbetSayfasi(o)), kilit: o.kilitSeviyesi(2)),
           _Kisayol(Icons.shopping_bag_outlined, 'Mağaza', () => ac(MagazaSayfasi(o))),
@@ -105,14 +107,14 @@ class _DegerKarti extends StatelessWidget {
   static const _acik = Color(0xFF9FB0CC);
 
   Widget _gosterge(String ad, String deger, [Color renk = Colors.white]) => Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Padding(padding: const EdgeInsets.only(right: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(ad, style: const TextStyle(color: _acik, fontSize: 11, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(deger, style: TextStyle(color: renk, fontSize: 15, fontWeight: FontWeight.w800, fontFeatures: rakam)),
           ),
-        ]),
+        ])),
       );
 
   @override

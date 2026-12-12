@@ -211,7 +211,7 @@ extension GunlukSistem on Oyun {
 
   /// Müdür yoksa mal bitince dükkan bekler: boş rafa kira işleyip oyuncuyu eksiye düşürmeyiz.
   Duration cevrimdisiSuresi(Duration gecen) {
-    if (sadeMod || subeler.any((s) => s.var_('mudur'))) return gecen;
+    if (sadeMod || subeler.any((s) => s.var_('mudur') || magazaMudurlu(s))) return gecen;
     final mal = subeler.fold(0.0, (t, s) => max(t, stokSuresi(s)));
     final sinir = Duration(seconds: mal.ceil());
     return gecen < sinir ? gecen : sinir;

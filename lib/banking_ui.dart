@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'data.dart';
+import 'economy.dart';
 import 'game.dart';
 import 'logistics_ui.dart' show tlKurus;
 import 'parts.dart';
@@ -357,6 +358,10 @@ class BankalarSayfasi extends StatelessWidget {
           Satir('Kalan', tl(k.kalan), kalin: true),
           Satir('Taksit', '${tl(k.taksit)} • ${k.kalanAy}/${k.vade} kaldı'),
           Satir('Faiz', yuzde(k.faiz)),
+          // Bu ayın taksidi elle ödendiyse sıradaki çekim bir ay sonraya kalır.
+          Satir('Otomatik çekim', '${sureYazi(aySuresi - o.aydaGecen + (k.odenenAy == o.ay ? aySuresi : 0))} sonra', kalin: true),
+          if (k.odenenAy != o.ay && o.para < k.taksit)
+            Text('Elle ödemek için kasada ${tl(k.taksit - o.para)} eksik.', style: const TextStyle(color: kirmizi, fontSize: 12)),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
             if (!k.yapilandi)
               TextButton(
