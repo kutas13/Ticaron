@@ -85,7 +85,7 @@ class _HaritaKatmanliGorunumState extends State<HaritaKatmanliGorunum> {
         if (acik.contains(k.id) && k.isaret != null) ?k.isaret!(o),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Wrap(spacing: 6, runSpacing: 6, children: [
+      if (!o.sadeMod) Wrap(spacing: 6, runSpacing: 6, children: [
         for (final k in haritaKatmanlari)
           FilterChip(
             key: ValueKey('katman_${k.id}'),

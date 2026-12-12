@@ -34,7 +34,10 @@ String _isaretli(double v) => isaretli(v, tl);
 class AnaEkran extends StatefulWidget {
   final Oyun oyun;
   final VoidCallback onSifirla;
-  const AnaEkran({super.key, required this.oyun, required this.onSifirla});
+
+  /// Yeni şehirde baştan başlama (franchise yıldızı kazanma).
+  final VoidCallback? onYeniSehir;
+  const AnaEkran({super.key, required this.oyun, required this.onSifirla, this.onYeniSehir});
 
   @override
   State<AnaEkran> createState() => _AnaEkranState();
@@ -48,6 +51,17 @@ class _AnaEkranState extends State<AnaEkran> with SingleTickerProviderStateMixin
   static const _basliklar = ['', 'İşletme', 'Harita', 'Görevler', 'Depo', 'Banka', 'Merkez'];
 
   void _git(int i) => setState(() => sayfa = i);
+
+  /// Görevden ilgili bölüme gider; bölüm henüz kilitliyse nedenini söyler.
+  void _gorevGit(int i) {
+    final o = widget.oyun;
+    final kilit = switch (i) { Sayfa.depo || Sayfa.banka => o.kilitSeviyesi(3), Sayfa.merkez => o.kilitSeviyesi(4), _ => null };
+    if (kilit != null) {
+      bildir(context, 'Bu bölüm Seviye $kilit\'te açılır. Önce şirketini büyüt.', ikon: Icons.lock_outline_rounded, renk: altin);
+      return;
+    }
+    _git(i);
+  }
 
   @override
   void initState() {
@@ -114,13 +128,14 @@ class _AnaEkranState extends State<AnaEkran> with SingleTickerProviderStateMixin
                     Panel(o,
                         kutla: _kutla,
                         onGit: _git,
+                        onYeniSehir: widget.onYeniSehir,
                         onDukkan: (s) {
                           o.subeSec(o.subeler.indexOf(s));
                           _git(Sayfa.dukkan);
                         }),
                     DukkanSayfasi(o, kutla: _kutla),
                     HaritaSayfasi(o, kutla: _kutla, onSubeyeGit: () => _git(Sayfa.dukkan)),
-                    GorevlerSayfasi(o, kutla: _kutla),
+                    GorevlerSayfasi(o, kutla: _kutla, onGit: _gorevGit),
                     LojistikSayfasi(o),
                     FinansSayfasi(o),
                     HoldingSayfasi(o, onSifirla: widget.onSifirla, kutla: _kutla),
@@ -367,7 +382,19 @@ class GunlukOdulKarti extends StatelessWidget {
 class HedefKarti extends StatelessWidget {
   final Oyun o;
   final Kutla kutla;
-  const HedefKarti(this.o, this.kutla, {super.key});
+
+  /// Göreve dokununca ilgili sayfaya gider.
+  final ValueChanged<int>? onGit;
+  const HedefKarti(this.o, this.kutla, {super.key, this.onGit});
+
+  /// Görevin yapılacağı sayfa (Sayfa numaraları).
+  static int sayfaOf(Gorev g) => switch (g.ad) {
+        'Satış fiyatını ayarla' || 'Bir kasiyer işe al' || 'Bir müdür işe al' => Sayfa.dukkan,
+        'İlk deponu aç' || 'Depodan dükkana sevkiyat yap' => Sayfa.depo,
+        'İkinci şubeni aç' || '3 şubeye ulaş' || '3 farklı ilde şube aç' => Sayfa.harita,
+        'Mevduat aç ya da fon al' => Sayfa.banka,
+        _ => Sayfa.panel,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -376,7 +403,9 @@ class HedefKarti extends StatelessWidget {
     final tamam = o.gorevTamam;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Kutu(
+      child: GestureDetector(
+        onTap: tamam || onGit == null ? null : () => onGit!(sayfaOf(g)),
+        child: Kutu(
         kenar: tamam ? yesil : null,
         padding: const EdgeInsets.all(14),
         child: Row(children: [
@@ -411,6 +440,7 @@ class HedefKarti extends StatelessWidget {
             ),
           ),
         ]),
+      ),
       ),
     );
   }
@@ -1217,7 +1247,7 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
             Text('${o.ilSayisi} ilde ${o.subeler.length} şube • ${o.depolar.length} depo • ${o.fabrikalar.length} fabrika', style: bilgiStili),
           ]),
         ),
-        Cip('${81 - o.ilSayisi} il seni bekliyor', renk: ana, ikon: Icons.explore_rounded),
+        Cip(o.sadeMod ? '${o.acikIller.length} / 81 il açık' : '${81 - o.ilSayisi} il seni bekliyor', renk: ana, ikon: Icons.explore_rounded),
       ]),
       const SizedBox(height: 12),
       HaritaKatmanliGorunum(o, secili: secili, onSec: (x) => setState(() => secili = x.plaka)),
@@ -1233,26 +1263,47 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
                 Text('${il.bolge} • ${il.ozet}', style: bilgiStili),
               ]),
             ),
-            if (depo) const Cip('Depon var', renk: mavi, ikon: Icons.warehouse_rounded),
+            if (o.sadeMod && !o.ilAcik(il))
+              const Cip('Kilitli', renk: soluk, ikon: Icons.lock_outline_rounded)
+            else if (depo)
+              const Cip('Depon var', renk: mavi, ikon: Icons.warehouse_rounded),
           ]),
           const SizedBox(height: 12),
-          Row(children: [
-            Expanded(child: _IlBilgi('Müşteri', _kat(il.talep), Icons.groups_rounded, yesil)),
-            const SizedBox(width: 8),
-            Expanded(child: _IlBilgi('Kira', tl(temelKira * il.kira * o.endeks), Icons.home_work_rounded, turuncu)),
-            const SizedBox(width: 8),
-            Expanded(child: _IlBilgi('Şuben', '$burada', Icons.storefront_rounded, ana)),
-          ]),
+          if (!o.sadeMod)
+            Row(children: [
+              Expanded(child: _IlBilgi('Müşteri', _kat(il.talep), Icons.groups_rounded, yesil)),
+              const SizedBox(width: 8),
+              Expanded(child: _IlBilgi('Kira', tl(temelKira * il.kira * o.endeks), Icons.home_work_rounded, turuncu)),
+              const SizedBox(width: 8),
+              Expanded(child: _IlBilgi('Şuben', '$burada', Icons.storefront_rounded, ana)),
+            ]),
           const SizedBox(height: 14),
-          OyunButonu(
-            ikon: Icons.add_business_rounded,
-            onTap: o.para >= enUcuz ? () => _subeAc(il) : null,
-            child: Text(o.para >= enUcuz ? 'BURAYA ŞUBE AÇ' : 'ŞUBE İÇİN EN AZ ${tl(enUcuz)}'),
-          ),
+          if (!o.ilAcik(il))
+            OyunButonu(
+              ikon: Icons.lock_open_rounded,
+              renk: altin,
+              onTap: o.para >= o.ilAcmaUcreti(il)
+                  ? () {
+                      if (o.ilAc(il)) {
+                        Ses.seviye();
+                        bildir(context, '${il.ad} açıldı. Artık burada şube kurabilirsin.', ikon: Icons.lock_open_rounded, renk: yesil);
+                      }
+                    }
+                  : null,
+              child: Text('${il.ad.toUpperCase()} İLİNİ AÇ • ${tl(o.ilAcmaUcreti(il))}'),
+            )
+          else
+            OyunButonu(
+              ikon: Icons.add_business_rounded,
+              onTap: o.para >= enUcuz ? () => _subeAc(il) : null,
+              child: Text(o.para >= enUcuz ? 'BURAYA ŞUBE AÇ' : 'ŞUBE İÇİN EN AZ ${tl(enUcuz)}'),
+            ),
         ]),
       ),
       const SizedBox(height: 10),
-      if (o.ileriEkranlar) ...[
+      if (o.sadeMod)
+        const SizedBox.shrink()
+      else if (o.ileriEkranlar) ...[
         FabrikaIlKarti(o, il),
         const SizedBox(height: 10),
         IlEkonomiKarti(o, il),

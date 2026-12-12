@@ -77,6 +77,9 @@ class Kredi {
   final int banka;
   int gecikme;
   bool yapilandi;
+
+  /// Taksidi oyuncunun elle ödediği ay (-1: ödenmedi); o ayın otomatik çekimi atlanır.
+  int odenenAy = -1;
   Kredi(this.kalan, this.faiz, this.vade,
       {int? kalanAy, double? taksit, this.tur = KrediTuru.isletme, this.banka = 0, this.gecikme = 0, this.yapilandi = false})
       : kalanAy = kalanAy ?? vade,
@@ -92,11 +95,11 @@ class Kredi {
   double get toplamGeriOdeme => taksit * kalanAy;
   BankaKurumu get kurum => bankaKurumlari[banka.clamp(0, bankaKurumlari.length - 1)];
 
-  List<num> toJson() => [kalan, faiz, vade, kalanAy, taksit, if (tur != KrediTuru.isletme || banka != 0 || gecikme != 0 || yapilandi) ...[tur.index, banka, gecikme, yapilandi ? 1 : 0]];
+  List<num> toJson() => [kalan, faiz, vade, kalanAy, taksit, if (tur != KrediTuru.isletme || banka != 0 || gecikme != 0 || yapilandi || odenenAy >= 0) ...[tur.index, banka, gecikme, yapilandi ? 1 : 0, odenenAy + 1]];
   factory Kredi.fromJson(List<dynamic> j) {
     int i(int n) => n < j.length && j[n] is num ? (j[n] as num).toInt() : 0;
     return Kredi((j[0] as num).toDouble(), (j[1] as num).toDouble(), j[2], kalanAy: j[3], taksit: (j[4] as num).toDouble(),
-        tur: KrediTuru.values[i(5).clamp(0, KrediTuru.values.length - 1)], banka: i(6).clamp(0, bankaKurumlari.length - 1), gecikme: i(7), yapilandi: i(8) == 1);
+        tur: KrediTuru.values[i(5).clamp(0, KrediTuru.values.length - 1)], banka: i(6).clamp(0, bankaKurumlari.length - 1), gecikme: i(7), yapilandi: i(8) == 1)..odenenAy = i(9) - 1;
   }
 }
 
@@ -272,6 +275,26 @@ class Banka {
     krediNotu = min(1900, krediNotu + 40);
   }
 
+  /// Taksidi beklemeden ödemek: ay sonu çekimiyle aynı hesap (faiz işler, anapara düşer, gecikme silinir).
+  /// Dönüş: ödenen taksit içindeki faiz; ödenemezse (bu ay zaten ödendi) null.
+  double? taksitOde(Kredi k, int ay) {
+    if (!krediler.contains(k) || k.odenenAy == ay) return null;
+    final faiz = k.kalan * k.faiz / 12;
+    final odenen = k.taksit;
+    k.kalan = max(0, k.kalan + faiz - odenen);
+    k.kalanAy--;
+    k.gecikme = 0;
+    k.odenenAy = ay;
+    odenenTaksit++;
+    krediNotu = min(1900, krediNotu + 6);
+    if (k.kalanAy <= 0 || k.kalan < 1) {
+      krediler.remove(k);
+      kapatilanKredi++;
+      krediNotu = min(1900, krediNotu + 30);
+    }
+    return faiz;
+  }
+
   /// Yeniden yapılandırma: kalan borca %1 ücret eklenir, vade uzar, faiz 2 puan artar, gecikme sıfırlanır; not 25 düşer.
   /// Her kredi bir kez yapılandırılabilir. Yeni krediyi döndürür.
   Kredi? yapilandir(Kredi k, int ekAy) {
@@ -304,6 +327,11 @@ class Banka {
       krediNotu = max(0, krediNotu - 10);
     }
     for (final k in [...krediler]) {
+      // Bu ayın taksidi elle ödendiyse tekrar çekilmez.
+      if (k.odenenAy == ay) {
+        k.odenenAy = -1;
+        continue;
+      }
       final faiz = k.kalan * k.faiz / 12;
       if (kasa - k.taksit < -kmhLimiti) {
         // Taksit ödenemedi: faiz ve gecikme faizi anaparaya eklenir, gecikme cezası işler, not düşer.

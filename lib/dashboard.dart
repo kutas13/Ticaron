@@ -13,17 +13,20 @@ import 'theme.dart';
 class GorevlerSayfasi extends StatelessWidget {
   final Oyun o;
   final Kutla kutla;
-  const GorevlerSayfasi(this.o, {super.key, required this.kutla});
+
+  /// Göreve dokununca ilgili bölüme gider.
+  final ValueChanged<int>? onGit;
+  const GorevlerSayfasi(this.o, {super.key, required this.kutla, this.onGit});
 
   @override
   Widget build(BuildContext context) => ListView(padding: sayfaBoslugu, children: [
         _SirketKarti(o, kutla),
         const SizedBox(height: 16),
         if (o.odulHazir(DateTime.now())) GunlukOdulKarti(o, kutla),
-        if (o.gorev != null) HedefKarti(o, kutla),
+        if (o.gorev != null) HedefKarti(o, kutla, onGit: onGit),
         const SizedBox(height: 4),
         const _AraBaslik('Bugünün görevleri'),
-        _GunlukGorevKarti(o, kutla),
+        _GunlukGorevKarti(o, kutla, onGit),
       ]);
 }
 
@@ -105,7 +108,8 @@ class _SirketKarti extends StatelessWidget {
 class _GunlukGorevKarti extends StatelessWidget {
   final Oyun o;
   final Kutla kutla;
-  const _GunlukGorevKarti(this.o, this.kutla);
+  final ValueChanged<int>? onGit;
+  const _GunlukGorevKarti(this.o, this.kutla, this.onGit);
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +123,9 @@ class _GunlukGorevKarti extends StatelessWidget {
         for (final g in gorevler)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Row(children: [
+            child: InkWell(
+              onTap: onGit == null || g.tamam || alindi ? null : () => onGit!(0),
+              child: Row(children: [
               Icon(g.tamam || alindi ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 22, color: g.tamam || alindi ? yesil : soluk),
               const SizedBox(width: 12),
               Expanded(
@@ -130,6 +136,7 @@ class _GunlukGorevKarti extends StatelessWidget {
                 ]),
               ),
             ]),
+            ),
           ),
         SizedBox(
           width: double.infinity,

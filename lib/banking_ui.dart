@@ -374,6 +374,16 @@ class BankalarSayfasi extends StatelessWidget {
                 },
                 child: const Text('Yapılandır'),
               ),
+            TextButton(
+              onPressed: k.odenenAy == o.ay || o.para < k.taksit
+                  ? null
+                  : () {
+                      if (o.krediTaksitiOde(k)) {
+                        bildir(context, 'Taksit ödendi: ${tl(k.taksit)}', ikon: Icons.check_circle_rounded, renk: yesil);
+                      }
+                    },
+              child: Text(k.odenenAy == o.ay ? 'Bu ay ödendi' : (k.gecikme > 0 ? 'Gecikmiş taksiti öde' : 'Taksit öde')),
+            ),
             TextButton(onPressed: o.para >= o.banka.kapatmaTutari(k) ? () => o.krediKapat(k) : null, child: Text('Kapat (${tl(o.banka.kapatmaTutari(k))})')),
           ]),
         ]),

@@ -97,7 +97,21 @@ class FabrikalarBolumu extends StatelessWidget {
               style: TextStyle(color: yazi2, fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 14),
-            OyunButonu(renk: turuncu, ikon: Icons.factory_rounded, onTap: () => alttanAc(context, (_) => FabrikaKurFormu(o)), child: const Text('FABRİKA KUR')),
+            if (!fabrikaTurleri.any(o.fabrikaTuruAcik))
+              Kutu(
+                kenar: turuncu,
+                child: Row(children: [
+                  const Icon(Icons.lock_outline_rounded, color: turuncu),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text('Fabrika kurmak için şirket değerin en az ${tl(fabrikaTurleri.map((t) => t.gerekenDeger).reduce(min))} olmalı. '
+                        'Şu an ${tl(o.deger)}. İşletmelerini yükselt, yeni şube aç.',
+                        style: const TextStyle(fontSize: 13, height: 1.35)),
+                  ),
+                ]),
+              )
+            else
+              OyunButonu(renk: turuncu, ikon: Icons.factory_rounded, onTap: () => alttanAc(context, (_) => FabrikaKurFormu(o)), child: const Text('FABRİKA KUR')),
           ]),
         )
       else ...[

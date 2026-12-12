@@ -132,6 +132,20 @@ extension FinansOps on Oyun {
     return true;
   }
 
+  /// Taksidi ay sonunu beklemeden öder; kasada taksit kadar para gerekir (kredili hesap kullanılmaz).
+  bool krediTaksitiOde(Kredi k) {
+    final t = k.taksit;
+    if (para < t || !banka.krediler.contains(k) || k.odenenAy == ay) return false;
+    final faiz = banka.taksitOde(k, ay);
+    if (faiz == null) return false;
+    final faizOdenen = min(faiz, t);
+    _nakit('kredi', -(t - faizOdenen));
+    _nakit('faiz', -faizOdenen);
+    merkez.last.faiz += faiz;
+    _bildir();
+    return true;
+  }
+
   /// Yeniden yapılandırma (bir kez): %1 ücret borca eklenir (faiz gideri), vade uzar, faiz 2 puan artar.
   bool krediYapilandir(Kredi k, int ekAy) {
     final once = k.kalan;

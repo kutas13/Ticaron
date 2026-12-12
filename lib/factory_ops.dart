@@ -164,6 +164,7 @@ extension FabrikaYonetimi on Oyun {
   double fabrikaKurulumUcreti(FabrikaTuru t, Il il) => _bin(t.kurulum * (0.75 + 0.25 * il.kira) * il.fabrikaMaliyeti * endeks * haberEtkisi.kurulumIl(il.plaka));
 
   String? fabrikaKurSorunu(FabrikaTuru t, Il il) {
+    if (!ilAcik(il)) return 'Önce haritadan ${il.ad} ilini aç';
     if (!fabrikaTuruAcik(t)) return 'Şirket değeri ${tl(t.gerekenDeger)} olunca açılır';
     if (fabrikalar.length >= fabrikaLimiti) return '${asamalar[asama].ad} aşamasında en çok $fabrikaLimiti fabrika';
     if (para < fabrikaKurulumUcreti(t, il)) return 'Para yetmiyor';

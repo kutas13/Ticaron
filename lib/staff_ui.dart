@@ -523,6 +523,8 @@ class _AdayKarti extends StatelessWidget {
             if (o.kisiIseAl(y, a)) {
               Ses.al();
               bildir(context, '${a.ad} işe başladı.', ikon: Icons.check_circle_rounded, renk: yesil);
+              // Tek kişilik görevlerde (müdür) form "zaten var" uyarısı göstermesin diye kapanır.
+              if (const {'mudur', 'fmudur', 'genel'}.contains(a.rol)) Navigator.of(context).maybePop();
             } else {
               bildir(context, 'İşe alım masrafı ${tl(o.iseAlimMasrafi(a))} gerekiyor.', ikon: Icons.error_rounded, renk: kirmizi);
             }

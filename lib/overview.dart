@@ -24,7 +24,8 @@ class Panel extends StatelessWidget {
 
   /// Bir işletmenin ayrıntı sayfasını açar.
   final ValueChanged<Sube> onDukkan;
-  const Panel(this.o, {super.key, required this.kutla, required this.onGit, required this.onDukkan});
+  final VoidCallback? onYeniSehir;
+  const Panel(this.o, {super.key, required this.kutla, required this.onGit, required this.onDukkan, this.onYeniSehir});
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +35,12 @@ class Panel extends StatelessWidget {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 32), children: [
       _DegerKarti(o),
       const SizedBox(height: 12),
-      _KasaKarti(o, kutla),
+      if (!o.sadeMod) ...[_KasaKarti(o, kutla), const SizedBox(height: 12)],
+      _HedefKarti(o, () => onGit(Sayfa.harita)),
+      if (onYeniSehir != null && o.yildizHakki >= 1) ...[
+        const SizedBox(height: 12),
+        _YildizKarti(o, onYeniSehir!),
+      ],
       const _Bolum('İŞLETMELERİM'),
       Kutu(
         padding: EdgeInsets.zero,
@@ -61,10 +67,10 @@ class Panel extends StatelessWidget {
         children: [
           _Kisayol(Icons.task_alt_rounded, 'Görevler', () => onGit(Sayfa.gorevler), isaret: odulVar),
           _Kisayol(Icons.map_outlined, 'Harita', () => onGit(Sayfa.harita)),
-          _Kisayol(Icons.warehouse_outlined, 'Depo', () => onGit(Sayfa.depo)),
-          _Kisayol(Icons.account_balance_outlined, 'Banka', () => onGit(Sayfa.banka)),
-          _Kisayol(Icons.domain_outlined, 'Merkez', () => onGit(Sayfa.merkez)),
-          _Kisayol(Icons.forum_outlined, 'Sohbet', () => ac(SohbetSayfasi(o))),
+          _Kisayol(Icons.warehouse_outlined, 'Depo', () => onGit(Sayfa.depo), kilit: o.kilitSeviyesi(3)),
+          _Kisayol(Icons.account_balance_outlined, 'Banka', () => onGit(Sayfa.banka), kilit: o.kilitSeviyesi(3)),
+          _Kisayol(Icons.domain_outlined, 'Merkez', () => onGit(Sayfa.merkez), kilit: o.kilitSeviyesi(4)),
+          _Kisayol(Icons.forum_outlined, 'Sohbet', () => ac(SohbetSayfasi(o)), kilit: o.kilitSeviyesi(2)),
           _Kisayol(Icons.shopping_bag_outlined, 'Mağaza', () => ac(MagazaSayfasi(o))),
           _Kisayol(Icons.play_circle_outline_rounded, 'Sponsor', () => paraReklami(context, o)),
         ],
@@ -122,6 +128,7 @@ class _DegerKarti extends StatelessWidget {
           _gosterge('Kâr (30 dk)', isaretli(kar, tl), kar >= 0 ? const Color(0xFF6FE0AE) : const Color(0xFFFF9AA8)),
           _gosterge('İşletme', '${o.subeler.length}'),
           _gosterge('İl', '${o.ilSayisi}'),
+          if (o.yildiz > 0) _gosterge('Yıldız', '★ ${o.yildiz}', altinAcik),
         ]),
         const SizedBox(height: 14),
         Row(children: [
@@ -213,8 +220,10 @@ class _IsletmeSatiri extends StatelessWidget {
   Widget build(BuildContext context) {
     final oran = s.stok / s.kapasite;
     final yolda = o.yoldaSube(s) > 0;
-    final az = !yolda && oran < 0.25;
-    final durum = s.stok < 1 ? (yolda ? 'Mal yolda' : 'Stok tükendi') : 'Stok ${sureYazi(o.stokSuresi(s))} yeter';
+    final az = !o.sadeMod && !yolda && oran < 0.25;
+    final durum = o.sadeMod
+        ? 'Dakikada ${tl(o.subeAylikKar(s) / 30)} kâr'
+        : s.stok < 1 ? (yolda ? 'Mal yolda' : 'Stok tükendi') : 'Stok ${sureYazi(o.stokSuresi(s))} yeter';
     return InkWell(
       onTap: onAc,
       child: Padding(
@@ -233,7 +242,27 @@ class _IsletmeSatiri extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: 10),
-          if (az)
+          if (o.sadeMod)
+            SizedBox(
+              width: 104,
+              child: OyunButonu(
+                yukseklik: 40,
+                renk: yesil,
+                onTap: o.para < o.yukseltmeUcreti(s)
+                    ? null
+                    : () {
+                        if (o.yukselt(s)) {
+                          Ses.odul();
+                          bildir(context, '${s.ad} Seviye ${s.seviye} oldu.', ikon: Icons.trending_up_rounded, renk: yesil);
+                        }
+                      },
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('YÜKSELT', style: TextStyle(fontSize: 12)),
+                  Text(_kisa(o.yukseltmeUcreti(s)), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
+                ]),
+              ),
+            )
+          else if (az)
             SizedBox(
               width: 92,
               child: OyunButonu(
@@ -263,7 +292,10 @@ class _Kisayol extends StatelessWidget {
 
   /// Bekleyen bir ödül varsa köşede nokta gösterilir.
   final bool isaret;
-  const _Kisayol(this.ikon, this.ad, this.onTap, {this.isaret = false});
+
+  /// Kilitliyse açılacağı seviye (açıksa null).
+  final int? kilit;
+  const _Kisayol(this.ikon, this.ad, this.onTap, {this.isaret = false, this.kilit});
 
   @override
   Widget build(BuildContext context) => Material(
@@ -271,15 +303,17 @@ class _Kisayol extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: cizgi)),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
+          onTap: kilit != null ? () => bildir(context, '$ad, Seviye $kilit\'te açılır. Şirketini büyüterek seviye atla.', ikon: Icons.lock_outline_rounded, renk: altin) : onTap,
           child: Stack(children: [
             Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(ikon, size: 26, color: kontur),
+                Icon(kilit != null ? Icons.lock_outline_rounded : ikon, size: 26, color: kilit != null ? soluk.withValues(alpha: 0.6) : kontur),
                 const SizedBox(height: 7),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: FittedBox(child: Text(ad, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                  child: FittedBox(
+                      child: Text(kilit != null ? 'Seviye $kilit' : ad,
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kilit != null ? soluk : null))),
                 ),
               ]),
             ),
@@ -287,5 +321,83 @@ class _Kisayol extends StatelessWidget {
               const Positioned(top: 8, right: 8, child: CircleAvatar(radius: 5, backgroundColor: kirmizi)),
           ]),
         ),
+      );
+}
+
+String _kisa(double v) => v >= 1e6 ? '₺${(v / 1e6).toStringAsFixed(1).replaceAll('.', ',')} Mn' : '₺${(v / 1000).round()} bin';
+
+/// Oyuncuya her zaman tek bir sıradaki adım gösterir.
+class _HedefKarti extends StatelessWidget {
+  final Oyun o;
+  final VoidCallback onHarita;
+  const _HedefKarti(this.o, this.onHarita);
+
+  @override
+  Widget build(BuildContext context) {
+    final maliyet = o.subeUcreti(o.sube.il, o.sube.meslek);
+    final hazir = o.para >= maliyet;
+    return Kutu(
+      kenar: hazir ? yesil : null,
+      child: Row(children: [
+        Simge(hazir ? Icons.rocket_launch_outlined : Icons.flag_outlined, renk: hazir ? yesil : ana, boyut: 44),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('SIRADAKİ HEDEF', style: TextStyle(color: soluk, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+            const SizedBox(height: 2),
+            Text(hazir ? 'Yeni işletme açabilirsin!' : 'Yeni işletme için ${_kisa(maliyet)} biriktir', style: baslikStili.copyWith(fontSize: 14.5)),
+            const SizedBox(height: 7),
+            Ilerleme((o.para / maliyet).clamp(0.0, 1.0), renk: hazir ? yesil : ana, kalinlik: 6),
+          ]),
+        ),
+        if (hazir) ...[
+          const SizedBox(width: 10),
+          SizedBox(width: 78, child: OyunButonu(yukseklik: 38, renk: yesil, onTap: onHarita, child: const Text('AÇ'))),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Franchise yıldızı: sıfırdan başlayıp kalıcı gelir bonusu kazan.
+class _YildizKarti extends StatelessWidget {
+  final Oyun o;
+  final VoidCallback onYeni;
+  const _YildizKarti(this.o, this.onYeni);
+
+  Future<void> _sor(BuildContext context) async {
+    final n = o.yildizHakki;
+    final evet = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Yeni şehirde başla (+$n yıldız)'),
+        content: Text(
+            'Bütün işletmelerin, paran ve depoların sıfırlanır. Karşılığında +$n franchise yıldızı kazanırsın: '
+            'toplam ${o.yildiz + n} yıldız, her satışta %${((o.yildiz + n) * 15)} bonus. Yıldızlar kalıcıdır.',
+            style: const TextStyle(color: soluk, height: 1.4)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Başla', style: TextStyle(color: kirmizi))),
+        ],
+      ),
+    );
+    if (evet == true) onYeni();
+  }
+
+  @override
+  Widget build(BuildContext context) => Kutu(
+        kenar: altin,
+        child: Row(children: [
+          const Simge(Icons.star_rounded, renk: altin, boyut: 44),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('+${o.yildizHakki} franchise yıldızı hazır', style: baslikStili.copyWith(fontSize: 14.5)),
+              Text('Yeni şehirde baştan başla, kalıcı gelir bonusu kazan.', style: bilgiStili.copyWith(fontSize: 11.5)),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(width: 84, child: OyunButonu(yukseklik: 38, renk: altin, onTap: () => _sor(context), child: const Text('BAŞLA'))),
+        ]),
       );
 }

@@ -320,6 +320,14 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     await p.remove(_gonderimAnahtari);
   }
 
+  /// Yıldız kazanıp aynı şirketle yeni şehirde baştan başlar.
+  void _yeniSehir() {
+    final eski = oyun;
+    if (eski == null || eski.yildizHakki < 1) return;
+    _baslat(eski.yeniSehir());
+    _buluta();
+  }
+
   /// Hesabı sıfırlar: eski ID ve ilerleme silinir, yeni ID ile baştan başlanır.
   Future<void> _sifirla() async {
     final eski = oyun;
@@ -380,7 +388,7 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
           _Ekran.baglanti => _baglantiYok(),
           _Ekran.kurulum => KurulumEkrani(onBitti: _baslat, onGeri: Online.cikis),
           // Anahtar: buluttan başka bir oyun yüklenince ekran baştan kurulur.
-          _Ekran.oyun => AnaEkran(key: ObjectKey(oyun), oyun: oyun!, onSifirla: _sifirla),
+          _Ekran.oyun => AnaEkran(key: ObjectKey(oyun), oyun: oyun!, onSifirla: _sifirla, onYeniSehir: _yeniSehir),
         },
       ));
 }

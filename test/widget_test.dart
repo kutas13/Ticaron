@@ -392,8 +392,9 @@ void main() {
     await t.tap(find.text('İLK ŞUBEYİ AÇ'));
     await bekle();
     // Oyun yönetim panelinde açılır; kasada toplanacak para vardır.
-    expect(find.text('Kasa'), findsOneWidget);
-    expect(find.text('KASAYI TOPLA'), findsOneWidget);
+    expect(find.text('Kasa'), findsNothing);
+    expect(find.text('SIRADAKİ HEDEF'), findsOneWidget);
+    expect(find.text('KASAYI TOPLA'), findsNothing);
     Future<void> bas(Finder f) async {
       await t.scrollUntilVisible(f, 150, scrollable: find.byType(Scrollable).hitTestable().first);
       await t.ensureVisible(f);
@@ -468,7 +469,7 @@ void main() {
     await basaDon();
 
     // Her sayfayı sonuna kadar kaydırıp taşma olmadığını doğrula.
-    for (final sekme in ['Panel', 'Dükkan', 'Görevler', 'Depo', 'Harita', 'Banka', 'Merkez']) {
+    for (final sekme in ['Panel', 'Dükkan', 'Görevler', 'Harita']) {
       await sekmeAc(sekme);
       await sonunaKadar(sekme);
       await basaDon();
@@ -482,7 +483,9 @@ void main() {
     await basaDon();
 
     // Şirket büyüyünce depo, borsa ve diğer ileri bölümler açılır.
-    t.widget<AnaEkran>(find.byType(AnaEkran)).oyun.enYuksekDeger = 2e6;
+    t.widget<AnaEkran>(find.byType(AnaEkran)).oyun
+      ..enYuksekDeger = 2e6
+      ..kasaSayisi = 100;
     await t.pump(const Duration(seconds: 2));
     for (final sekme in ['Depo', 'Harita', 'Banka']) {
       await sekmeAc(sekme);

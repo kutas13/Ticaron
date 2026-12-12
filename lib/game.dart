@@ -522,7 +522,7 @@ double _personelVar(Oyun o, String id) => o.subeler.any((s) => s.var_(id)) ? 1 :
 
 /// Sırayla verilen görevler; oyuna yeni başlayana ne yapacağını anlatır.
 final gorevler = <Gorev>[
-  Gorev('📦', 'İlk siparişini ver', 'Ana ekranda işletmenin yanındaki STOK AL\'a dokun.', 1, 4000, (o) => o.siparisSayisi.toDouble()),
+  Gorev('📦', 'İlk siparişini ver', 'Stok azalınca mal kendiliğinden gelir; birazdan tamamlanır.', 1, 4000, (o) => o.siparisSayisi.toDouble()),
   Gorev('🏷️', 'Satış fiyatını ayarla', 'Birim maliyetine bak, kârlı bir fiyat seç.', 1, 2500, (o) => o.fiyatDegisti ? 1 : 0),
   Gorev('🧑‍💼', 'Bir kasiyer işe al', 'Kapasite artar, müşteri memnun olur.', 1, 5000, (o) => _personelVar(o, 'kasiyer')),
   Gorev('⬆️', 'Dükkanını 2. seviyeye büyüt', 'Dükkanına girip "Dükkanı büyüt"e bas.', 2, 40000, _enYuksekSeviye),
@@ -701,6 +701,15 @@ class Oyun extends ChangeNotifier {
 
   /// Ödülü alınmış en yüksek patron seviyesi.
   int odenenSeviye = 1;
+
+  /// Sade mod: her işletme stoğunu kendisi yeniler, oyuncu büyütmeye bakar. Eski kayıtlar da bu moda geçer.
+  bool sadeMod = false;
+
+  /// Franchise yıldızı: yeni şehirde baştan başlayınca kazanılan kalıcı gelir bonusu (her biri +%15 satış).
+  int yildiz = 0;
+
+  /// Sade modda şube açılabilen iller; yenileri parayla açılır ([ilAc]).
+  final Set<int> acikIller = {};
   bool sesAcik = true;
 
   Banka banka = Banka();
@@ -838,6 +847,7 @@ class Oyun extends ChangeNotifier {
       ..stok = (s.kapasite * 0.85).roundToDouble()
       ..birimMaliyet = o.tahminiMaliyet(s);
     o._stokEsitle(s);
+    o.acikIller.add(il.plaka);
     o.enYuksekDeger = o.deger;
     o.degerGecmisi
       ..clear()
@@ -1117,7 +1127,7 @@ class Oyun extends ChangeNotifier {
 
   /// Saniyede satılan ürün (stok varken): talep ya da kapasite, hangisi azsa.
   /// Pahalı fiyat dolu dükkanda da satışı yavaşlatır.
-  double satisHizi(Sube s) => min(talep(s), s.hizmetKapasitesi * min(1.0, fiyatEtkisi(s)));
+  double satisHizi(Sube s) => min(talep(s), s.hizmetKapasitesi * min(1.0, fiyatEtkisi(s))) * yildizCarpani;
   bool kapasiteDolu(Sube s) => talep(s) > satisHizi(s) + 1e-9;
 
   /// Satılan ürünün tahmini birim maliyeti; raf boşsa yerel tedarikçi fiyatı.
@@ -1454,11 +1464,12 @@ class Oyun extends ChangeNotifier {
 
   /// Zinciri olmayan meslekte yeni zincirin adı verilmelidir.
   bool subeAc(Meslek m, Il il, {String? yeniZincir}) => _kalemle('yatirim', () {
-    if (!meslekAcik(m) || franchiseMeslegi(m)) return false;
+    if (!meslekAcik(m) || franchiseMeslegi(m) || !ilAcik(il)) return false;
     final mevcut = zincirAdi(m);
     if (mevcut == null && (yeniZincir == null || zincirAdiHatasi(yeniZincir) != null)) return false;
     final u = subeUcreti(il, m);
     if (!_ode(u)) return false;
+    acikIller.add(il.plaka);
     final no = subeler.where((s) => s.meslekAdi == m.ad).length + 1;
     subeler.add(Sube(meslekAdi: m.ad, plaka: il.plaka, zincir: mevcut ?? yeniZincir!.trim(), no: no, yatirim: u, ay: ay));
     aktif = subeler.length - 1;
@@ -1593,7 +1604,7 @@ class Oyun extends ChangeNotifier {
 
   /// Bir dükkanın tahmini aylık faaliyet kârı.
   double subeAylikKar(Sube s) {
-    final aktifMi = s.stok >= 1 || s.var_('mudur') || yoldaSube(s) > 0;
+    final aktifMi = s.stok >= 1 || s.var_('mudur') || sadeMod || yoldaSube(s) > 0;
     final satis = aktifMi ? satisHizi(s) * (netFiyat(s) - tahminiMaliyet(s)) * aySuresi : 0.0;
     return satis - aylikKira(s) - aylikMaas(s) - aylikFatura(s) + (s.mk?.gunNet ?? 0) * 30;
   }
@@ -1744,7 +1755,7 @@ class Oyun extends ChangeNotifier {
     for (var i = 0; i < subeler.length; i++) {
       final s = subeler[i];
       if ((s.urunStok.toplam - s.stok).abs() > 1e-6) _stokEsitle(s);
-      if (s.var_('mudur')) {
+      if (s.var_('mudur') || sadeMod) {
         s._otoSayac += sn;
         if (s._otoSayac >= 1) {
           s._otoSayac = 0;
@@ -2053,6 +2064,9 @@ class Oyun extends ChangeNotifier {
         'gunBasi': gunBasi,
         'sandik': [sandikGunu, sandikSayisi],
         'odenenSv': odenenSeviye,
+        'sm': sadeMod,
+        if (yildiz > 0) 'yz': yildiz,
+        'ai': acikIller.toList(),
         'ses': sesAcik,
         'banka': banka.toJson(),
         'borsa': borsa.toJson(),
@@ -2219,6 +2233,12 @@ class Oyun extends ChangeNotifier {
     o.enYuksekDeger = max(o.deger, sayi('enYuksek') * k);
     // Seviye ödülü olmayan eski kayıtta geçmiş seviyeler toplu ödenmez.
     o.odenenSeviye = j['odenenSv'] ?? o.patronSeviyesi;
+    o.sadeMod = j['sm'] ?? true;
+    o.yildiz = j['yz'] ?? 0;
+    o.acikIller
+      ..addAll(List<int>.from(j['ai'] ?? const []))
+      ..addAll(o.subeler.map((s) => s.plaka))
+      ..addAll(o.depolar.map((d) => d.plaka));
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }
 }
