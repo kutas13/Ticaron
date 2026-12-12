@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'ads.dart';
 import 'data.dart';
 import 'game.dart';
+import 'notifications.dart';
 import 'online.dart';
 import 'parts.dart';
 import 'sound.dart';
@@ -36,6 +37,20 @@ Future<void> paraReklami(BuildContext context, Oyun o) async {
     o.paraEkle(tutar);
     ReklamServisi.odulSay();
   }, '${tl(tutar)} kasana eklendi.');
+}
+
+/// Reklam izleyince süren yükseltmeyi ya da il açılışını 30 dakika kısaltır.
+Future<void> hizlandirReklami(BuildContext context, Oyun o, {Sube? sube, Il? il}) async {
+  final mesaj = ScaffoldMessenger.of(context);
+  if (await ReklamServisi.kalanOdul() <= 0) {
+    mesaj.showSnackBar(const SnackBar(content: Text('Bugünlük reklam hakkın bitti. Yarın yine gel.')));
+    return;
+  }
+  if (!context.mounted) return;
+  await reklamIzle(context, () {
+    o.hizlandir(sube: sube, il: il);
+    ReklamServisi.odulSay();
+  }, 'Süre 30 dakika kısaldı.');
 }
 
 class MagazaSayfasi extends StatelessWidget {
@@ -208,6 +223,17 @@ class HesapKarti extends StatelessWidget {
             },
           ),
         ]),
+        if (Bildirim.destekli)
+          ValueListenableBuilder<bool>(
+            valueListenable: Bildirim.acik,
+            builder: (context, acik, _) => SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Bildirimler', style: baslikStili),
+              subtitle: Text('Yükseltme, fırsat ve günlük ödül hatırlatmaları', style: bilgiStili.copyWith(fontSize: 11.5)),
+              value: acik,
+              onChanged: (v) => v ? Bildirim.izinIste() : Bildirim.ayarla(false),
+            ),
+          ),
         Wrap(alignment: WrapAlignment.center, children: [
           TextButton(onPressed: () => _gizlilik(context), child: const Text('Gizlilik')),
           if (Online.girisYapildi) TextButton(onPressed: () => _sil(context), child: const Text('Hesabı sil', style: TextStyle(color: kirmizi))),

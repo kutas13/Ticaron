@@ -13,6 +13,7 @@ import 'intro.dart';
 import 'market_sync.dart';
 import 'onboarding.dart';
 import 'ownership.dart';
+import 'notifications.dart';
 import 'online.dart';
 import 'parts.dart';
 import 'sound.dart';
@@ -40,6 +41,7 @@ Future<void> main() async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     ReklamServisi.baslat();
     Magaza.baslat();
+    Bildirim.baslat();
   });
 }
 
@@ -236,41 +238,32 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     }
   }
 
-  /// Oyuncu yokken olanları özetler ve biriken kasayı toplatır.
+  /// Oyuncu yokken olanları özetler.
   void _hosGeldin(CevrimdisiRapor r) {
     final o = oyun;
     if (!mounted || o == null) return;
-    final birikim = o.kasaBirikimi(DateTime.now());
     showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: kart,
-        title: const Text('Hoş geldin patron! 👋', textAlign: TextAlign.center),
+        title: const Text('Hoş geldin patron!', textAlign: TextAlign.center),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('💰', style: TextStyle(fontSize: 54)),
-          const Text('Sen yokken kasada biriken', style: TextStyle(color: soluk)),
-          FittedBox(child: Text(tl(birikim), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: altin))),
-          if (r.ciro >= 1) ...[
-            const SizedBox(height: 8),
-            Text('Dükkanların ayrıca ${tl(r.ciro)} satış yaptı.', textAlign: TextAlign.center, style: const TextStyle(color: yesil, fontSize: 13)),
-          ],
-          if (o.subeler.any((s) => s.stok < 1))
+          const Icon(Icons.storefront_rounded, size: 46, color: altin),
+          const SizedBox(height: 8),
+          const Text('Sen yokken dükkanların', style: TextStyle(color: soluk)),
+          FittedBox(child: Text(tl(r.ciro), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: altin))),
+          const Text('satış yaptı', style: TextStyle(color: soluk)),
+          if (r.sinirlandi)
             const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text('Raf boşalmış, mal almayı unutma.', textAlign: TextAlign.center, style: TextStyle(color: kirmizi, fontSize: 13)),
+              padding: EdgeInsets.only(top: 10),
+              child: Text('Şirket sen yokken en fazla 4 saat çalışır. Daha sık gelirsen daha çok kazanırsın.',
+                  textAlign: TextAlign.center, style: TextStyle(color: kirmizi, fontSize: 12.5, height: 1.35)),
             ),
         ]),
         actions: [
           SizedBox(
             width: double.infinity,
-            child: OyunButonu(
-              renk: altin,
-              onTap: () {
-                if (o.kasaTopla(DateTime.now()) > 0) Ses.odul();
-                Navigator.pop(c);
-              },
-              child: Text(birikim >= 1000 ? 'KASAYI TOPLA' : 'DEVAM ET'),
-            ),
+            child: OyunButonu(renk: altin, onTap: () => Navigator.pop(c), child: const Text('DEVAM ET')),
           ),
         ],
       ),
@@ -377,6 +370,11 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) {
       _kaydet();
       _buluta();
+      // Arka plana geçerken sıradaki hatırlatmalar kurulur (yükseltme bitişi, fırsat, ödül).
+      final o = oyun;
+      if (o != null) Bildirim.planla(o);
+    } else {
+      Bildirim.iptalHepsi();
     }
   }
 

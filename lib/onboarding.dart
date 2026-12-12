@@ -192,7 +192,7 @@ class _KurulumEkraniState extends State<KurulumEkrani> {
     if (adim < 3) {
       setState(() => adim++);
     } else {
-      widget.onBitti(Oyun.yeni(_ad.text.trim(), logo, meslek!, il!, _zincir.text.trim())..sadeMod = true);
+      widget.onBitti(Oyun.yeni(_ad.text.trim(), logo, meslek!, il!, _zincir.text.trim())..sadeMod = true..canliEtkinlik = true);
     }
   }
 

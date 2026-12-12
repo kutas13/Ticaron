@@ -14,6 +14,8 @@ Ticaron bir ticaret ve şirket yönetimi oyunudur. Bu sayfa, oyunu oynarken hang
 
 **Reklamlar.** Reklamlar Google AdMob ile gösterilir. AdMob; cihaz bilgisi, IP adresi (yaklaşık konum), reklamlarla etkileşim ve yalnızca izin verirsen reklam kimliği (IDFA) toplayabilir. İzin vermezsen oyun aynı şekilde çalışır. Ayrıntı: [Google gizlilik politikası](https://policies.google.com/privacy).
 
+**Bildirimler.** İzin verirsen yükseltmen bitince, fırsatlar başlayınca ve günlük ödülün hazır olunca hatırlatma gösteririz. Bu bildirimler telefonunda oluşturulur, bunun için sunucuya ya da reklam şirketine veri gitmez. Merkez bölümünden ya da telefonun ayarlarından istediğin zaman kapatabilirsin.
+
 **Satın almalar.** Ödemeler Apple ya da Google üzerinden yapılır. Kart bilgilerin bize ulaşmaz.
 
 ## Bilgileri ne için kullanıyoruz

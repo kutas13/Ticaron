@@ -571,7 +571,7 @@ class _SubeSatiri extends StatelessWidget {
             child: OyunButonu(
               yukseklik: 36,
               renk: turuncu,
-              onTap: o.para >= ucret ? () => o.yukselt(s) : null,
+              onTap: o.para >= ucret && s.yukseltmeKalan <= 0 ? () => o.yukselt(s) : null,
               child: FittedBox(child: Text('Sv.${s.seviye + 1} • ${tl(ucret)}', style: const TextStyle(fontSize: 12))),
             ),
           ),
@@ -1119,15 +1119,15 @@ class _BuyutKarti extends StatelessWidget {
         OyunButonu(
           renk: turuncu,
           ikon: Icons.arrow_upward_rounded,
-          onTap: o.para >= u
+          onTap: o.para >= u && s.yukseltmeKalan <= 0
               ? () {
                   if (o.yukselt(s)) {
                     Ses.seviye();
-                    kutla('Seviye ${s.seviye}\nDükkan büyüdü');
+                    kutla(s.yukseltmeKalan > 0 ? 'Yükseltme başladı\n${sureYazi(s.yukseltmeKalan)} sürecek' : 'Seviye ${s.seviye}\nDükkan büyüdü');
                   }
                 }
               : null,
-          child: Text('BÜYÜT  •  ${tl(u)}'),
+          child: Text(s.yukseltmeKalan > 0 ? 'YÜKSELİYOR • ${sureYazi(s.yukseltmeKalan)}' : 'BÜYÜT  •  ${tl(u)}'),
         ),
       ]),
     );
@@ -1275,7 +1275,7 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
               ]),
             ),
             if (o.sadeMod && !o.ilAcik(il))
-              const Cip('Kilitli', renk: soluk, ikon: Icons.lock_outline_rounded)
+              Cip(o.ilAciliyorMu(il) ? 'Açılıyor' : 'Kilitli', renk: soluk, ikon: Icons.lock_outline_rounded)
             else if (depo)
               const Cip('Depon var', renk: mavi, ikon: Icons.warehouse_rounded),
           ]),
@@ -1289,7 +1289,14 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
               Expanded(child: _IlBilgi('Şuben', '$burada', Icons.storefront_rounded, ana)),
             ]),
           const SizedBox(height: 14),
-          if (!o.ilAcik(il))
+          if (o.ilAciliyorMu(il))
+            OyunButonu(
+              ikon: Icons.timelapse_rounded,
+              renk: altin,
+              onTap: () => hizlandirReklami(context, o, il: il),
+              child: Text('${il.ad.toUpperCase()} AÇILIYOR • ${sureYazi(o.ilAciliyor[il.plaka]!)} • HIZLANDIR'),
+            )
+          else if (!o.ilAcik(il))
             OyunButonu(
               ikon: Icons.lock_open_rounded,
               renk: altin,
@@ -1297,11 +1304,11 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
                   ? () {
                       if (o.ilAc(il)) {
                         Ses.seviye();
-                        bildir(context, '${il.ad} açıldı. Artık burada şube kurabilirsin.', ikon: Icons.lock_open_rounded, renk: yesil);
+                        bildir(context, '${il.ad} açılıyor: ${sureYazi(o.ilAciliyor[il.plaka] ?? 0)} sürecek.', ikon: Icons.timelapse_rounded, renk: yesil);
                       }
                     }
                   : null,
-              child: Text('${il.ad.toUpperCase()} İLİNİ AÇ • ${tl(o.ilAcmaUcreti(il))}'),
+              child: Text('${il.ad.toUpperCase()} İLİNİ AÇ • ${tl(o.ilAcmaUcreti(il))} • ${sureYazi(o.ilAcmaSuresi())}'),
             )
           else
             OyunButonu(

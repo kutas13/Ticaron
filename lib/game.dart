@@ -164,6 +164,9 @@ class Sube {
   /// Müdür otomatik sipariş versin mi.
   bool otoSiparis;
 
+  /// Sade modda yükseltme sürüyorsa kalan süre (oyun saniyesi); bitince seviye artar.
+  double yukseltmeKalan = 0;
+
   /// Mesleğe özel oynanışın durumu (G04, kayıtta 'mk'); ilk kullanımda oluşur.
   MeslekDurumu? mk;
 
@@ -293,6 +296,7 @@ class Sube {
         if (!otoSiparis) 'os': false,
         if (mk != null && mk!.toJson().isNotEmpty) 'mk': mk!.toJson(),
         if (frz != null) 'fz': frz,
+        if (yukseltmeKalan > 0) 'yk': yukseltmeKalan,
       };
 
   factory Sube.fromJson(Map<String, dynamic> j, [double k = 1]) => Sube(
@@ -321,7 +325,9 @@ class Sube {
         istatistik: {for (final e in ((j['ui'] ?? {}) as Map).entries) int.parse(e.key as String): UrunIstatistik.fromJson(e.value as List)},
         otoSiparis: j['os'] ?? true,
         mk: j['mk'] == null ? null : MeslekDurumu.fromJson(meslekBul(j['m']), j['mk']),
-      )..frz = j['fz'] is int ? j['fz'] as int : null;
+      )
+        ..frz = j['fz'] is int ? j['fz'] as int : null
+        ..yukseltmeKalan = (j['yk'] as num?)?.toDouble() ?? 0;
 }
 
 /// Aynı mesleğin şubeleri: bir zincir.
@@ -624,7 +630,10 @@ class AySonu {
 class CevrimdisiRapor {
   final double gun, ciro, paraFarki, degerFarki;
   final int ay, siparis;
-  const CevrimdisiRapor(this.gun, this.ciro, this.paraFarki, this.degerFarki, this.ay, this.siparis);
+
+  /// Oyuncu sınırdan uzun süre yoktu; fazlası çalışmadı.
+  final bool sinirlandi;
+  const CevrimdisiRapor(this.gun, this.ciro, this.paraFarki, this.degerFarki, this.ay, this.siparis, {this.sinirlandi = false});
 }
 
 /// Üst üste girilen günlere göre günlük ödül.
@@ -721,6 +730,15 @@ class Oyun extends ChangeNotifier {
 
   /// Sade modda şube açılabilen iller; yenileri parayla açılır ([ilAc]).
   final Set<int> acikIller = {};
+
+  /// Açılmakta olan iller: plaka → kalan süre (oyun saniyesi).
+  final Map<int, double> ilAciliyor = {};
+
+  /// Süreli fırsatlar ve bildirimler gibi canlı etkinlikler açık mı (eski kayıtlar için açık).
+  bool canliEtkinlik = false;
+
+  /// Fırsat pencereleri için saat kaynağı (testte değiştirilir).
+  DateTime Function() saatKaynagi = DateTime.now;
   bool sesAcik = true;
 
   Banka banka = Banka();
@@ -1332,13 +1350,21 @@ class Oyun extends ChangeNotifier {
 
   double _bin(double v) => (v / 1000).roundToDouble() * 1000;
 
-  double yukseltmeUcreti(Sube s) => _bin(temelBuyutme * s.meslek.kademeBilgisi.maliyet * pow(1.8, s.seviye - 1) * endeks);
+  double yukseltmeUcreti(Sube s) =>
+      _bin(temelBuyutme * s.meslek.kademeBilgisi.maliyet * pow(1.8, s.seviye - 1) * endeks * (firsatTuru(saatKaynagi()) == 1 ? 0.7 : 1.0));
 
   bool yukselt(Sube s) => _kalemle('yatirim', () {
+    if (s.yukseltmeKalan > 0) return false;
     final u = yukseltmeUcreti(s);
     if (!_ode(u)) return false;
-    s.seviye++;
     s.yatirim += u;
+    if (sadeMod) {
+      // Sade modda yükseltme zaman alır; bitince seviye artar.
+      s.yukseltmeKalan = yukseltmeSuresi(s);
+      notifyListeners();
+      return true;
+    }
+    s.seviye++;
     notifyListeners();
     return true;
   });
@@ -1770,6 +1796,14 @@ class Oyun extends ChangeNotifier {
     for (var i = 0; i < subeler.length; i++) {
       final s = subeler[i];
       if ((s.urunStok.toplam - s.stok).abs() > 1e-6) _stokEsitle(s);
+      if (s.yukseltmeKalan > 0) {
+        s.yukseltmeKalan -= sn;
+        if (s.yukseltmeKalan <= 0) {
+          s.yukseltmeKalan = 0;
+          s.seviye++;
+          _haber('⬆️', '${s.ad} Seviye ${s.seviye} oldu.');
+        }
+      }
       if (s.var_('mudur') || sadeMod) {
         s._otoSayac += sn;
         if (s._otoSayac >= 1) {
@@ -1790,6 +1824,18 @@ class Oyun extends ChangeNotifier {
       } else {
         s._bekleyen = 0;
         s._bosSure += sn;
+      }
+    }
+    if (ilAciliyor.isNotEmpty) {
+      for (final p in ilAciliyor.keys.toList()) {
+        final kalan = ilAciliyor[p]! - sn;
+        if (kalan <= 0) {
+          ilAciliyor.remove(p);
+          acikIller.add(p);
+          _haber('🗺️', '${ilBul(p).ad} ili açıldı. Artık burada şube kurabilirsin.');
+        } else {
+          ilAciliyor[p] = kalan;
+        }
       }
     }
     _kalemle('fabrika', () => _fabrikaAdim(sn));
@@ -2031,8 +2077,12 @@ class Oyun extends ChangeNotifier {
   }
 
   /// Oyuncu yokken geçen süreyi işler (en fazla bir saat, yani 12 oyun ayı).
+  /// Sade modda şirket oyuncu yokken en çok bu kadar (4 saat) çalışır; sınır "gelip topla" sebebi olur.
+  static const cevrimdisiSiniriSn = 4 * 3600;
+
   CevrimdisiRapor cevrimdisi(Duration gecen) {
-    final sn = min(gecen.inSeconds, 3600).toDouble();
+    final sinir = sadeMod ? cevrimdisiSiniriSn : 3600;
+    final sn = min(gecen.inSeconds, sinir).toDouble();
     if (sn <= 0) return const CevrimdisiRapor(0, 0, 0, 0, 0, 0);
     final (ciro, p, d, a, s) = (toplamSatis, para, deger, ay, siparisSayisi);
     final (b1, b2, b3, b4) = (satisOldu, ayBitti, olayBasladi, basarimKazanildi);
@@ -2051,7 +2101,7 @@ class Oyun extends ChangeNotifier {
     olayBasladi = b3;
     basarimKazanildi = b4;
     notifyListeners();
-    return CevrimdisiRapor(sn / gunSuresi, toplamSatis - ciro, para - p, deger - d, ay - a, siparisSayisi - s);
+    return CevrimdisiRapor(sn / gunSuresi, toplamSatis - ciro, para - p, deger - d, ay - a, siparisSayisi - s, sinirlandi: sadeMod && gecen.inSeconds > sinir);
   }
 
   // --- Kayıt ---
@@ -2089,6 +2139,8 @@ class Oyun extends ChangeNotifier {
         if (yildiz > 0) 'yz': yildiz,
         if (kaliciXp > 0) 'kx': kaliciXp,
         'ai': acikIller.toList(),
+        if (ilAciliyor.isNotEmpty) 'ia': {for (final e in ilAciliyor.entries) '${e.key}': e.value},
+        'ce': canliEtkinlik,
         'ses': sesAcik,
         'banka': banka.toJson(),
         'borsa': borsa.toJson(),
@@ -2258,6 +2310,10 @@ class Oyun extends ChangeNotifier {
     o.sadeMod = j['sm'] ?? true;
     o.yildiz = j['yz'] ?? 0;
     o.kaliciXp = j['kx'] ?? 0;
+    o.canliEtkinlik = j['ce'] ?? true;
+    for (final e in ((j['ia'] ?? {}) as Map).entries) {
+      o.ilAciliyor[int.parse(e.key as String)] = (e.value as num).toDouble();
+    }
     o.acikIller
       ..addAll(List<int>.from(j['ai'] ?? const []))
       ..addAll(o.subeler.map((s) => s.plaka))

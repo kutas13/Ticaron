@@ -5,10 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ticaron/data.dart';
 import 'package:ticaron/game.dart';
 import 'package:ticaron/home.dart';
+import 'package:ticaron/notifications.dart';
 import 'package:ticaron/sound.dart';
 import 'package:ticaron/theme.dart';
 
 Oyun yeni() => Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(34), 'Yıldız Market', rastgele: Random(3))..sadeMod = true;
+
+/// İl açılışının bitmesini bekler.
+void ilAcTamam(Oyun o, Il il) {
+  expect(o.ilAc(il), isTrue);
+  o.ilerle(o.ilAciliyor[il.plaka]! + 1);
+}
 
 void main() {
   setUp(() => Ses.etkin = false);
@@ -33,6 +40,9 @@ void main() {
     expect(yuk.tamam, isFalse);
     o.para = 1e9;
     expect(o.yukselt(o.sube), isTrue);
+    expect(o.sube.seviye, 1, reason: 'yükseltme zaman alır');
+    o.ilerle(o.sube.yukseltmeKalan + 1);
+    expect(o.sube.seviye, 2);
     expect(o.gunlukGorevler(simdi).firstWhere((x) => x.ad.contains('yükselt')).tamam, isTrue);
   });
 
@@ -69,7 +79,7 @@ void main() {
     final haberler = <String>[];
     o.haberVer = (t, a, b) => haberler.add('$t|$a|$b');
     o.para = 1e9;
-    expect(o.ilAc(ilBul(6)), isTrue);
+    ilAcTamam(o, ilBul(6));
     expect(o.subeAc(meslekBul('Bakkal'), ilBul(6)), isTrue);
     expect(haberler, contains('sube|Bakkal|Ankara'));
     o.enYuksekDeger = 0;
@@ -80,13 +90,84 @@ void main() {
     expect(haberEsikEtiketi(1e9), '₺1 Milyar');
   });
 
+  test('süreli fırsat pencereleri ve indirimleri', () {
+    final o = yeni()..canliEtkinlik = true;
+    o.para = 1e9;
+    o.saatKaynagi = () => DateTime(2027, 1, 5, 9, 0);
+    expect(o.firsatTuru(o.saatKaynagi()), 0);
+    final tam = o.yukseltmeUcreti(o.sube);
+    final sira = o.siradakiFirsat(o.saatKaynagi());
+    expect(sira.$1, 1);
+    expect(sira.$2, DateTime(2027, 1, 5, 12, 30));
+    o.saatKaynagi = () => DateTime(2027, 1, 5, 13, 0);
+    expect(o.firsatTuru(o.saatKaynagi()), 1);
+    expect(o.yukseltmeUcreti(o.sube), closeTo(tam * 0.7, tam * 0.02));
+    o.saatKaynagi = () => DateTime(2027, 1, 5, 20, 30);
+    expect(o.firsatTuru(o.saatKaynagi()), 2);
+    expect(o.yukseltmeUcreti(o.sube), tam);
+    final ilTam = (o..saatKaynagi = () => DateTime(2027, 1, 5, 9, 0)).ilAcmaUcreti(ilBul(6));
+    o.saatKaynagi = () => DateTime(2027, 1, 5, 21, 0);
+    expect(o.ilAcmaUcreti(ilBul(6)), closeTo(ilTam * 0.7, ilTam * 0.02));
+    o.saatKaynagi = () => DateTime(2027, 1, 5, 23, 0);
+    expect(o.siradakiFirsat(o.saatKaynagi()).$2, DateTime(2027, 1, 6, 12, 30));
+    expect(yeni().firsatTuru(DateTime(2027, 1, 5, 13, 0)), 0, reason: 'etkinlik kapalıysa fırsat yok');
+  });
+
+  test('yükseltme süreleri artar; reklam süreyi kısaltır; kayıtta korunur', () {
+    final o = yeni();
+    o.para = 1e9;
+    final s = o.sube;
+    expect(o.yukseltmeSuresi(s), 120);
+    s.seviye = 3;
+    expect(o.yukseltmeSuresi(s), 1800);
+    s.seviye = 1;
+    expect(o.yukselt(s), isTrue);
+    expect(o.yukselt(s), isFalse, reason: 'yükseltme sürerken ikincisi başlamaz');
+    o.hizlandir(sube: s, sn: 60);
+    expect(s.yukseltmeKalan, closeTo(60, 1));
+    final (geri, _) = Oyun.yukle(o.kaydet(DateTime.now()));
+    expect(geri.sube.yukseltmeKalan, closeTo(60, 1));
+    o.hizlandir(sube: s, sn: 9999);
+    o.ilerle(2);
+    expect(s.seviye, 2);
+  });
+
+  test('çevrimdışı kazanç: sade modda 4 saat sınırı', () {
+    final o = yeni();
+    o.para = 1e9;
+    final kisa = o.cevrimdisi(const Duration(hours: 2));
+    expect(kisa.sinirlandi, isFalse);
+    final uzun = o.cevrimdisi(const Duration(hours: 10));
+    expect(uzun.sinirlandi, isTrue);
+    expect(uzun.gun, closeTo(4 * 3600 / gunSuresi, 1));
+  });
+
+  test('bildirimler: yükseltme bitişi, il açılışı, fırsat ve ödül planlanır; gece rahatsız edilmez', () {
+    final o = yeni()..canliEtkinlik = true;
+    o.para = 1e9;
+    o.yukselt(o.sube);
+    final simdi = DateTime(2027, 1, 5, 11, 0);
+    final l = bildirimleriHesapla(o, simdi);
+    expect(l.any((b) => b.baslik.contains('yükseldi') && b.zaman == simdi.add(Duration(seconds: o.sube.yukseltmeKalan.ceil()))), isTrue);
+    expect(l.any((b) => b.baslik.contains('Fırsat başladı: yükseltmeler') && b.zaman == DateTime(2027, 1, 5, 12, 30)), isTrue);
+    expect(l.any((b) => b.baslik.contains('Fırsat başladı: il açmak') && b.zaman == DateTime(2027, 1, 5, 20, 0)), isTrue);
+    expect(l.any((b) => b.baslik == 'Günlük ödülün hazır' && b.zaman == DateTime(2027, 1, 6, 10, 0)), isTrue);
+    expect(l.any((b) => b.baslik == 'Şirketin seni bekliyor'), isTrue);
+    expect(l.every((b) => b.zaman.hour >= 8 && b.zaman.hour < 23), isTrue, reason: 'gece bildirimi yok');
+    expect(l.map((b) => b.id).toSet().length, l.length, reason: 'kimlikler benzersiz');
+    expect(rahatSaat(DateTime(2027, 1, 5, 23, 30)), DateTime(2027, 1, 6, 8, 30));
+    expect(rahatSaat(DateTime(2027, 1, 5, 3, 0)), DateTime(2027, 1, 5, 8, 30));
+    final eski = yeni();
+    expect(bildirimleriHesapla(eski, simdi).any((b) => b.baslik.contains('Fırsat')), isFalse, reason: 'etkinlik kapalıyken fırsat bildirimi yok');
+  });
+
   test('bölümler seviyeyle açılır', () {
     final o = yeni();
     expect(o.kilitSeviyesi(1), isNull);
     expect(o.kilitSeviyesi(99), 99);
     o.para = 1e9;
     for (var i = 0; i < 4; i++) {
-      o.ilAc(ilBul(6 + i));
+      ilAcTamam(o, ilBul(6 + i));
       o.subeAc(meslekBul('Bakkal'), ilBul(6 + i));
     }
     expect(o.kilitSeviyesi(o.patronSeviyesi), isNull);
@@ -126,6 +207,10 @@ void main() {
     final once = o.para;
     expect(o.ilAc(ankara), isTrue);
     expect(once - o.para, bedel);
+    expect(o.ilAciliyorMu(ankara), isTrue);
+    expect(o.subeAc(meslekBul('Bakkal'), ankara), isFalse, reason: 'il henüz açılmadı');
+    o.ilerle(o.ilAciliyor[6]! + 1);
+    expect(o.ilAcik(ankara), isTrue);
     expect(o.ilAcmaUcreti(ilBul(35)), greaterThan(bedel * 0.9), reason: 'sonraki il daha pahalı');
     expect(o.subeAc(meslekBul('Bakkal'), ankara), isTrue);
     final (geri, _) = Oyun.yukle(o.kaydet(DateTime.now()));
@@ -139,8 +224,8 @@ void main() {
     t.view.devicePixelRatio = 1;
     final o = yeni();
     o.para = 1e9;
-    o.ilAc(ilBul(6));
-    o.ilAc(ilBul(35));
+    ilAcTamam(o, ilBul(6));
+    ilAcTamam(o, ilBul(35));
     o.subeAc(meslekBul('Fırın'), ilBul(6));
     o.subeAc(meslekBul('Manav'), ilBul(35));
     o.kasaSayisi = 100;

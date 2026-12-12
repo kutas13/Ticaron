@@ -106,14 +106,58 @@ extension GunlukSistem on Oyun {
   bool ilAcik(Il il) => !sadeMod || acikIller.contains(il.plaka);
 
   /// Yeni bir ilin açılış bedeli; açılan il sayısıyla artar, büyük ve pahalı iller daha pahalıdır.
-  double ilAcmaUcreti(Il il) => _bin(80000 * (0.6 + 0.4 * il.kira) * pow(1.3, max(0, acikIller.length - 1)) * endeks);
+  double ilAcmaUcreti(Il il) =>
+      _bin(80000 * (0.6 + 0.4 * il.kira) * pow(1.3, max(0, acikIller.length - 1)) * endeks * (firsatTuru(saatKaynagi()) == 2 ? 0.7 : 1.0));
+
+  /// İl açma süresi (saniye): ilk il 5 dakika, her yeni il iki katı, en çok 3 saat.
+  double ilAcmaSuresi() => min(10800.0, 300.0 * pow(2, max(0, acikIller.length - 1) + ilAciliyor.length));
+
+  /// Bir dükkanın bir üst seviyeye yükselme süresi (saniye): 2 dk, 10 dk, 30 dk, 1 sa, 2 sa, sonra 4 sa.
+  double yukseltmeSuresi(Sube s) => const [120.0, 600.0, 1800.0, 3600.0, 7200.0][min(s.seviye - 1, 4)] * (s.seviye > 5 ? 2 : 1);
+
+  /// İlin açılması başladı ya da sürüyor mu.
+  bool ilAciliyorMu(Il il) => ilAciliyor.containsKey(il.plaka);
 
   bool ilAc(Il il) => _kalemle('yatirim', () {
-    if (ilAcik(il) || !_ode(ilAcmaUcreti(il))) return false;
-    acikIller.add(il.plaka);
+    if (ilAcik(il) || ilAciliyorMu(il) || !_ode(ilAcmaUcreti(il))) return false;
+    if (sadeMod) {
+      ilAciliyor[il.plaka] = ilAcmaSuresi();
+    } else {
+      acikIller.add(il.plaka);
+    }
     notifyListeners();
     return true;
   });
+
+  /// Reklam ödülü: süren bir yükseltmeyi ya da il açılışını kısaltır.
+  void hizlandir({Sube? sube, Il? il, double sn = 1800}) {
+    if (sube != null && sube.yukseltmeKalan > 0) sube.yukseltmeKalan = max(0.5, sube.yukseltmeKalan - sn);
+    if (il != null && ilAciliyor.containsKey(il.plaka)) ilAciliyor[il.plaka] = max(0.5, ilAciliyor[il.plaka]! - sn);
+    notifyListeners();
+  }
+
+  // --- Süreli fırsatlar ---
+
+  /// Şu an açık fırsat: 0 yok, 1 yükseltmeler, 2 il açma. Öğlen 12:30 ve akşam 20:00'de ikişer saat.
+  int firsatTuru(DateTime t) {
+    if (!canliEtkinlik) return 0;
+    final dk = t.hour * 60 + t.minute;
+    if (dk >= 12 * 60 + 30 && dk < 14 * 60 + 30) return 1;
+    if (dk >= 20 * 60 && dk < 22 * 60) return 2;
+    return 0;
+  }
+
+  /// Sıradaki fırsat penceresi: (tür, başlangıç, bitiş). Şu an açıksa şimdikini verir.
+  (int, DateTime, DateTime) siradakiFirsat(DateTime t) {
+    final gun = DateTime(t.year, t.month, t.day);
+    final pencereler = <(int, DateTime, DateTime)>[
+      for (var d = 0; d < 2; d++) ...[
+        (1, gun.add(Duration(days: d, hours: 12, minutes: 30)), gun.add(Duration(days: d, hours: 14, minutes: 30))),
+        (2, gun.add(Duration(days: d, hours: 20)), gun.add(Duration(days: d, hours: 22))),
+      ],
+    ];
+    return pencereler.firstWhere((p) => p.$3.isAfter(t));
+  }
 
   double get yildizCarpani => 1 + 0.15 * yildiz;
 
@@ -134,6 +178,7 @@ extension GunlukSistem on Oyun {
     final seviye = patronSeviyesi;
     y
       ..sadeMod = true
+      ..canliEtkinlik = true
       ..yildiz = yildiz + kazanilan
       ..sesAcik = sesAcik
       ..kaliciXp = xp

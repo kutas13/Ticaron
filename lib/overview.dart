@@ -7,6 +7,7 @@ import 'chat_ui.dart';
 import 'data.dart';
 import 'game.dart';
 import 'home.dart';
+import 'notifications.dart';
 import 'player_news_ui.dart';
 import 'parts.dart';
 import 'sound.dart';
@@ -42,6 +43,8 @@ class Panel extends StatelessWidget {
         const SizedBox(height: 12),
         _YildizKarti(o, onYeniSehir!),
       ],
+      FirsatKarti(o),
+      BildirimKarti(o),
       const SizedBox(height: 12),
       HaberSeridi(onAc: () => ac(const HaberSayfasi())),
       const _Bolum('İŞLETMELERİM'),
@@ -225,7 +228,10 @@ class _IsletmeSatiri extends StatelessWidget {
     final oran = s.stok / s.kapasite;
     final yolda = o.yoldaSube(s) > 0;
     final az = !o.sadeMod && !yolda && oran < 0.25;
-    final durum = o.sadeMod
+    final yukseliyor = s.yukseltmeKalan > 0;
+    final durum = yukseliyor
+        ? 'Seviye ${s.seviye + 1}\'e yükseliyor • ${sureYazi(s.yukseltmeKalan)}'
+        : o.sadeMod
         ? 'Dakikada ${tl(o.subeAylikKar(s) / 30)} kâr'
         : s.stok < 1 ? (yolda ? 'Mal yolda' : 'Stok tükendi') : 'Stok ${sureYazi(o.stokSuresi(s))} yeter';
     return InkWell(
@@ -246,7 +252,20 @@ class _IsletmeSatiri extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: 10),
-          if (o.sadeMod)
+          if (yukseliyor)
+            SizedBox(
+              width: 104,
+              child: OyunButonu(
+                yukseklik: 40,
+                renk: altin,
+                onTap: () => hizlandirReklami(context, o, sube: s),
+                child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('HIZLANDIR', style: TextStyle(fontSize: 12)),
+                  Text('reklam izle', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
+                ]),
+              ),
+            )
+          else if (o.sadeMod)
             SizedBox(
               width: 104,
               child: OyunButonu(
@@ -257,12 +276,12 @@ class _IsletmeSatiri extends StatelessWidget {
                     : () {
                         if (o.yukselt(s)) {
                           Ses.odul();
-                          bildir(context, '${s.ad} Seviye ${s.seviye} oldu.', ikon: Icons.trending_up_rounded, renk: yesil);
+                          bildir(context, '${s.ad} yükseltiliyor: ${sureYazi(s.yukseltmeKalan)} sürecek.', ikon: Icons.trending_up_rounded, renk: yesil);
                         }
                       },
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Text('YÜKSELT', style: TextStyle(fontSize: 12)),
-                  Text(_kisa(o.yukseltmeUcreti(s)), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
+                  Text('${_kisa(o.yukseltmeUcreti(s))} • ${sureYazi(o.yukseltmeSuresi(s))}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
                 ]),
               ),
             )
@@ -426,5 +445,84 @@ class _YildizKarti extends StatelessWidget {
           const SizedBox(width: 10),
           SizedBox(width: 84, child: OyunButonu(yukseklik: 38, renk: altin, onTap: () => _sor(context), child: const Text('BAŞLA'))),
         ]),
+      );
+}
+
+/// Süreli fırsat: açıksa geri sayım, değilse sıradaki pencere.
+class FirsatKarti extends StatelessWidget {
+  final Oyun o;
+  const FirsatKarti(this.o, {super.key});
+
+  static String _saat(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    if (!o.canliEtkinlik) return const SizedBox.shrink();
+    final simdi = o.saatKaynagi();
+    final (tur, bas, bit) = o.siradakiFirsat(simdi);
+    final acik = o.firsatTuru(simdi) != 0;
+    final ad = tur == 1 ? 'Yükseltmeler %30 indirimli' : 'İl açmak %30 indirimli';
+    final kalan = bit.difference(simdi);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Kutu(
+        kenar: acik ? altin : null,
+        child: Row(children: [
+          Simge(acik ? Icons.bolt_rounded : Icons.schedule_rounded, renk: acik ? altin : soluk, boyut: 44),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(acik ? 'FIRSAT ŞİMDİ' : 'SIRADAKİ FIRSAT', style: TextStyle(color: acik ? altin : soluk, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+              Text(ad, style: baslikStili.copyWith(fontSize: 14.5)),
+              Text(acik ? '${sureYazi(kalan.inSeconds.toDouble())} kaldı' : '${_saat(bas)} - ${_saat(bit)}', style: bilgiStili.copyWith(fontSize: 11.5)),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Bildirim izni: ikinci seviyeden sonra bir kez sorulur.
+class BildirimKarti extends StatefulWidget {
+  final Oyun o;
+  const BildirimKarti(this.o, {super.key});
+
+  @override
+  State<BildirimKarti> createState() => _BildirimKartiState();
+}
+
+class _BildirimKartiState extends State<BildirimKarti> {
+  bool _sonra = false;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: Bildirim.karar,
+        builder: (context, karar, _) {
+          if (karar || _sonra || !Bildirim.destekli || widget.o.patronSeviyesi < 2) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Kutu(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  const Simge(Icons.notifications_active_outlined, renk: ana, boyut: 44),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Bildirimleri açalım mı?', style: baslikStili.copyWith(fontSize: 14.5)),
+                      Text('Yükseltmen bitince, fırsatlar başlayınca ve günlük ödülün hazır olunca haber verelim.', style: bilgiStili.copyWith(fontSize: 11.5)),
+                    ]),
+                  ),
+                ]),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(child: OyunButonu(yukseklik: 40, renk: yesil, onTap: Bildirim.izinIste, child: const Text('EVET, AÇ'))),
+                  const SizedBox(width: 10),
+                  TextButton(onPressed: () => setState(() => _sonra = true), child: const Text('Şimdi değil')),
+                ]),
+              ]),
+            ),
+          );
+        },
       );
 }
