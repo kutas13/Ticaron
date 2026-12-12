@@ -1,6 +1,7 @@
 // Yönetim kurulu sayfası: tek seferlik tutulan müdürler.
 import 'package:flutter/material.dart';
 
+import 'data.dart';
 import 'game.dart';
 import 'parts.dart';
 import 'theme.dart';
