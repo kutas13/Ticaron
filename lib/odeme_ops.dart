@@ -15,7 +15,13 @@ const sadeVergiOrani = 0.08;
 /// Sade modda kredi taksitlerinin toplamı aylık cironun bu payını geçemez.
 const sadeTaksitPayi = 0.30;
 
+/// Sade modda toptan alış fiyatları bu kata düşer (%18 indirim).
+const sadeAlisIndirimi = 0.82;
+
 extension OdemeOps on Oyun {
+  /// Sade modda toptan mal alışı daha uygundur (kâr ve mal ödemesi buna göre).
+  double get sadeAlisCarpani => sadeMod ? sadeAlisIndirimi : 1.0;
+
   /// Sade modda her şey ayın tek gününde ([malGunu]) ödenir.
   int get maasOdemeGunu => sadeMod ? malGunu : maasGunu;
   int get kiraOdemeGunu => sadeMod ? malGunu : kiraGunu;

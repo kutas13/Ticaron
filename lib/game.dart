@@ -1088,7 +1088,8 @@ class Oyun extends ChangeNotifier {
         _olayAlis(m) *
         (urunPiyasalari[urunAnahtari(m.ad, urun)]?.alisCarpani ?? 1.0) *
         bolgeCarpani(m, plaka) *
-        mekanikAlisCarpani(m);
+        mekanikAlisCarpani(m) *
+        sadeAlisCarpani;
   }
 
   /// Dükkanın ortalama birim maliyetinin ürünün fiyat ölçeğindeki karşılığı (KDV hariç).
@@ -1143,7 +1144,7 @@ class Oyun extends ChangeNotifier {
   /// Ülke geneli toptan alış fiyatı (KDV hariç, birim).
   double piyasaAlis(Meslek m) {
     final s = m.sektor;
-    return s.fiyat / (1 + s.kdv) * s.maliyet * endeks * piyasa[s.ad]! * _olayAlis(m) * alisBaskisi(m) * mekanikAlisCarpani(m);
+    return s.fiyat / (1 + s.kdv) * s.maliyet * endeks * piyasa[s.ad]! * _olayAlis(m) * alisBaskisi(m) * mekanikAlisCarpani(m) * sadeAlisCarpani;
   }
 
   /// Bir ildeki tedarikçinin birim fiyatı (toplu indirim dahil).
