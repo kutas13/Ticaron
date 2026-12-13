@@ -78,7 +78,7 @@ extension MeslekMekanigi on Oyun {
   /// Günlük maaş payı: gider bugün yazılır, para ayın 5'inde topluca çıkar. Karşılanamıyorsa false döner.
   bool _mkMaas(Sube s, double tutar) {
     if (tutar <= 0) return true;
-    if (para - maasBorcu < tutar) return false;
+    if (!sadeMod && para - maasBorcu < tutar) return false;
     maasBorcu += tutar;
     s.buAy.maas += tutar;
     return true;

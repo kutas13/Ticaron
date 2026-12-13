@@ -2115,7 +2115,8 @@ class Oyun extends ChangeNotifier {
     final kmh = banka.kmhLimiti(deger);
     if (maasBorcu > 0) {
       // Gider her gün yazıldı; burada yalnız kasadan çıkar.
-      _nakit('personel', -maasBorcu);
+      // Kasa yetmezse borca yazılır; çalışan ayrılmaz.
+      _maasOde(maasBorcu, kmh);
       o.maas += maasBorcu;
       maasBorcu = 0;
     }

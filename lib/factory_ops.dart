@@ -638,7 +638,7 @@ extension FabrikaYonetimi on Oyun {
       // 1) Ödeme: maaş KDV'siz, elektrik, bakım ve kira KDV'li. Maaş ödenemezse işçiler ayrılır.
       final kdvli = b[1] + b[2] + b[3];
       final odeme = f.odenecek + kdvli * 0.2;
-      if (f.isci > 0 && para - odeme < -kmh) {
+      if (!sadeMod && f.isci > 0 && para - odeme < -kmh) {
         _haber('⚠️', '${f.ad}: maaşlar ödenemedi, ${f.isci} işçi ayrıldı. Üretim durdu.');
         f.isci = 0;
       }

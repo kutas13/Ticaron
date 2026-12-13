@@ -395,6 +395,8 @@ extension PersonelYonetimi on Oyun {
   void _istifalar(KadroYeri y, String ad) {
     final l = kadroListesi(y);
     final gidenler = <Kisi>[];
+    // Sade modda kimse istifa etmez.
+    if (sadeMod) return;
     final yetersiz = y.sube != null && y.sube!.ik.eksik > 0;
     final yonetici = l.any((k) => k.rol == 'mudur' || k.rol == 'fmudur');
     final plaka = yerPlaka(y);
@@ -438,7 +440,7 @@ extension PersonelYonetimi on Oyun {
     if (f.ik.var_('fmudur')) h += 4;
     f.isciMutluluk = (f.isciMutluluk + (h.clamp(0.0, 100.0) - f.isciMutluluk) * 0.06).clamp(0.0, 100.0);
     f.isciPrim *= 0.92;
-    if (f.isciMutluluk < 25 && f.isci > 0) {
+    if (!sadeMod && f.isciMutluluk < 25 && f.isci > 0) {
       final gidenSayi = max(1, (f.isci * 0.03).floor());
       f.isci = max(0, f.isci - gidenSayi);
       _haber('🚪', '${f.ad}: mutsuz $gidenSayi işçi istifa etti.');
