@@ -290,7 +290,7 @@ class AyCubugu extends StatelessWidget {
           builder: (context, c) => Stack(alignment: Alignment.centerLeft, children: [
             Container(height: 6, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(3))),
             Container(height: 6, width: c.maxWidth * oran, decoration: BoxDecoration(color: altinAcik, borderRadius: BorderRadius.circular(3))),
-            for (final g in const [maasGunu, kiraGunu])
+            for (final g in const [maasGunu, kiraGunu, malGunu])
               Positioned(left: c.maxWidth * (g - 1) / 30, child: Container(width: 3, height: 10, color: Colors.white)),
           ]),
         ),

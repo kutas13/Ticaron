@@ -49,6 +49,7 @@ export 'trade_intl.dart';
 part 'accounting_ops.dart';
 part 'board_ops.dart';
 part 'kapat_ops.dart';
+part 'odeme_ops.dart';
 part 'daily_ops.dart';
 part 'ecommerce_ops.dart';
 part 'factory_ops.dart';
@@ -1320,13 +1321,17 @@ class Oyun extends ChangeNotifier {
   bool siparisVer(Teklif t, Hedef h, {bool otomatik = false}) {
     if (teklifSorunu(t, h) != null) return false;
     final m = t.meslek;
-    final nak = t.pesinOdeme > 0 ? min(t.pesinOdeme, t.nakliye.ucret * (1 + nakliyeKdv)) : 0.0;
+    final hesapta = hesabaYazilir(t);
+    final pesin = hesapta ? 0.0 : t.pesinOdeme;
+    final nak = pesin > 0 ? min(pesin, t.nakliye.ucret * (1 + nakliyeKdv)) : 0.0;
     _nakit('nakliye', -nak);
-    _nakit('alim', -(t.pesinOdeme - nak));
+    _nakit('alim', -(pesin - nak));
     kdvIndirilecek += t.alisToplam * m.sektor.kdv + t.nakliye.ucret * nakliyeKdv;
     final f = t.firma;
     int? borc;
-    if (t.vade > 0 && f != null) {
+    if (hesapta) {
+      borc = _hesabaYaz(f?.id ?? 'toptanci', t.pesinOdeme);
+    } else if (t.vade > 0 && f != null) {
       borc = ++_kimlikSayaci;
       ticariBorclar.add(TicariBorc(borc, f.id, t.toplamBorc, bugun + t.vade));
       merkez.last.faiz += t.vadeFarki;

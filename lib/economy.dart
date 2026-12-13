@@ -18,6 +18,9 @@ const elemanKazancCarpani = 2.0;
 const maasGunu = 5;
 const kiraGunu = 15;
 
+/// Sade modda mal alımları peşin değil, ayın bu gününde toplu ödenir.
+const malGunu = 25;
+
 /// Saniyeyi oyuncuya gösterilecek süreye çevirir: "40 sn", "12 dk", "2 sa 5 dk".
 String sureYazi(double saniye) {
   if (saniye < 60) return '${max(1, saniye.round())} sn';
