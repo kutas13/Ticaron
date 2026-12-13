@@ -763,7 +763,7 @@ extension StokYonetimi on Oyun {
 
   /// Soğuk hava deposunun elektrik gideri (30 dakikada).
   double depoEnerji(Depo d) => d.soguk ? sogukEnerjiGideri(d) : 0;
-  double sogukEnerjiGideri(Depo d) => (6000 * endeks * (0.6 + 0.4 * d.seviye) * haberEtkisi.elektrik).roundToDouble();
+  double sogukEnerjiGideri(Depo d) => (6000 * endeks * (0.6 + 0.4 * d.seviye) * haberEtkisi.elektrik * sadeGider).roundToDouble();
 
   bool sogukDepoYap(Depo d) => _kalemle('yatirim', () {
     if (d.soguk) return false;

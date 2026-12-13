@@ -1138,7 +1138,7 @@ class Oyun extends ChangeNotifier {
   }
 
   double _olayAlis(Meslek m) => olaylar.fold(1.0, (t, o) => t * o.alis(m));
-  double get _nakliyeUcretCarpani => olaylar.fold(1.0, (t, o) => t * o.nakliyeUcreti);
+  double get _nakliyeUcretCarpani => olaylar.fold(1.0, (t, o) => t * o.nakliyeUcreti) * sadeGider;
   double get _nakliyeSureCarpani => olaylar.fold(1.0, (t, o) => t * o.nakliyeSuresi);
 
   /// Ülke geneli toptan alış fiyatı (KDV hariç, birim).
@@ -1276,8 +1276,8 @@ class Oyun extends ChangeNotifier {
   // --- Giderler ---
 
   double kiraBrut(Sube s) => (temelKira * sektorKarakteri(s.meslek).kira * s.boy.kira * s.il.kira * pow(ilEndeksi(s.plaka), 0.8) * s.meslek.kademeBilgisi.gelir * (1 + 0.12 * (s.seviye - 1)) * endeks * haberEtkisi.kiraIl(s.plaka)).roundToDouble();
-  double aylikKira(Sube s) => s.mulk || (gayrimenkul.kullanilanlar.isNotEmpty && gmKullaniliyor(gmSubeAnahtari(s))) ? 0 : kiraBrut(s);
-  double aylikFatura(Sube s) => (temelFatura * sektorKarakteri(s.meslek).fatura * s.boy.kira * s.meslek.kademeBilgisi.gelir * (1 + 0.1 * (s.seviye - 1)) * endeks * haberEtkisi.elektrik).roundToDouble();
+  double aylikKira(Sube s) => s.mulk || (gayrimenkul.kullanilanlar.isNotEmpty && gmKullaniliyor(gmSubeAnahtari(s))) ? 0 : kiraBrut(s) * sadeGider;
+  double aylikFatura(Sube s) => (temelFatura * sektorKarakteri(s.meslek).fatura * s.boy.kira * s.meslek.kademeBilgisi.gelir * (1 + 0.1 * (s.seviye - 1)) * endeks * haberEtkisi.elektrik * sadeGider).roundToDouble();
   double maas(Calisan c) => (c.maas * endeks).roundToDouble();
   double aylikMaas(Sube s) => s.kadro.fold(0.0, (t, k) => t + kisiMaasi(k));
 
@@ -1286,7 +1286,7 @@ class Oyun extends ChangeNotifier {
   double elemanKazanci(Sube s) => !s.kadroSerbest
       ? 0
       : s.kadro.fold(0.0, (t, k) => t + elemanKazancCarpani * k.beklenenMaas(s.plaka) * endeks * haberEtkisi.maas);
-  double depoKira(Depo d) => gayrimenkul.kullanilanlar.contains('d${d.plaka}') ? 0 : (depoKirasi * d.il.kira * (0.6 + 0.4 * d.seviye) * endeks * haberEtkisi.kiraIl(d.plaka)).roundToDouble();
+  double depoKira(Depo d) => gayrimenkul.kullanilanlar.contains('d${d.plaka}') ? 0 : (depoKirasi * d.il.kira * (0.6 + 0.4 * d.seviye) * endeks * haberEtkisi.kiraIl(d.plaka) * sadeGider).roundToDouble();
   double depoMaas(Depo d) => ((depocuMaasi * (1 + 0.5 * (d.seviye - 1)) + (d.otomatik ? lojistikUzmaniMaasi : 0)) * endeks * haberEtkisi.maas * sadeMaasCarpani).roundToDouble();
   double depoGideri(Depo d) => depoKira(d) + depoMaas(d) + depoEnerji(d);
 

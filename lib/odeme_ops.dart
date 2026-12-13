@@ -19,11 +19,17 @@ const sadeTaksitPayi = 0.30;
 const sadeAlisIndirimi = 0.82;
 
 /// Sade modda maaşlar bu kata düşer (%30 indirim).
-const sadeMaasIndirimi = 0.70;
+const sadeMaasIndirimi = 0.35;
+
+/// Sade modda kira, fatura, elektrik, bakım ve nakliye yarıya iner.
+const sadeGiderCarpani = 0.5;
 
 extension OdemeOps on Oyun {
   /// Sade modda toptan mal alışı daha uygundur (kâr ve mal ödemesi buna göre).
-  /// Sade modda bütün maaşlar %30 daha düşüktür.
+  /// Sade modda kira, fatura, bakım ve nakliye yarı fiyattır.
+  double get sadeGider => sadeMod ? sadeGiderCarpani : 1.0;
+
+  /// Sade modda maaşlar piyasanın %35'idir.
   double get sadeMaasCarpani => sadeMod ? sadeMaasIndirimi : 1.0;
 
   double get sadeAlisCarpani => sadeMod ? sadeAlisIndirimi : 1.0;
