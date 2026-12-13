@@ -53,7 +53,7 @@ extension MeslekMekanigi on Oyun {
   });
 
   /// Nakit gider; para yetmezse ödenmez ve false döner. [kdv] indirilecek KDV oranı.
-  bool _mkOde(Sube s, double tutar, MkKalem k, {double kdv = 0}) => _kalemle('mekanik', () {
+  bool _mkOde(Sube s, double tutar, MkKalem k, {double kdv = 0}) => _yazarak(() => _kalemle('mekanik', () {
     if (tutar <= 0) return true;
     final brut = tutar * (1 + kdv);
     if (para < brut) return false;
@@ -73,7 +73,7 @@ extension MeslekMekanigi on Oyun {
         h.kira += tutar;
     }
     return true;
-  });
+  }));
 
   /// Günlük maaş payı: gider bugün yazılır, para ayın 5'inde topluca çıkar. Karşılanamıyorsa false döner.
   bool _mkMaas(Sube s, double tutar) {
@@ -85,14 +85,14 @@ extension MeslekMekanigi on Oyun {
   }
 
   /// Varlık alımı (araç, arsa, ham madde, altın): gider yazılmaz; varlık şirket değerine girer.
-  bool _mkVarlikAl(double net, {double kdv = 0}) => _kalemle('mekanik', () {
+  bool _mkVarlikAl(double net, {double kdv = 0}) => _yazarak(() => _kalemle('mekanik', () {
     if (net <= 0 || !net.isFinite) return false;
     final brut = net * (1 + kdv);
     if (para < brut) return false;
     para -= brut;
     kdvIndirilecek += net * kdv;
     return true;
-  });
+  }));
 
   /// Dükkânın deposunda kalan boş yer (yoldaki mal düşülür).
   double mkBosYer(Sube s) => max(0.0, s.kapasite - s.stok - yoldaSube(s));

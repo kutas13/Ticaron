@@ -299,7 +299,7 @@ extension FabrikaYonetimi on Oyun {
   }
 
   /// Piyasadan ham madde: para hemen çıkar, mal nakliye süresi sonunda gelir.
-  bool hamMaddeAl(Fabrika f, String mal, double adet, {bool otomatik = false}) => _kalemle('fabrika', () {
+  bool hamMaddeAl(Fabrika f, String mal, double adet, {bool otomatik = false}) => _yazarak(() => _kalemle('fabrika', () {
     adet = adet.floorToDouble();
     if (adet < 1 || !gecerliMal(mal)) return false;
     final t = hamMaddeTeklifi(f, mal, adet);
@@ -315,7 +315,7 @@ extension FabrikaYonetimi on Oyun {
       _bildir();
     }
     return true;
-  });
+  }));
 
   /// Depodaki maldan (ör. buğday) fabrikaya.
   double depodanFabrikayaEnCok(Depo d, Fabrika f, String mal) {
@@ -326,7 +326,7 @@ extension FabrikaYonetimi on Oyun {
     return min(var_, fabrikaBosYer(f, mal)).floorToDouble();
   }
 
-  bool depodanFabrikaya(Depo d, Fabrika f, String mal, double adet, {bool otomatik = false}) => _kalemle('nakliye', () {
+  bool depodanFabrikaya(Depo d, Fabrika f, String mal, double adet, {bool otomatik = false}) => _yazarak(() => _kalemle('nakliye', () {
     final u = malUrunu(mal);
     if (u == null || !fabrikalar.contains(f)) return false;
     adet = adet.floorToDouble();
@@ -347,7 +347,7 @@ extension FabrikaYonetimi on Oyun {
     sevkSayisi++;
     if (!otomatik) _bildir();
     return true;
-  });
+  }));
 
   // --- Ürünün gidişi ---
 
@@ -399,7 +399,7 @@ extension FabrikaYonetimi on Oyun {
   double fabrikaArasiEnCok(Fabrika k, Fabrika h, String mal) => max(0.0, min(k.adet(mal), fabrikaBosYer(h, mal))).floorToDouble();
 
   /// Bir fabrikanın ürününü başka bir fabrikaya ham madde olarak gönderir (ör. un → ekmek fabrikası).
-  bool fabrikayaGonder(Fabrika k, Fabrika h, String mal, double adet, {bool otomatik = false}) => _kalemle('nakliye', () {
+  bool fabrikayaGonder(Fabrika k, Fabrika h, String mal, double adet, {bool otomatik = false}) => _yazarak(() => _kalemle('nakliye', () {
     if (k == h || !fabrikalar.contains(k) || !fabrikalar.contains(h)) return false;
     adet = adet.floorToDouble();
     if (adet < 1 || adet > fabrikaArasiEnCok(k, h, mal) + 1e-6) return false;
@@ -414,7 +414,7 @@ extension FabrikaYonetimi on Oyun {
     sevkSayisi++;
     if (!otomatik) _bildir();
     return true;
-  });
+  }));
 
   /// Toptancıya satış: gelir merkezin hesabına, satılan malın maliyeti SMM'ye yazılır.
   /// Ürünün piyasa arzı biraz artar. Kasaya giren tutarı (KDV dahil) döndürür.

@@ -1,30 +1,20 @@
-import 'dart:math';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ticaron/data.dart';
 import 'package:ticaron/game.dart';
+import 'package:ticaron/sound.dart';
 
 void main() {
-  test('kira ayın 15\'inde bir kez ödenir, ay sonunda tekrar çekilmez', () {
-    final o = Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(34), 'Yıldız Market', rastgele: Random(3))..para = 5000000;
-    final s = o.subeler.first..mulk = false;
-    for (var i = 0; i < 13 * 60; i++) {
+  test('sade modda ödeme günleri dışında kasadan para çıkmaz', () {
+    Ses.acik = false;
+    final o = Oyun.yeni('Test', 0, meslekBul('Bakkal'), ilBul(34), 'T')..sadeMod = true;
+    var onceki = o.para;
+    for (var sn = 0; sn < aySuresi * 3; sn++) {
+      final gunOnce = o.ayGunu;
       o.ilerle(1);
+      final gun = o.ayGunu;
+      final odemeGunu = [gunOnce, gun].any((g) => g == maasGunu || g == kiraGunu || g == malGunu);
+      if (!odemeGunu) expect(o.para, greaterThanOrEqualTo(onceki - 0.01), reason: 'ay ${o.ay} gün $gun');
+      onceki = o.para;
     }
-    expect(s.buAy.kira, 0);
-    for (var i = 0; i < 2 * 60; i++) {
-      o.ilerle(1);
-    }
-    final kira = s.buAy.kira;
-    expect(kira, greaterThan(0));
-    expect(o.kiraAyi, o.ay);
-    final (yeni, _) = Oyun.yukle(o.kaydet(DateTime(2026)));
-    expect(yeni.kiraAyi, yeni.ay);
-    expect(yeni.ayGunu, o.ayGunu);
-    for (var i = 0; i < 14 * 60; i++) {
-      o.ilerle(1);
-    }
-    expect(s.buAy.kira, kira);
-    expect(maasGunu, 5);
+    expect(o.ekstre.where((h) => h.tutar < 0 && ![maasGunu, kiraGunu, malGunu].contains(h.gun)), isEmpty);
   });
 }

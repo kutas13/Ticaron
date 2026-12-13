@@ -213,7 +213,11 @@ class TicariBorc {
   int gecikenGun;
   TicariBorc(this.id, this.firma, this.tutar, this.vadeGunu, {this.gecikenGun = 0});
 
-  String get firmaAdi => tedarikciBul(firma)?.ad ?? 'Tedarikçi';
+  String get firmaAdi => switch (firma) {
+        'fatura' => 'Fatura, vergi ve taksit',
+        'gider' => 'İşletme giderleri',
+        _ => tedarikciBul(firma)?.ad ?? 'Tedarikçi',
+      };
 
   List<dynamic> toJson() => [id, firma, (tutar * 100).round() / 100, vadeGunu, gecikenGun];
   factory TicariBorc.fromJson(List<dynamic> j) =>

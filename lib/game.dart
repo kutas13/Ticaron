@@ -682,6 +682,7 @@ class Oyun extends ChangeNotifier {
   double _para;
   double get para => _para;
   set para(double v) {
+    if (v < _para && _yazildi(_para - v)) return;
     final d = v - _para;
     if (d != 0) {
       muhasebe.defter.kaydet(_kalem, d);
@@ -690,6 +691,11 @@ class Oyun extends ChangeNotifier {
     }
     _para = v;
   }
+
+  /// Zaman ilerlerken (ve mal alırken) giderler hesaba yazılır; bkz. odeme_ops.
+  bool _yazKipi = false, _ayKapaniyor = false;
+  double _giderBekleyen = 0, _faturaBekleyen = 0;
+  static const _yazilirKalemler = {'mekanik', 'fabrika', 'personel', 'nakliye', 'pazarlama', 'risk', 'eticaret', 'gayrimenkul', 'ihale', 'distic', 'vergi', 'alim', 'franchise'};
 
   /// Kasa ekstresi, eskiden yeniye.
   final List<KasaHareketi> ekstre = [];
@@ -746,18 +752,18 @@ class Oyun extends ChangeNotifier {
   int? hizBazi;
 
   /// Maaşı kasadan öder; kredili hesap sınırını aşıyorsa borca yazar. Ödendiyse de borca yazıldıysa da gider sayılır.
-  void _maasOde(double m, double kmh) {
+  void _maasOde(double m, double kmh) => _pesin(() {
     if (para - m >= -kmh) {
       _nakit('personel', -m);
     } else {
       gecikenMaas += m;
     }
-  }
+  });
 
   void _gecikenMaasiOde() {
     final t = min(gecikenMaas, max(0.0, para));
     if (t <= 0) return;
-    _nakit('personel', -t);
+    _pesin(() => _nakit('personel', -t));
     gecikenMaas -= t;
   }
   int _sonGun = 0;
@@ -1901,6 +1907,13 @@ class Oyun extends ChangeNotifier {
   }
 
   void _adim(double sn) {
+    _yazKipi = true;
+    _adimIslet(sn);
+    _yazKipi = false;
+    _hesabiIsle();
+  }
+
+  void _adimIslet(double sn) {
     for (final v in [...sevkiyatlar]) {
       v.kalan -= sn;
       if (v.kalan <= 0) {
@@ -2091,7 +2104,7 @@ class Oyun extends ChangeNotifier {
   });
 
   /// Ayın 15'i: dükkân ve depo kiraları.
-  void _kiralariOde() {
+  void _kiralariOde() => _pesin(() {
     kiraAyi = ay;
     final o = _ayOzeti;
     for (final s in subeler) {
@@ -2106,7 +2119,7 @@ class Oyun extends ChangeNotifier {
       merkez.last.kira += k;
       o.depo += k;
     }
-  }
+  });
 
   /// Ayın 5'i: dükkân, merkez, fabrika, depo ve meslek çalışanlarının maaşları.
   void _maaslariOde() {
@@ -2145,6 +2158,8 @@ class Oyun extends ChangeNotifier {
   void _ayiKapat() {
     if (kiraAyi != ay) _kiralariOde();
     if (maasAyi != ay) _maaslariOde();
+    // Ay sonu giderleri de kasadan hemen çıkmaz; ödeme gününe yazılır.
+    _ayKapaniyor = true;
     final o = _ayOzeti;
     _odenen = null;
     final kmh = banka.kmhLimiti(deger);
@@ -2216,6 +2231,7 @@ class Oyun extends ChangeNotifier {
     _kalemle('eticaret', () => _eMagazaAyi());
     _ortaklikAyi();
     _muhasebeAyi(o);
+    _ayKapaniyor = false;
     ay++;
     for (final h in [...subeler.map((s) => s.hesaplar), merkez]) {
       h.add(AyHesabi(ay));
