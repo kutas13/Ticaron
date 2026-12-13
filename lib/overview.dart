@@ -39,6 +39,7 @@ class Panel extends StatelessWidget {
       _DegerKarti(o),
       const SizedBox(height: 12),
       if (!o.sadeMod) ...[_KasaKarti(o, kutla), const SizedBox(height: 12)],
+      _OdemeKarti(o),
       _HedefKarti(o, () => onGit(Sayfa.harita)),
       if (onYeniSehir != null && o.yildizHakki >= 1) ...[
         const SizedBox(height: 12),
@@ -371,6 +372,29 @@ class _Kisayol extends StatelessWidget {
 }
 
 String _kisa(double v) => v >= 1e6 ? '₺${(v / 1e6).toStringAsFixed(1).replaceAll('.', ',')} Mn' : '₺${(v / 1000).round()} bin';
+
+/// Yaklaşan ödemeler: ne, ne kadar, kaç dakika sonra.
+class _OdemeKarti extends StatelessWidget {
+  final Oyun o;
+  const _OdemeKarti(this.o);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = o.yaklasanOdemeler();
+    if (l.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Kutu(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Baslik(Icons.event_rounded, 'Yaklaşan ödemeler', renk: turuncu),
+          const SizedBox(height: 4),
+          for (final x in l)
+            Satir(x.ad, tl(x.tutar), alt: x.kalan <= 0 ? 'Para gelince ödenecek' : '${x.kalan} dk sonra'),
+        ]),
+      ),
+    );
+  }
+}
 
 /// Oyuncuya her zaman tek bir sıradaki adım gösterir.
 class _HedefKarti extends StatelessWidget {

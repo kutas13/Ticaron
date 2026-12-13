@@ -2,11 +2,12 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ticaron/data.dart';
-import 'package:ticaron/economy.dart' show malGunu;
 import 'package:ticaron/game.dart';
+import 'package:ticaron/sound.dart';
 
 void main() {
   test('sade modda mal peşin ödenmez, ayın 25\'inde toplu ödenir', () {
+    Ses.acik = false;
     final o = Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(34), 'Yıldız Market', rastgele: Random(3))
       ..sadeMod = true
       ..para = 5000000;
