@@ -1974,8 +1974,8 @@ class Oyun extends ChangeNotifier {
     _kalemle('fabrika', () => _fabrikaAdim(sn));
     _kalemle('personel', () => _ikOto(sn));
     aydaGecen += sn;
-    if (maasAyi != ay && aydaGecen >= (maasGunu - 1) * gunSuresi - 1e-9) _maaslariOde();
-    if (kiraAyi != ay && aydaGecen >= (kiraGunu - 1) * gunSuresi - 1e-9) _kiralariOde();
+    if (maasAyi != ay && aydaGecen >= (maasOdemeGunu - 1) * gunSuresi - 1e-9) _maaslariOde();
+    if (kiraAyi != ay && aydaGecen >= (kiraOdemeGunu - 1) * gunSuresi - 1e-9) _kiralariOde();
     if (aydaGecen >= aySuresi - 1e-9) {
       aydaGecen = max(0, aydaGecen - aySuresi);
       _ayiKapat();
@@ -2197,7 +2197,8 @@ class Oyun extends ChangeNotifier {
     _finansAyi(kmh);
     _kalemle('risk', () => _riskAyi(b.geciken > 0));
     // KDV: satıştan hesaplanan, alışlarda ödenen KDV'den düşülür; fazlası devreder.
-    final kdv = kdvHesaplanan - kdvIndirilecek - kdvDevreden;
+    final kdv = sadeMod ? 0.0 : kdvHesaplanan - kdvIndirilecek - kdvDevreden;
+    if (sadeMod) kdvDevreden = 0;
     if (kdv > 0) {
       _nakit('kdv', -kdv);
       o.kdv = kdv;
@@ -2212,7 +2213,7 @@ class Oyun extends ChangeNotifier {
     final kar = subeler.fold(0.0, (t, s) => t + s.buAy.net) + merkez.last.net - merkez.last.finans;
     final matrah = kar - zararDevri;
     if (matrah > 0) {
-      final vergi = (karVergisi(matrah, kurumsal: muhasebe.kurumsal, endeks: endeks, muhasebeOrani: _muhasebeliler().length / subeler.length) * vergiKatsayisi).roundToDouble();
+      final vergi = sadeMod ? (matrah * sadeVergiOrani).roundToDouble() : (karVergisi(matrah, kurumsal: muhasebe.kurumsal, endeks: endeks, muhasebeOrani: _muhasebeliler().length / subeler.length) * vergiKatsayisi).roundToDouble();
       _nakit('vergi', -vergi);
       merkez.last.vergi += vergi;
       o.vergi = vergi;

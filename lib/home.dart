@@ -290,7 +290,7 @@ class AyCubugu extends StatelessWidget {
           builder: (context, c) => Stack(alignment: Alignment.centerLeft, children: [
             Container(height: 6, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(3))),
             Container(height: 6, width: c.maxWidth * oran, decoration: BoxDecoration(color: altinAcik, borderRadius: BorderRadius.circular(3))),
-            for (final g in const [maasGunu, kiraGunu, malGunu])
+            for (final g in {o.maasOdemeGunu, o.kiraOdemeGunu, malGunu})
               Positioned(left: c.maxWidth * (g - 1) / 30, child: Container(width: 3, height: 10, color: Colors.white)),
           ]),
         ),
@@ -299,7 +299,7 @@ class AyCubugu extends StatelessWidget {
       Row(children: [
         Text('Gün ${o.ayGunu}/30', style: soluk.copyWith(color: Colors.white)),
         const SizedBox(width: 8),
-        const Expanded(child: Text('Maaş $maasGunu • Kira $kiraGunu • Mal+Fatura $malGunu', textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: soluk)),
+        Expanded(child: Text(o.sadeMod ? 'Tüm ödemeler ayın $malGunu\'inde' : 'Maaş $maasGunu • Kira $kiraGunu • Mal+Fatura $malGunu', textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: soluk)),
       ]),
     ]);
   }

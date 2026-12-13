@@ -390,6 +390,10 @@ class _OdemeKarti extends StatelessWidget {
           const SizedBox(height: 4),
           for (final x in l)
             Satir(x.ad, tl(x.tutar), alt: x.kalan <= 0 ? 'Para gelince ödenecek' : '${x.kalan} dk sonra'),
+          if (o.sadeMod) ...[
+            const Divider(),
+            Satir('Ayın $malGunu\'inde toplam', tl(l.where((x) => x.kalan <= l.first.kalan).fold(0.0, (t, x) => t + x.tutar))),
+          ],
         ]),
       ),
     );

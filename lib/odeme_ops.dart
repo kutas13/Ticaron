@@ -9,7 +9,38 @@ class YaklasanOdeme {
   const YaklasanOdeme(this.ad, this.tutar, this.kalan);
 }
 
+/// Sade modda vergi: yalnız kârdan bu oran; KDV yok.
+const sadeVergiOrani = 0.08;
+
+/// Sade modda kredi taksitlerinin toplamı aylık cironun bu payını geçemez.
+const sadeTaksitPayi = 0.30;
+
 extension OdemeOps on Oyun {
+  /// Sade modda her şey ayın tek gününde ([malGunu]) ödenir.
+  int get maasOdemeGunu => sadeMod ? malGunu : maasGunu;
+  int get kiraOdemeGunu => sadeMod ? malGunu : kiraGunu;
+
+  /// Son kapanan ayın cirosu; ilk ayda bu ayın gidişatı.
+  double get aylikCiro {
+    var t = 0.0;
+    for (final h in [...subeler.map((s) => s.hesaplar), merkez]) {
+      t += h.length > 1 ? h[h.length - 2].gelir : h.last.gelir * 30 / max(1, ayGunu);
+    }
+    return max(0.0, t);
+  }
+
+  double get toplamTaksit => banka.krediler.fold(0.0, (t, k) => t + k.taksit);
+
+  /// Sade modda yeni krediye ayrılabilecek aylık taksit payı.
+  double get taksitBosluk => max(0.0, aylikCiro * sadeTaksitPayi - toplamTaksit);
+
+  /// Tahmini kâr vergisi (bu ayın gidişatına göre).
+  double get tahminiVergi {
+    if (!sadeMod) return 0;
+    final h = buAyToplam;
+    return max(0.0, (h.net - zararDevri * ayGunu / 30) * 30 / max(1, ayGunu) * sadeVergiOrani).roundToDouble();
+  }
+
   /// Peşin sipariş sade modda tedarikçi hesabına yazılır; limit dolduysa kasadan ödenir.
   bool hesabaYazilir(Teklif t) => sadeMod && t.vade == 0 && ticariBorcToplam + t.pesinOdeme <= ticariBorcLimiti;
 
@@ -99,10 +130,11 @@ extension OdemeOps on Oyun {
     final faturaGunu = sadeMod ? aySonu + malGunu - 1 : aySonu;
     return [
       if (gecikenMaas > 0) YaklasanOdeme('Ödenmemiş maaş', gecikenMaas, 0),
-      YaklasanOdeme('Maaşlar', maas, gunSonra(maasGunu, maasAyi == ay)),
-      YaklasanOdeme('Kiralar', kira, gunSonra(kiraGunu, kiraAyi == ay)),
+      YaklasanOdeme('Maaşlar', maas, gunSonra(maasOdemeGunu, maasAyi == ay)),
+      YaklasanOdeme('Kiralar', kira, gunSonra(kiraOdemeGunu, kiraAyi == ay)),
       for (final e in hesap.entries) YaklasanOdeme(e.key.$1, e.value, max(0, e.key.$2 - bugun)),
-      YaklasanOdeme('Gelecek faturalar (+ vergi)', fatura, faturaGunu),
+      YaklasanOdeme(sadeMod ? 'Gelecek faturalar' : 'Gelecek faturalar (+ vergi)', fatura, faturaGunu),
+      if (sadeMod) YaklasanOdeme('Gelecek vergi (kârın %8\'i)', tahminiVergi, faturaGunu),
       YaklasanOdeme('Gelecek kredi taksiti', taksit, faturaGunu),
     ].where((x) => x.tutar >= 1).toList()
       ..sort((a, b) => a.kalan.compareTo(b.kalan));
