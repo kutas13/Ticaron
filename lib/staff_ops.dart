@@ -671,7 +671,8 @@ extension PersonelYonetimi on Oyun {
   void _finansGunu() => _kalemle('menkul', () {
     final fm = merkezKadro.where((k) => k.rol == 'finans').toList();
     final gm = merkezKadro.where((k) => k.rol == 'genel').toList();
-    if (fm.isEmpty && gm.isEmpty) return;
+    // Sade modda para yalnız finans müdürü varken yönetilir; kovulunca genel müdür devralmaz.
+    if (fm.isEmpty && (sadeMod || gm.isEmpty)) return;
     final tamponAy = fm.isNotEmpty ? 1 + fm.first.ayar.clamp(0, 3) : 2;
     final gider = aylikSabitGider;
     final tampon = gider * tamponAy;
