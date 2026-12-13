@@ -28,7 +28,7 @@ const baslangicYili = 2027;
 
 // --- Para (oyunun başındaki fiyatlarla; enflasyonla birlikte artar) ---
 
-const baslangicParasi = 250000.0;
+const baslangicParasi = 150000.0;
 
 /// Başlangıç kademesinde, normal talepte bir dükkanın aylık brüt kârı.
 const temelBrutKar = 220000.0;
