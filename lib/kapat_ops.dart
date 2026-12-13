@@ -23,7 +23,7 @@ extension KapatOps on Oyun {
 
   DevirHesabi devirHesabi(Sube s) {
     // Oyunun başında hediye edilen ilk dükkanın açılış bedeli geri ödenmez.
-    final yatirim = max(0.0, s.yatirim - (s.hediye ? temelSubeAcilis : 0));
+    final yatirim = max(0.0, s.yatirim - s.hediye);
     return DevirHesabi(
       (yatirim * devirOrani).roundToDouble(),
       (s.stok * s.birimMaliyet * devirStokOrani).roundToDouble(),

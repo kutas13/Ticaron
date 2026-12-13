@@ -186,8 +186,8 @@ class Sube {
   /// Dükkan boyu: 0 küçük, 1 orta, 2 büyük (bkz. [dukkanBoylari]).
   final int boyut;
 
-  /// Oyunun başında bedelsiz verilen dükkan (devrinde açılış bedeli sayılmaz).
-  bool hediye = false;
+  /// Oyunun başında bedelsiz verilen dükkanın açılış değeri; devirde geri ödenmez.
+  double hediye = 0;
   DukkanBoyu get boy => dukkanBoylari[boyut];
 
   /// G12: franchise şubesiyse sunucudaki sözleşme kimliği (kayıtta 'fz').
@@ -290,7 +290,7 @@ class Sube {
         'z': zincir,
         'n': no,
         if (boyut > 0) 'bo': boyut,
-        if (hediye) 'hd': true,
+        if (hediye > 0) 'hd': hediye,
         's': seviye,
         'st': stok,
         'bm': birimMaliyet,
@@ -345,7 +345,7 @@ class Sube {
         mk: j['mk'] == null ? null : MeslekDurumu.fromJson(meslekBul(j['m']), j['mk']),
       )
         ..frz = j['fz'] is int ? j['fz'] as int : null
-        ..hediye = j['hd'] == true
+        ..hediye = (j['hd'] as num?)?.toDouble() ?? 0
         ..yukseltmeKalan = (j['yk'] as num?)?.toDouble() ?? 0;
 }
 
@@ -927,11 +927,12 @@ class Oyun extends ChangeNotifier {
   }
 
   factory Oyun.yeni(String ad, int logo, Meslek meslek, Il il, String zincir, {Random? rastgele}) {
-    final s = Sube(meslekAdi: meslek.ad, plaka: il.plaka, zincir: zincir.trim())..hediye = true;
+    final s = Sube(meslekAdi: meslek.ad, plaka: il.plaka, zincir: zincir.trim());
     final o = Oyun(sirketAdi: ad, logo: logo, subeler: [s], rastgele: rastgele);
     // Açılışta raf neredeyse dolu gelir: ilk 10 dakika oyunu tanımaya yeter.
     s
       ..yatirim = o._tamSubeUcreti(il, meslek)
+      ..hediye = o._tamSubeUcreti(il, meslek)
       ..stok = (s.kapasite * 0.85).roundToDouble()
       ..birimMaliyet = o.tahminiMaliyet(s);
     o._stokEsitle(s);
