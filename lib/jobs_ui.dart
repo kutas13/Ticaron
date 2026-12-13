@@ -259,7 +259,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       final UyelikDurumu x => _uyelik(x),
       _ => const <Widget>[],
     };
-    final mudur = s.var_('mudur');
+    final mudur = o.mudurVar(s);
     return Column(children: [
       SayfaBasligi(a.ad, alt: '${s.ad} • ${s.il.ad}', sol: Simge(arketipIkonu(a), renk: s.meslek.sektor.renk)),
       Expanded(
@@ -270,7 +270,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
             'Müdüre bırak',
             alt: mudur
                 ? 'Açıkken müdür her dakika bu işletmenin kararlarını kendisi verir.'
-                : 'Otomasyon için dükkâna müdür alman gerekir (Çalışanlar bölümü).',
+                : 'Otomasyon için Yönetim sayfasından ${s.meslekAdi} Müdürü al.',
             sag: Switch(value: d.oto, onChanged: mudur ? (v) => o.mkOtoAyarla(s, v) : null),
           ),
           ...govde,

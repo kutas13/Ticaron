@@ -1546,7 +1546,7 @@ class Oyun extends ChangeNotifier {
     if (kapasiteDolu(s)) l.add(('Kuyruk çok uzun, beklemekten sıkıldım.', false));
     if (s.var_('kasiyer')) l.add(('Kasa hızlı, çalışanlar güler yüzlü.', true));
     if (s.seviye >= 4) l.add(('Geniş ve ferah bir yer.', true));
-    if (s.var_('mudur')) l.add(('Her şey düzenli, işini bilen bir müdür var.', true));
+    if (mudurVar(s)) l.add(('Her şey düzenli, işini bilen bir müdür var.', true));
     if (bayatVar(s)) l.insert(0, ('Raftaki bazı ürünlerin tarihi geçmek üzere.', false));
     final kalite = kaliteMemnuniyetEtkisi(s);
     if (kalite > 0.12) l.insert(0, ('Ürünler çok kaliteli, fiyatına değer.', true));

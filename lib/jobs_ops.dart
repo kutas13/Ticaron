@@ -18,7 +18,7 @@ extension MeslekMekanigi on Oyun {
   MeslekDurumu mekanik(Sube s) => s.mk ??= MeslekDurumu.yeni(s.meslek);
 
   /// Oyuncu otomasyonu açtıysa ve dükkânda müdür varsa kararları müdür verir.
-  bool mkOtomatik(Sube s) => (s.mk?.oto ?? false) && s.var_('mudur');
+  bool mkOtomatik(Sube s) => (s.mk?.oto ?? false) && mudurVar(s);
 
   void mkOtoAyarla(Sube s, bool acik) {
     mekanik(s).oto = acik;

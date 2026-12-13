@@ -28,6 +28,9 @@ extension KurulOps on Oyun {
   bool kurulBakar(String id, Sube s) => kurulSayisi(id) > 0 && kurulSubeleri(id).contains(s);
   bool magazaMudurlu(Sube s) => kurulBakar(magazaMudurKimligi(s.meslekAdi), s);
 
+  /// Dükkanın kendi müdürü ya da Yönetim Kurulu'ndaki sektör müdürü.
+  bool mudurVar(Sube s) => s.var_('mudur') || magazaMudurlu(s);
+
   /// Bir kez ödenir; aynı görevden yeniden tutmak kapasiteyi artırır.
   bool kurulaAl(String id) => _kalemle('personel', () {
     final u = kurulUcreti(id);

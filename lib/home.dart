@@ -860,7 +860,7 @@ class _StokKarti extends StatelessWidget {
             ),
           ]),
         ],
-        if (s.var_('mudur')) ...[
+        if (o.mudurVar(s)) ...[
           const SizedBox(height: 6),
           Row(children: [
             const Icon(Icons.badge_rounded, size: 16, color: mor),
