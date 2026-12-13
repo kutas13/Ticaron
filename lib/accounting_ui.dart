@@ -413,7 +413,7 @@ class _MuhasebeSayfasiState extends State<MuhasebeSayfasi> {
                       : '${tl(gelirVergisiDilimleri[i].$1 * o.endeks)}\'ye kadar',
                   yuzde(gelirVergisiDilimleri[i].$2, basamak: 0)),
             const SizedBox(height: 6),
-            Text('Şirket değerin ${tl(sirketlesmeDegeri)} olunca limited şirkete geçersin (%25 kurumlar vergisi).', style: bilgiStili.copyWith(fontSize: 11.5)),
+            Text('Şirket değerin ${tl(sirketlesmeDegeri)} olunca limited şirkete geçersin (%12,5 kurumlar vergisi).', style: bilgiStili.copyWith(fontSize: 11.5)),
           ]),
         ),
       ],

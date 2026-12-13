@@ -178,7 +178,7 @@ extension MuhasebeOps on Oyun {
     }
     if (!muhasebe.kurumsal && enYuksekDeger >= sirketlesmeDegeri) {
       muhasebe.kurumsal = true;
-      _haber('🏢', 'Şirketin büyüdü: şahıs işletmesinden limited şirkete geçtin. Artık dilimli gelir vergisi yerine %25 kurumlar vergisi ödenir.');
+      _haber('🏢', 'Şirketin büyüdü: şahıs işletmesinden limited şirkete geçtin. Artık dilimli gelir vergisi yerine %12,5 kurumlar vergisi ödenir.');
     }
   }
 
