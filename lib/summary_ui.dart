@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'accounting.dart';
 import 'data.dart';
+import 'parts.dart';
 import 'theme.dart';
 
 class GelirGiderOzeti extends StatelessWidget {
