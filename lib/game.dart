@@ -1267,6 +1267,12 @@ class Oyun extends ChangeNotifier {
   double aylikFatura(Sube s) => (temelFatura * sektorKarakteri(s.meslek).fatura * s.boy.kira * s.meslek.kademeBilgisi.gelir * (1 + 0.1 * (s.seviye - 1)) * endeks * haberEtkisi.elektrik).roundToDouble();
   double maas(Calisan c) => (c.maas * endeks).roundToDouble();
   double aylikMaas(Sube s) => s.kadro.fold(0.0, (t, k) => t + kisiMaasi(k));
+
+  /// Dükkan çalışanlarının 30 dakikada kazandırdığı: piyasa maaşlarının iki katı.
+  /// Zamla büyümesin diye ödenen maaşa değil, kişinin piyasa değerine bağlıdır.
+  double elemanKazanci(Sube s) => !s.kadroSerbest
+      ? 0
+      : s.kadro.fold(0.0, (t, k) => t + elemanKazancCarpani * k.beklenenMaas(s.plaka) * endeks * haberEtkisi.maas);
   double depoKira(Depo d) => gayrimenkul.kullanilanlar.contains('d${d.plaka}') ? 0 : (depoKirasi * d.il.kira * (0.6 + 0.4 * d.seviye) * endeks * haberEtkisi.kiraIl(d.plaka)).roundToDouble();
   double depoMaas(Depo d) => ((depocuMaasi * (1 + 0.5 * (d.seviye - 1)) + (d.otomatik ? lojistikUzmaniMaasi : 0)) * endeks * haberEtkisi.maas).roundToDouble();
   double depoGideri(Depo d) => depoKira(d) + depoMaas(d) + depoEnerji(d);
@@ -1746,7 +1752,7 @@ class Oyun extends ChangeNotifier {
   double subeAylikKar(Sube s) {
     final aktifMi = s.stok >= 1 || s.var_('mudur') || magazaMudurlu(s) || sadeMod || yoldaSube(s) > 0;
     final satis = aktifMi ? satisHizi(s) * (netFiyat(s) - tahminiMaliyet(s)) * aySuresi : 0.0;
-    return satis - aylikKira(s) - aylikMaas(s) - aylikFatura(s) + (s.mk?.gunNet ?? 0) * 30;
+    return satis + elemanKazanci(s) - aylikKira(s) - aylikMaas(s) - aylikFatura(s) + (s.mk?.gunNet ?? 0) * 30;
   }
 
   /// Tahmini aylık kâr (vergi öncesi): dükkanlar, depolar, kredi faizi ve mevduat.
@@ -1909,6 +1915,11 @@ class Oyun extends ChangeNotifier {
           s._otoSayac = 0;
           _kalemle('alim', () => _mudurCalisir(s));
         }
+      }
+      final ek = elemanKazanci(s) * sn / aySuresi;
+      if (ek > 0) {
+        _nakit('satis', ek);
+        s.buAy.gelir += ek;
       }
       final satilir = satilabilir(s);
       if (satilir > 1e-6) {

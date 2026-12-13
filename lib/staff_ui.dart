@@ -62,7 +62,7 @@ class KadroBolumu extends StatelessWidget {
     final eksik = ik.eksik;
     final gosterilen = s.kadro.take(4).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Bolum('Çalışanlar', alt: '${s.kadro.length} kişi • maaş ${tl(o.aylikMaas(s))} / 30 dk${o.sadeMod ? '' : ' • işe alım masrafı maaşın %25\'i'}'),
+      Bolum('Çalışanlar', alt: '${s.kadro.length} kişi • maaş ${tl(o.aylikMaas(s))} / 30 dk${s.kadroSerbest && s.kadro.isNotEmpty ? ' • kazandırdığı +${tl(o.elemanKazanci(s))}' : ''}${o.sadeMod ? '' : ' • işe alım masrafı maaşın %25\'i'}'),
       Kutu(
         kenar: eksik > 0 ? kirmizi : null,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -12,6 +12,9 @@ const aySuresi = 1800.0;
 const gunSuresi = 60.0;
 
 /// Ayın sabit ödeme günleri: maaşlar 5'inde, kiralar 15'inde kasadan çıkar.
+/// Dükkan çalışanı piyasa maaşının kaç katını kazandırır.
+const elemanKazancCarpani = 2.0;
+
 const maasGunu = 5;
 const kiraGunu = 15;
 
