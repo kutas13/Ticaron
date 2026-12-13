@@ -1287,7 +1287,7 @@ class Oyun extends ChangeNotifier {
       ? 0
       : s.kadro.fold(0.0, (t, k) => t + elemanKazancCarpani * k.beklenenMaas(s.plaka) * endeks * haberEtkisi.maas);
   double depoKira(Depo d) => gayrimenkul.kullanilanlar.contains('d${d.plaka}') ? 0 : (depoKirasi * d.il.kira * (0.6 + 0.4 * d.seviye) * endeks * haberEtkisi.kiraIl(d.plaka)).roundToDouble();
-  double depoMaas(Depo d) => ((depocuMaasi * (1 + 0.5 * (d.seviye - 1)) + (d.otomatik ? lojistikUzmaniMaasi : 0)) * endeks * haberEtkisi.maas).roundToDouble();
+  double depoMaas(Depo d) => ((depocuMaasi * (1 + 0.5 * (d.seviye - 1)) + (d.otomatik ? lojistikUzmaniMaasi : 0)) * endeks * haberEtkisi.maas * sadeMaasCarpani).roundToDouble();
   double depoGideri(Depo d) => depoKira(d) + depoMaas(d) + depoEnerji(d);
 
   // --- Yolda ve boş yer ---

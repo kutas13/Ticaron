@@ -99,7 +99,7 @@ extension FabrikaYonetimi on Oyun {
 
   // --- Giderler (aylık = 30 dakika) ---
 
-  double isciMaasi(Fabrika f) => (fabrikaIsciMaasi * endeks * f.il.veri.maas * (1 + f.isciZam) * haberEtkisi.maas).roundToDouble();
+  double isciMaasi(Fabrika f) => (fabrikaIsciMaasi * endeks * f.il.veri.maas * (1 + f.isciZam) * haberEtkisi.maas * sadeMaasCarpani).roundToDouble();
   double fabrikaMaasi(Fabrika f) => f.isci * isciMaasi(f);
 
   /// Tam çalışırken; dururken %15'i (bekleme), durdurulmuşsa %5'i yanar.

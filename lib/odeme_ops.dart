@@ -18,8 +18,14 @@ const sadeTaksitPayi = 0.30;
 /// Sade modda toptan alış fiyatları bu kata düşer (%18 indirim).
 const sadeAlisIndirimi = 0.82;
 
+/// Sade modda maaşlar bu kata düşer (%30 indirim).
+const sadeMaasIndirimi = 0.70;
+
 extension OdemeOps on Oyun {
   /// Sade modda toptan mal alışı daha uygundur (kâr ve mal ödemesi buna göre).
+  /// Sade modda bütün maaşlar %30 daha düşüktür.
+  double get sadeMaasCarpani => sadeMod ? sadeMaasIndirimi : 1.0;
+
   double get sadeAlisCarpani => sadeMod ? sadeAlisIndirimi : 1.0;
 
   /// Sade modda her şey ayın tek gününde ([malGunu]) ödenir.
