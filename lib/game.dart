@@ -550,10 +550,11 @@ double _personelVar(Oyun o, String id) => o.subeler.any((s) => s.var_(id)) ? 1 :
 final gorevler = <Gorev>[
   Gorev('📦', 'İlk siparişini ver', 'Stok azalınca mal kendiliğinden gelir; birazdan tamamlanır.', 1, 4000, (o) => o.siparisSayisi.toDouble()),
   Gorev('🏷️', 'Satış fiyatını ayarla', 'Birim maliyetine bak, kârlı bir fiyat seç.', 1, 2500, (o) => o.fiyatDegisti ? 1 : 0),
-  Gorev('🧑‍💼', 'Bir kasiyer işe al', 'Kapasite artar, müşteri memnun olur.', 1, 5000, (o) => _personelVar(o, 'kasiyer')),
+  Gorev('🧑‍💼', 'Bir kasiyer işe al', 'Yönetim sayfasından İnsan Kaynakları müdürü al; kasiyeri o alır.', 1, 5000,
+      (o) => o.kurulSayisi('ik') > 0 ? 1 : _personelVar(o, 'kasiyer')),
   Gorev('⬆️', 'Dükkanını 2. seviyeye büyüt', 'Dükkanına girip "Dükkanı büyüt"e bas.', 2, 40000, _enYuksekSeviye),
   Gorev('💰', 'Toplam ₺1 milyon ciro yap', 'Raflar boş kalmasın.', 1000000, 15000, (o) => o.toplamSatis),
-  Gorev('👔', 'Bir müdür işe al', 'Müdür stok azalınca siparişi kendisi verir.', 1, 12500, (o) => _personelVar(o, 'mudur')),
+  Gorev('👔', 'Bir müdür işe al', 'Yönetim sayfasından sektör müdürü al; siparişi o verir.', 1, 12500, (o) => o.subeler.any(o.mudurVar) ? 1 : 0),
   Gorev('🏭', 'İlk deponu aç', 'Depo bölümünden. Tırla toplu alım daha ucuz.', 1, 20000, (o) => o.depolar.length.toDouble()),
   Gorev('🚚', 'Depodan dükkana sevkiyat yap', 'Depo kartındaki SEVK ET ile.', 1, 7500, (o) => o.sevkSayisi.toDouble()),
   Gorev('🗺️', 'İkinci şubeni aç', 'Ana ekranda "Yeni işletme aç"a dokun.', 2, 37500, (o) => o.subeler.length.toDouble()),
