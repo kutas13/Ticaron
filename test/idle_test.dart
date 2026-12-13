@@ -49,6 +49,7 @@ void main() {
   test('kredi taksiti ay sonunu beklemeden elle ödenir, ay sonunda tekrar çekilmez', () {
     final o = yeni();
     o.para = 5e6;
+    o.merkez.last.gelir = 1e8; // taksit sınırı (cironun %30'u) yetsin
     expect(o.krediCek(1e6, 12), isTrue);
     final k = o.banka.krediler.first;
     k.gecikme = 1;

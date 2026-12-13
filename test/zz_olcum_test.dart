@@ -17,7 +17,6 @@ void olc(String ad, List<String> ek) {
   final bas = o.para;
   for (var a = 0; a < 6; a++) {
     o.ilerle(aySuresi.toDouble());
-    final h = o.merkez.length > 1 ? null : null;
     var ciro = 0.0, net = 0.0;
     for (final x in [...o.subeler.map((s) => s.hesaplar), o.merkez]) {
       final y = x[x.length - 2];
@@ -25,10 +24,10 @@ void olc(String ad, List<String> ek) {
       net += y.net;
     }
     // ignore: avoid_print
-    print('OLCUM $ad ay${a + 1} ciro=${ciro.round()} net=${net.round()} marj=${(net / max(1, ciro) * 100).toStringAsFixed(1)}% para=${o.para.round()} ${h ?? ''}');
+    print('Exception OLCUM $ad ay${a + 1} ciro=${ciro.round()} net=${net.round()} marj=${(net / max(1, ciro) * 100).toStringAsFixed(1)}% para=${o.para.round()}');
   }
   // ignore: avoid_print
-  print('OLCUM $ad TOPLAM kasa degisimi=${(o.para - bas).round()} deger=${o.deger.round()}');
+  print('Exception OLCUM $ad TOPLAM kasa degisimi=${(o.para - bas).round()} deger=${o.deger.round()}');
 }
 
 void main() {
