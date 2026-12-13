@@ -226,8 +226,8 @@ class _SiparisFormuState extends State<SiparisFormu> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Flexible(child: Text(x.tedarikci, maxLines: 1, overflow: TextOverflow.ellipsis, style: baslikStili.copyWith(fontSize: 14))),
-                  if (enUcuz) ...[const SizedBox(width: 6), const Cip('En ucuz', renk: yesil)],
-                  if (f != null && !enUcuz) ...[const SizedBox(width: 6), Cip('Firma', renk: kaliteRengi(f.kalite.toDouble()))],
+                  if (enUcuz) ...[const SizedBox(width: 6), const Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Cip('En ucuz', renk: yesil)))],
+                  if (f != null && !enUcuz) ...[const SizedBox(width: 6), Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Cip('Firma', renk: kaliteRengi(f.kalite.toDouble()))))],
                 ]),
                 const SizedBox(height: 2),
                 Text(alt, maxLines: 2, style: bilgiStili.copyWith(fontSize: 11.5)),

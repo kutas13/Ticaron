@@ -182,6 +182,10 @@ class Sube {
   /// G12: pazarlama (kampanya + marka + franchise markası) talep ve indirim fiyat çarpanı; günlük hesaplanır, kaydedilmez.
   double kmpTalep = 1, kmpFiyat = 1;
 
+  /// Dükkan boyu: 0 küçük, 1 orta, 2 büyük (bkz. [dukkanBoylari]).
+  final int boyut;
+  DukkanBoyu get boy => dukkanBoylari[boyut];
+
   /// G12: franchise şubesiyse sunucudaki sözleşme kimliği (kayıtta 'fz').
   int? frz;
 
@@ -190,6 +194,7 @@ class Sube {
     required this.plaka,
     this.zincir = '',
     this.no = 1,
+    this.boyut = 0,
     this.seviye = 1,
     this.stok = 0,
     this.birimMaliyet = 0,
@@ -263,7 +268,7 @@ class Sube {
   /// Normal talepte saniyede satılan ürün (fiyat ve enflasyondan bağımsız).
   double get temelAdet {
     final s = meslek.sektor;
-    final aylikCiro = temelBrutKar / (1 - s.maliyet) * meslek.kademeBilgisi.gelir;
+    final aylikCiro = temelBrutKar / (1 - s.maliyet) * meslek.kademeBilgisi.gelir * sektorKarakteri(meslek).kazanc * boy.kazanc;
     return aylikCiro / (s.fiyat / (1 + s.kdv)) / aySuresi;
   }
 
@@ -280,6 +285,7 @@ class Sube {
         'p': plaka,
         'z': zincir,
         'n': no,
+        if (boyut > 0) 'bo': boyut,
         's': seviye,
         'st': stok,
         'bm': birimMaliyet,
@@ -310,6 +316,7 @@ class Sube {
         plaka: j['p'],
         zincir: j['z'] ?? '',
         no: j['n'] ?? 0,
+        boyut: ((j['bo'] ?? 0) as int).clamp(0, 2),
         seviye: j['s'],
         stok: (j['st'] as num).toDouble(),
         birimMaliyet: (j['bm'] as num?)?.toDouble() ?? 0,
@@ -1224,9 +1231,9 @@ class Oyun extends ChangeNotifier {
 
   // --- Giderler ---
 
-  double kiraBrut(Sube s) => (temelKira * s.il.kira * pow(ilEndeksi(s.plaka), 0.8) * s.meslek.kademeBilgisi.gelir * (1 + 0.12 * (s.seviye - 1)) * endeks * haberEtkisi.kiraIl(s.plaka)).roundToDouble();
+  double kiraBrut(Sube s) => (temelKira * sektorKarakteri(s.meslek).kira * s.boy.kira * s.il.kira * pow(ilEndeksi(s.plaka), 0.8) * s.meslek.kademeBilgisi.gelir * (1 + 0.12 * (s.seviye - 1)) * endeks * haberEtkisi.kiraIl(s.plaka)).roundToDouble();
   double aylikKira(Sube s) => s.mulk || (gayrimenkul.kullanilanlar.isNotEmpty && gmKullaniliyor(gmSubeAnahtari(s))) ? 0 : kiraBrut(s);
-  double aylikFatura(Sube s) => (temelFatura * s.meslek.kademeBilgisi.gelir * (1 + 0.1 * (s.seviye - 1)) * endeks * haberEtkisi.elektrik).roundToDouble();
+  double aylikFatura(Sube s) => (temelFatura * sektorKarakteri(s.meslek).fatura * s.boy.kira * s.meslek.kademeBilgisi.gelir * (1 + 0.1 * (s.seviye - 1)) * endeks * haberEtkisi.elektrik).roundToDouble();
   double maas(Calisan c) => (c.maas * endeks).roundToDouble();
   double aylikMaas(Sube s) => s.kadro.fold(0.0, (t, k) => t + kisiMaasi(k));
   double depoKira(Depo d) => gayrimenkul.kullanilanlar.contains('d${d.plaka}') ? 0 : (depoKirasi * d.il.kira * (0.6 + 0.4 * d.seviye) * endeks * haberEtkisi.kiraIl(d.plaka)).roundToDouble();
@@ -1402,7 +1409,7 @@ class Oyun extends ChangeNotifier {
   double _bin(double v) => (v / 1000).roundToDouble() * 1000;
 
   double yukseltmeUcreti(Sube s) =>
-      _bin(temelBuyutme * s.meslek.kademeBilgisi.maliyet * pow(1.8, s.seviye - 1) * endeks * (firsatTuru(saatKaynagi()) == 1 ? 0.7 : 1.0));
+      _bin(temelBuyutme * meslekFiyatCarpani(s.meslek) * s.boy.fiyat * s.meslek.kademeBilgisi.maliyet * pow(1.8, s.seviye - 1) * endeks * (firsatTuru(saatKaynagi()) == 1 ? 0.7 : 1.0));
 
   bool yukselt(Sube s) => _kalemle('yatirim', () {
     if (s.yukseltmeKalan > 0) return false;
@@ -1545,7 +1552,17 @@ class Oyun extends ChangeNotifier {
   bool meslekAcik(Meslek m) => enYuksekDeger >= m.kademeBilgisi.gerekenDeger;
 
   /// İkinci şube indirimlidir: ilk büyüme anı ilk saat içinde gelsin.
-  double subeUcreti(Il il, Meslek m) => subeler.length == 1 ? _bin(_tamSubeUcreti(il, m) * ikinciSubeIndirimi) : _tamSubeUcreti(il, m);
+  double subeUcreti(Il il, Meslek m, [int boyut = 0]) {
+    final tam = _tamSubeUcreti(il, m) * meslekFiyatCarpani(m) * dukkanBoylari[boyut].fiyat;
+    return _bin(subeler.length == 1 ? tam * ikinciSubeIndirimi : tam);
+  }
+
+  /// Açılmadan önce gösterilen tahmin: bu boyda bir dükkanın 30 dakikalık kazancı ve kirası (vergi öncesi).
+  ({double kazanc, double kira}) subeTahmini(Il il, Meslek m, int boyut) {
+    final s = Sube(meslekAdi: m.ad, plaka: il.plaka, boyut: boyut)..kadroSerbest = sadeMod;
+    s.stok = s.kapasite.toDouble();
+    return (kazanc: subeAylikKar(s), kira: aylikKira(s));
+  }
 
   double _tamSubeUcreti(Il il, Meslek m) => _bin(temelSubeAcilis *
       m.kademeBilgisi.maliyet *
@@ -1554,15 +1571,15 @@ class Oyun extends ChangeNotifier {
       endeks);
 
   /// Zinciri olmayan meslekte yeni zincirin adı verilmelidir.
-  bool subeAc(Meslek m, Il il, {String? yeniZincir}) => _kalemle('yatirim', () {
+  bool subeAc(Meslek m, Il il, {String? yeniZincir, int boyut = 0}) => _kalemle('yatirim', () {
     if (!meslekAcik(m) || franchiseMeslegi(m) || !ilAcik(il)) return false;
     final mevcut = zincirAdi(m);
     if (mevcut == null && (yeniZincir == null || zincirAdiHatasi(yeniZincir) != null)) return false;
-    final u = subeUcreti(il, m);
+    final u = subeUcreti(il, m, boyut);
     if (!_ode(u)) return false;
     acikIller.add(il.plaka);
     final no = subeler.where((s) => s.meslekAdi == m.ad).length + 1;
-    subeler.add(Sube(meslekAdi: m.ad, plaka: il.plaka, zincir: mevcut ?? yeniZincir!.trim(), no: no, yatirim: u, ay: ay)..kadroSerbest = sadeMod);
+    subeler.add(Sube(meslekAdi: m.ad, plaka: il.plaka, zincir: mevcut ?? yeniZincir!.trim(), no: no, boyut: boyut, yatirim: u, ay: ay)..kadroSerbest = sadeMod);
     aktif = subeler.length - 1;
     haberVer?.call('sube', m.ad, il.ad);
     notifyListeners();
