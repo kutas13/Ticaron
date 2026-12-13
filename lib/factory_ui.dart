@@ -521,8 +521,10 @@ class _DonusumKarti extends StatelessWidget {
         Ilerleme(oran, renk: yesil, kalinlik: 10),
         const SizedBox(height: 6),
         Row(children: [
-          Expanded(child: Text('Üretildi: ${malMiktari(r.cikti, uretilen)}', style: bilgiStili.copyWith(fontSize: 11.5, color: yesil))),
-          Text('Kalan ham maddeyle: ${malMiktari(r.cikti, kalan)}', style: bilgiStili.copyWith(fontSize: 11.5)),
+          Expanded(child: Text('Üretildi: ${malMiktari(r.cikti, uretilen)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11.5, color: yesil))),
+          Flexible(
+              child: Text('Kalan ham maddeyle: ${malMiktari(r.cikti, kalan)}',
+                  textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11.5))),
         ]),
         const SizedBox(height: 10),
         OyunButonu(

@@ -13,7 +13,7 @@ void main() {
       ..para = 5e9
       ..enYuksekDeger = 1e10
       ..sadeMod = true;
-    final f = o.fabrikaKur(fabrikaTuruBul('tarim')!, ilBul(42))!;
+    final f = o.fabrikaKur(fabrikaTuruBul('tarim')!, ilBul(34))!;
     final r = f.aktifRecete;
     final girdi = r.girdi.keys.first;
     expect(o.fabrikaBosYer(f, girdi), lessThanOrEqualTo(f.kapasitePalet * fabrikaGirdiPayi * malPaletBasi(girdi) + 1));
