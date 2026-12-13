@@ -493,30 +493,55 @@ class _LojistikSayfasiState extends State<LojistikSayfasi> {
         const Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Depo', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-            Text('Mal al, depona koy, dükkanlarına gönder.', style: bilgiStili),
+            Text('Al, depona koy, sat ya da dükkanlarına gönder.', style: bilgiStili),
           ]),
         ),
         Cip('${o.sevkiyatlar.length} sevkiyat yolda', renk: mavi, ikon: Icons.local_shipping_rounded),
       ]),
-      const SizedBox(height: 12),
-      Row(children: [
-        Expanded(
-          child: OyunButonu(
-            ikon: Icons.shopping_cart_checkout_rounded,
-            onTap: () => alttanAc(context, (_) => SiparisFormu(o)),
-            child: const Text('SİPARİŞ VER'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: OyunButonu(
-            renk: mavi,
-            ikon: Icons.local_shipping_rounded,
-            onTap: o.depolar.any((d) => d.stok.isNotEmpty) ? () => alttanAc(context, (_) => SevkFormu(o)) : null,
-            child: const Text('SEVK ET'),
-          ),
-        ),
-      ]),
+      if (o.ileriEkranlar) ...[
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: Gosterge('Depolar', '${o.depolar.length}', Icons.warehouse_rounded, mavi, alt: kapasite > 0 ? '${_palet(doluPalet)}/${kapasite.round()} palet' : 'henüz yok')),
+          const SizedBox(width: 10),
+          Expanded(child: Gosterge('Stok değeri', tl(o.stokDegeri), Icons.inventory_2_rounded, altin, alt: 'raf + depo + yol')),
+          const SizedBox(width: 10),
+          Expanded(child: Gosterge('Depo gideri', tl(o.depolar.fold(0.0, (t, d) => t + o.depoGideri(d))), Icons.receipt_long_rounded, turuncu, alt: '30 dakikada')),
+        ]),
+      ],
+      const Bolum('Depoya alış'),
+      _Secenek(Icons.shopping_cart_checkout_rounded, yesil, 'Mal satın al', 'Depona ya da dükkanına sipariş ver',
+          () => alttanAc(context, (_) => SiparisFormu(o, hedef: o.depolar.isEmpty ? null : Hedef.depo(o.depolar.first)))),
+      if (o.ileriEkranlar)
+        _Secenek(
+            Icons.handshake_rounded,
+            turuncu,
+            'Tedarikçi firmalar',
+            o.ticariBorclar.isNotEmpty
+                ? 'Borcun ${tl(o.ticariBorcToplam)} • en yakın vade ${max(0, o.ticariBorclar.map((b) => b.vadeGunu).reduce(min) - o.bugun)} dk sonra'
+                : '${o.anlasmalar.length} anlaşma • vadeli alım',
+            () => alttanAc(context, (_) => TedarikcilerSayfasi(o))),
+      const Bolum('Depodan satış ve gönderim'),
+      _Secenek(Icons.local_shipping_rounded, mavi, 'Kendi dükkanlarıma gönder', 'Depodaki malı raflarına yolla',
+          o.depolar.any((d) => d.stok.isNotEmpty) ? () => alttanAc(context, (_) => SevkFormu(o)) : null),
+      EticaretGirisi(o),
+      TicaretGirisi(o),
+      IhaleGirisi(o),
+      DisTicaretGirisi(o),
+      if (o.ileriEkranlar)
+        _Secenek(Icons.swap_horiz_rounded, mavi, 'Depolar arası aktar', 'Bir depodan ya da dükkandan diğerine taşı',
+            () => alttanAc(context, (_) => TransferFormu(o))),
+      if (o.ileriEkranlar) ...[
+        const Bolum('Kendi dükkanlarım'),
+        _Secenek(Icons.hub_rounded, mor, 'Stok kuralları', 'Tüm dükkanlar için otomatik sipariş ayarı',
+            () => alttanAc(context, (_) => TopluYonetimSayfasi(o))),
+        _Secenek(Icons.leaderboard_rounded, altin, 'Ürün raporu', 'Hangi ürün ne kadar satıyor, ne kazandırıyor',
+            () => alttanAc(context, (_) => UrunRaporuSayfasi(o))),
+        _Secenek(Icons.groups_rounded, mavi, 'Personel', '${o.ikToplamKisi} kişi çalışıyor',
+            () => alttanAc(context, (_) => PersonelMerkeziSayfasi(o))),
+      ] else ...[
+        const SizedBox(height: 10),
+        const SonraAcilir('Depo, fabrika, transfer ve stok kuralları'),
+      ],
       if (o.ileriEkranlar) ...[
       Bolum('Depolarım',
           alt: 'Tırla toplu al, ucuza mal et, şubelere dağıt.',
@@ -538,32 +563,6 @@ class _LojistikSayfasiState extends State<LojistikSayfasi> {
           ]),
         ),
       for (final d in o.depolar) Padding(padding: const EdgeInsets.only(bottom: 12), child: _DepoKarti(o, d)),
-      ],
-      if (o.ticariBorclar.isNotEmpty || o.anlasmalar.isNotEmpty) ...[
-        const SizedBox(height: 10),
-        GestureDetector(
-          onTap: () => alttanAc(context, (_) => TedarikcilerSayfasi(o)),
-          child: Kutu(
-            padding: const EdgeInsets.all(12),
-            kenar: o.ticariBorclar.any((b) => b.gecikenGun > 0) ? kirmizi : null,
-            child: Row(children: [
-              const Icon(Icons.receipt_long_rounded, color: turuncu, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Ticari borç ${tl(o.ticariBorcToplam)}', style: baslikStili.copyWith(fontSize: 14)),
-                  Text(
-                    o.ticariBorclar.isEmpty
-                        ? '${o.anlasmalar.length} anlaşma'
-                        : 'En yakın vade ${max(0, o.ticariBorclar.map((b) => b.vadeGunu).reduce(min) - o.bugun)} dk sonra • ${o.anlasmalar.length} anlaşma',
-                    style: bilgiStili.copyWith(fontSize: 11.5),
-                  ),
-                ]),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: soluk),
-            ]),
-          ),
-        ),
       ],
       if (o.sevkiyatlar.isNotEmpty) ...[
         const Bolum('Yoldaki sevkiyatlar'),
@@ -610,85 +609,14 @@ class _LojistikSayfasiState extends State<LojistikSayfasi> {
           ]),
         ),
       ],
+      if (o.ileriEkranlar) FabrikalarBolumu(o),
       const SizedBox(height: 12),
       TextButton.icon(
         onPressed: () => setState(() => diger = !diger),
         icon: Icon(diger ? Icons.expand_less_rounded : Icons.expand_more_rounded),
-        label: Text(diger ? 'DİĞER İŞLEMLERİ GİZLE' : 'DİĞER İŞLEMLER'),
+        label: Text(diger ? 'ALIŞ FİYATLARINI GİZLE' : 'ALIŞ FİYATLARINI GÖSTER'),
       ),
       if (diger) ...[
-      if (o.ileriEkranlar) Row(children: [
-        Expanded(child: Gosterge('Depolar', '${o.depolar.length}', Icons.warehouse_rounded, mavi, alt: kapasite > 0 ? '${_palet(doluPalet)}/${kapasite.round()} palet' : 'henüz yok')),
-        const SizedBox(width: 10),
-        Expanded(child: Gosterge('Stok değeri', tl(o.stokDegeri), Icons.inventory_2_rounded, altin, alt: 'raf + depo + yol')),
-        const SizedBox(width: 10),
-        Expanded(child: Gosterge('Depo gideri', tl(o.depolar.fold(0.0, (t, d) => t + o.depoGideri(d))), Icons.receipt_long_rounded, turuncu, alt: '30 dakikada')),
-      ]),
-      const SizedBox(height: 12),
-      if (!o.ileriEkranlar) ...[
-        const SizedBox(height: 10),
-        const SonraAcilir('Depo, fabrika, transfer ve toplu yönetim'),
-      ] else ...[
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(
-          child: OyunButonu(
-            renk: yesil,
-            yukseklik: 46,
-            ikon: Icons.handshake_rounded,
-            onTap: () => alttanAc(context, (_) => TedarikcilerSayfasi(o)),
-            child: const FittedBox(child: Text('FİRMALAR')),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: OyunButonu(
-            renk: mavi,
-            yukseklik: 46,
-            ikon: Icons.swap_horiz_rounded,
-            onTap: () => alttanAc(context, (_) => TransferFormu(o)),
-            child: const FittedBox(child: Text('TRANSFER')),
-          ),
-        ),
-      ]),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(
-          child: OyunButonu(
-            renk: altin,
-            yukseklik: 46,
-            ikon: Icons.leaderboard_rounded,
-            onTap: () => alttanAc(context, (_) => UrunRaporuSayfasi(o)),
-            child: const FittedBox(child: Text('ÜRÜN RAPORU')),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: OyunButonu(
-            renk: mor,
-            yukseklik: 46,
-            ikon: Icons.hub_rounded,
-            onTap: () => alttanAc(context, (_) => TopluYonetimSayfasi(o)),
-            child: const FittedBox(child: Text('TOPLU YÖNETİM')),
-          ),
-        ),
-      ]),
-      const SizedBox(height: 10),
-      OyunButonu(
-        renk: mavi,
-        yukseklik: 46,
-        ikon: Icons.groups_rounded,
-        onTap: () => alttanAc(context, (_) => PersonelMerkeziSayfasi(o)),
-        child: FittedBox(child: Text('PERSONEL MERKEZİ • ${o.ikToplamKisi} KİŞİ')),
-      ),
-      ],
-      // G09: oyuncular arası ticaret pazarı (kademeli açılır; kilitliyken görünmez).
-      TicaretGirisi(o),
-      // G10 ihaleler ve G13 ithalat/ihracat: kademeli açılır, kilitliyken görünmez.
-      IhaleGirisi(o),
-      DisTicaretGirisi(o),
-      EticaretGirisi(o),
-      if (o.ileriEkranlar) FabrikalarBolumu(o),
       const Bolum('Tedarik fiyatları', alt: 'Dükkanına teslim birim maliyetiyle en iyi tedarikçiler.'),
       for (final z in o.zincirler) Padding(padding: const EdgeInsets.only(bottom: 10), child: _TedarikKarti(o, z)),
       if (o.ileriEkranlar) ...[
@@ -721,6 +649,40 @@ class _LojistikSayfasiState extends State<LojistikSayfasi> {
       ],
     ]);
   }
+}
+
+/// Depo sayfasındaki tek satırlık işlem; [onTap] yoksa soluk görünür.
+class _Secenek extends StatelessWidget {
+  final IconData ikon;
+  final Color renk;
+  final String ad, aciklama;
+  final VoidCallback? onTap;
+  const _Secenek(this.ikon, this.renk, this.ad, this.aciklama, this.onTap);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: GestureDetector(
+          onTap: onTap,
+          child: Opacity(
+            opacity: onTap == null ? 0.5 : 1,
+            child: Kutu(
+              padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                Icon(ikon, color: renk, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(ad, style: baslikStili.copyWith(fontSize: 14)),
+                    Text(aciklama, style: bilgiStili.copyWith(fontSize: 11.5)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: soluk),
+              ]),
+            ),
+          ),
+        ),
+      );
 }
 
 class _DepoKarti extends StatelessWidget {

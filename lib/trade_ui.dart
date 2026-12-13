@@ -55,7 +55,7 @@ class TicaretGirisi extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Ticaret pazarı', style: baslikStili.copyWith(fontSize: 14)),
+                Text('Diğer oyunculara sat', style: baslikStili.copyWith(fontSize: 14)),
                 Text(
                   yeni
                       ? 'Yeni: diğer oyunculara mal sat, onlardan al'

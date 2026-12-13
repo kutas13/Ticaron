@@ -479,15 +479,14 @@ void main() {
   });
 
   testWidgets('ticaret ekranları çizilir: kurulum yok mesajı, pazar, hesap, işler, geçmiş; kilitliyken Lojistik\'te görünmez', (t) async {
-    t.view.physicalSize = const Size(360, 740);
+    t.view.physicalSize = const Size(360, 2400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final yeni = Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(34), 'Yıldız Market', rastgele: Random(3));
     await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: Scaffold(body: LojistikSayfasi(yeni))));
-    await t.tap(find.text('DİĞER İŞLEMLER'));
-    await t.pump();
     expect(find.byType(TicaretGirisi), findsOneWidget);
-    expect(find.text('Ticaret pazarı'), findsNothing);
+    expect(find.text('Diğer oyunculara sat'), findsNothing);
+    t.view.physicalSize = const Size(360, 740);
 
     final o = zengin();
     fabrikali(o, 42);
