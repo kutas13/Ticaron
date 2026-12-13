@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ticaron/data.dart';
-import 'package:ticaron/economy.dart';
 import 'package:ticaron/game.dart';
 
 void main() {
