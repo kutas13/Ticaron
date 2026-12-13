@@ -4,7 +4,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'online.dart';
-import 'parts.dart';
 import 'theme.dart';
 
 class HaberServisi {
