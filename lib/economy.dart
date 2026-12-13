@@ -28,21 +28,27 @@ const baslangicYili = 2027;
 
 // --- Para (oyunun başındaki fiyatlarla; enflasyonla birlikte artar) ---
 
-const baslangicParasi = 150000.0;
+const baslangicParasi = 250000.0;
 
 /// Başlangıç kademesinde, normal talepte bir dükkanın aylık brüt kârı.
-const temelBrutKar = 180000.0;
+const temelBrutKar = 220000.0;
 const temelKira = 22000.0;
 const temelFatura = 4500.0;
-const temelSubeAcilis = 400000.0;
+const temelSubeAcilis = 300000.0;
 const ikinciSubeIndirimi = 0.7;
 
 /// Depo, fabrika, borsa gibi ileri ekranlar ikinci şubeyle ya da bu değerde görünür.
 const ileriEkranDegeri = 1500000.0;
 
 /// Her yeni şube bir öncekinden bu kat pahalıdır; arka arkaya şube açılamasın.
-const subeZamKatsayisi = 1.35;
-const temelBuyutme = 220000.0;
+const subeZamKatsayisi = 1.3;
+const temelBuyutme = 170000.0;
+
+/// Kâr vergisi yükünü yumuşatır (dilim ve kurumlar vergisi tutarının bu kadarı ödenir).
+const vergiKatsayisi = 0.5;
+
+/// Muhasebecisiz dükkana denetimde kesilen ceza (aylık cironun oranı).
+const denetimCezaOrani = 0.01;
 
 const depoAcilisUcreti = 250000.0;
 const depoKirasi = 24000.0;

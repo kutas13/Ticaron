@@ -52,13 +52,13 @@ extension MuhasebeOps on Oyun {
     _bildir();
   }
 
-  String get vergiTuruAdi => muhasebe.kurumsal ? 'Limited şirket • kurumlar vergisi %25' : 'Şahıs işletmesi • dilimli gelir vergisi';
+  String get vergiTuruAdi => muhasebe.kurumsal ? 'Limited şirket • kurumlar vergisi %12,5' : 'Şahıs işletmesi • dilimli gelir vergisi';
 
   /// Ay sonunda ödenecek kâr vergisinin tahmini (bu ayın kârı ve geçmiş zarar).
   double get karVergisiTahmini {
     final kar = subeler.fold(0.0, (t, s) => t + s.buAy.net) + merkez.last.net - merkez.last.finans;
     final mo = subeler.isEmpty ? 0.0 : _muhasebeliler().length / subeler.length;
-    return karVergisi(kar - zararDevri, kurumsal: muhasebe.kurumsal, endeks: endeks, muhasebeOrani: mo);
+    return (karVergisi(kar - zararDevri, kurumsal: muhasebe.kurumsal, endeks: endeks, muhasebeOrani: mo) * vergiKatsayisi).roundToDouble();
   }
 
   /// Bilanço: Oyun.deger'in bileşenleri. Eksi çıkan varlık borç tarafına, eksi kasa kredili mevduat borcuna yazılır;

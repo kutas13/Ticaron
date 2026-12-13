@@ -1988,14 +1988,14 @@ class Oyun extends ChangeNotifier {
     _basarimlariKontrolEt();
   }
 
-  /// Muhasebecisi olmayan dükkanlara, ayın cirosunun %3'ü kadar ceza.
+  /// Muhasebecisi olmayan dükkanlara, ayın cirosunun %1'i kadar ceza.
   void _denetim() => _kalemle('vergi', () {
     var ceza = 0.0;
     final muhasebeliler = _muhasebeliler();
     for (final s in subeler) {
       if (muhasebeliler.contains(s)) continue;
       final onceki = s.hesaplar.length > 1 ? s.hesaplar[s.hesaplar.length - 2].gelir : 0.0;
-      ceza += max(s.buAy.gelir, onceki) * 0.03;
+      ceza += max(s.buAy.gelir, onceki) * denetimCezaOrani;
     }
     ceza = ceza.roundToDouble();
     if (ceza <= 0) {
@@ -2116,7 +2116,7 @@ class Oyun extends ChangeNotifier {
     final kar = subeler.fold(0.0, (t, s) => t + s.buAy.net) + merkez.last.net - merkez.last.finans;
     final matrah = kar - zararDevri;
     if (matrah > 0) {
-      final vergi = karVergisi(matrah, kurumsal: muhasebe.kurumsal, endeks: endeks, muhasebeOrani: _muhasebeliler().length / subeler.length);
+      final vergi = (karVergisi(matrah, kurumsal: muhasebe.kurumsal, endeks: endeks, muhasebeOrani: _muhasebeliler().length / subeler.length) * vergiKatsayisi).roundToDouble();
       _nakit('vergi', -vergi);
       merkez.last.vergi += vergi;
       o.vergi = vergi;
