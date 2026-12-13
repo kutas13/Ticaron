@@ -159,15 +159,22 @@ void main() {
     expect(o.buAyToplam.maas, closeTo(o.subeler.fold(0.0, (t, x) => t + x.buAy.maas) + o.merkez.last.maas, 1e-6));
   });
 
-  test('maaş ödenemezse kadro dağılır (şube, merkez, fabrika); eski kural korunur', () {
+  test('maaş ödenemezse kadro kalır, maaş borca yazılır, para gelince ödenir', () {
     final o = yeni();
     ise(o, KadroYeri.sube(o.sube), 'kasiyer');
     ise(o, const KadroYeri.merkez(), 'finans');
     o.para = -o.banka.kmhLimiti(o.deger);
     o.sube.stok = 0;
     o.ilerle(aySuresi);
-    expect(o.sube.kadro, isEmpty);
-    expect(o.merkezKadro, isEmpty);
+    expect(o.sube.kadro, hasLength(1));
+    expect(o.merkezKadro, hasLength(1));
+    final borc = o.gecikenMaas;
+    expect(borc, greaterThan(0));
+    final (yeniOyun, _) = Oyun.yukle(o.kaydet(DateTime(2026)));
+    expect(yeniOyun.gecikenMaas, closeTo(borc, 1e-6));
+    o.para = 1e7;
+    o.ilerle(gunSuresi.toDouble());
+    expect(o.gecikenMaas, 0);
   });
 
   test('yetersiz personel: şube kapasitesi ve müşteri düşer, kadro tamamlanınca düzelir', () {

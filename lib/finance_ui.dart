@@ -56,6 +56,7 @@ class FinansSayfasi extends StatelessWidget {
           ]),
           const Divider(height: 22),
           Satir('Nakit', tl(o.para), renk: o.para >= 0 ? yazi1 : kirmizi, alt: o.para < 0 ? 'Kredili mevduat hesabı kullanılıyor (${yuzde(b.kmhFaizi)})' : null),
+          if (o.gecikenMaas > 0) Satir('Ödenmemiş maaş', '-${tl(o.gecikenMaas)}', renk: kirmizi, alt: 'Kasaya para girdikçe ödenir'),
           Satir('Mevduat', tl(b.mevduat)),
           Satir('Borsa ve fonlar', tl(bo.toplam)),
           Satir('Kredi borcu', '-${tl(b.toplamBorc)}', renk: b.toplamBorc > 0 ? kirmizi : soluk),
@@ -160,7 +161,7 @@ class FinansSayfasi extends StatelessWidget {
           ],
           const Divider(height: 24),
           Text('Kredili mevduat: kasa ${tl(b.kmhLimiti(o.deger))} eksiye kadar düşebilir, ${yuzde(b.kmhFaizi)} faiz işler. '
-              'Bu sınırı aşarsan maaşlar ödenmez, taksitler gecikir.', style: bilgiStili.copyWith(fontSize: 11.5)),
+              'Bu sınırı aşarsan maaşlar borca yazılır, taksitler gecikir.', style: bilgiStili.copyWith(fontSize: 11.5)),
         ]),
       ),
       GelismisBankaKarti(o),

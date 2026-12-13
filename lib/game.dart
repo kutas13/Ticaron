@@ -640,7 +640,7 @@ class Haber {
 class AySonu {
   final int ay;
   double kira = 0, maas = 0, fatura = 0, depo = 0, taksit = 0, faiz = 0, kdv = 0, vergi = 0, mevduatFaizi = 0;
-  int ayrilan = 0, geciken = 0;
+  int geciken = 0;
   String? karar;
   AySonu(this.ay);
   double get toplam => kira + maas + fatura + depo + taksit + faiz + kdv + vergi;
@@ -735,6 +735,25 @@ class Oyun extends ChangeNotifier {
 
   /// Meslek çalışanlarının (şoför, aşçı, usta) biriken, ayın 5'inde ödenecek maaşı.
   double maasBorcu = 0;
+
+  /// Kasa yetmediği için ödenemeyen maaş; çalışanlar ayrılmaz, kasaya para girdikçe ödenir.
+  double gecikenMaas = 0;
+
+  /// Maaşı kasadan öder; kredili hesap sınırını aşıyorsa borca yazar. Ödendiyse de borca yazıldıysa da gider sayılır.
+  void _maasOde(double m, double kmh) {
+    if (para - m >= -kmh) {
+      _nakit('personel', -m);
+    } else {
+      gecikenMaas += m;
+    }
+  }
+
+  void _gecikenMaasiOde() {
+    final t = min(gecikenMaas, max(0.0, para));
+    if (t <= 0) return;
+    _nakit('personel', -t);
+    gecikenMaas -= t;
+  }
   int _sonGun = 0;
 
   /// Her oyun gününde bir kaydedilen şirket değeri.
@@ -2014,6 +2033,7 @@ class Oyun extends ChangeNotifier {
     _kalemle('ihale', () => _ihaleGunu());
     _kalemle('distic', () => _disTicaretGunu());
     _kalemle('gayrimenkul', () => _gayrimenkulGunu());
+    _gecikenMaasiOde();
     _kalemle('personel', () => _ikGunu());
     _kurulGunu();
     _kalemle('pazarlama', () => _kmpGunu());
@@ -2078,19 +2098,13 @@ class Oyun extends ChangeNotifier {
       o.maas += maasBorcu;
       maasBorcu = 0;
     }
-    // Maaşı ödenemeyen dükkanın çalışanları ayrılır (kredili hesap sınırı aşılırsa).
+    final onceki = gecikenMaas;
     for (final s in subeler) {
       final m = aylikMaas(s);
       if (m <= 0) continue;
-      if (para - m >= -kmh) {
-        _nakit('personel', -m);
-        s.buAy.maas += m;
-        o.maas += m;
-      } else {
-        o.ayrilan += s.kadro.length;
-        s.kadro.clear();
-        s.ikYenile();
-      }
+      _maasOde(m, kmh);
+      s.buAy.maas += m;
+      o.maas += m;
     }
     _kalemle('personel', () => _ikBordro(o, kmh));
     for (final d in depolar) {
@@ -2098,6 +2112,9 @@ class Oyun extends ChangeNotifier {
       _nakit('personel', -m);
       merkez.last.maas += m;
       o.depo += m;
+    }
+    if (gecikenMaas > onceki) {
+      _haber('⚠️', 'Kasa maaşlara yetmedi: ${tl(gecikenMaas)} borç yazıldı. Çalışanlar işte; para gelince ödenecek.');
     }
   }
 
@@ -2274,7 +2291,7 @@ class Oyun extends ChangeNotifier {
         'basarim': kazanilan.toList(),
         'hedef': [for (final h in hedefler) h.toJson()],
         'kdv': [kdvHesaplanan, kdvIndirilecek, kdvDevreden],
-        'od': [maasAyi, kiraAyi, _odenen?.kira ?? 0, _odenen?.maas ?? 0, _odenen?.depo ?? 0, _odenen?.ayrilan ?? 0, maasBorcu],
+        'od': [maasAyi, kiraAyi, _odenen?.kira ?? 0, _odenen?.maas ?? 0, _odenen?.depo ?? 0, 0, maasBorcu],
         'zarar': zararDevri,
         ..._stokKaydi(),
         ..._fabrikaKaydi(),
@@ -2292,6 +2309,7 @@ class Oyun extends ChangeNotifier {
         ..._eticaretKaydi(),
         ..._riskKaydi(),
         'mh': muhasebe.toJson(),
+        if (gecikenMaas > 0) 'gm': gecikenMaas,
         'ek': [for (final h in ekstre) h.toJson()],
       });
 
@@ -2321,10 +2339,11 @@ class Oyun extends ChangeNotifier {
       ..viralOldu = j['viral'] ?? false
       ..zararDevri = sayi('zarar');
     o._sonGun = o.bugun;
+    if (j['gm'] case final num gm) o.gecikenMaas = gm.toDouble();
     if (j['ek'] case final List ek) {
       o.ekstre.addAll(ek.map(KasaHareketi.dene).nonNulls);
     }
-    if (j['od'] case [final int ma, final int ka, final num kr, final num ms, final num dp, final int ay_, final num borc]) {
+    if (j['od'] case [final int ma, final int ka, final num kr, final num ms, final num dp, int _, final num borc]) {
       o
         ..maasAyi = ma
         ..kiraAyi = ka
@@ -2333,8 +2352,7 @@ class Oyun extends ChangeNotifier {
         o._ayOzeti
           ..kira = kr.toDouble()
           ..maas = ms.toDouble()
-          ..depo = dp.toDouble()
-          ..ayrilan = ay_;
+          ..depo = dp.toDouble();
       }
     }
     // Eski kayıtlarda kasa, kaydın alındığı andan beri dolmuş sayılır.

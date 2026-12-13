@@ -52,14 +52,15 @@ void main() {
     expect(geri.subeler.map((s) => s.ad), ['Yıldız Market', 'Yıldız Market 2', 'Yıldız Market 3', 'Taze Bahçe']);
   });
 
-  test('işe alım ücretsiz; kredili hesap sınırı aşılırsa maaş ödenmez, çalışan ayrılır', () {
+  test('işe alım ücretsiz; kredili hesap sınırı aşılırsa maaş borca yazılır, çalışan kalır', () {
     final o = yeni()..para = 0;
     expect(o.iseAl(o.sube, calisanlar.first), isTrue);
     expect(o.para, 0);
     o.para = -o.banka.kmhLimiti(o.deger);
     o.sube.stok = 0;
     o.ilerle(aySuresi);
-    expect(o.sube.personel, isEmpty);
+    expect(o.sube.personel, isNotEmpty);
+    expect(o.gecikenMaas, greaterThan(0));
     expect(o.para, lessThan(0), reason: 'kira kredili hesaptan ödenir');
   });
 

@@ -708,30 +708,16 @@ extension PersonelYonetimi on Oyun {
   void _ikBordro(AySonu o, double kmh) {
     final m = merkezMaasi;
     if (m > 0) {
-      if (para - m >= -kmh) {
-        para -= m;
-        merkez.last.maas += m;
-        o.maas += m;
-      } else {
-        o.ayrilan += merkezKadro.length;
-        merkezKadro.clear();
-        _merkezIk = null;
-        _haber('⚠️', 'Merkez kadrosunun maaşı ödenemedi, yöneticiler ayrıldı.');
-      }
+      _maasOde(m, kmh);
+      merkez.last.maas += m;
+      o.maas += m;
     }
     for (final f in fabrikalar) {
       final x = fabrikaKadroMaasi(f);
       if (x <= 0) continue;
-      if (para - x >= -kmh) {
-        para -= x;
-        merkez.last.maas += x;
-        o.maas += x;
-      } else {
-        o.ayrilan += f.kadro.length;
-        f.kadro.clear();
-        f.ikYenile();
-        _haber('⚠️', '${f.ad}: yönetici ve usta maaşları ödenemedi, ayrıldılar.');
-      }
+      _maasOde(x, kmh);
+      merkez.last.maas += x;
+      o.maas += x;
     }
   }
 

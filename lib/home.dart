@@ -80,11 +80,11 @@ class _AnaEkranState extends State<AnaEkran> with SingleTickerProviderStateMixin
       if (!mounted) return;
       Ses.ayBitti();
       final ek = [
-        if (x.ayrilan > 0) 'Maaşı ödenemeyen ${x.ayrilan} çalışan ayrıldı.',
+        if (widget.oyun.gecikenMaas > 0) 'Ödenmemiş maaş borcu: ${tl(widget.oyun.gecikenMaas)}.',
         if (x.geciken > 0) '${x.geciken} kredi taksiti gecikti!',
       ].join(' ');
       bildir(context, '30 dakikalık ödemeler yapıldı. Kira, maaş, fatura, vergi ve taksitler: ${tl(x.toplam)}. $ek',
-          ikon: Icons.event_available_rounded, renk: x.ayrilan > 0 || x.geciken > 0 ? kirmizi : altin);
+          ikon: Icons.event_available_rounded, renk: widget.oyun.gecikenMaas > 0 || x.geciken > 0 ? kirmizi : altin);
     };
     o.olayBasladi = (x) {
       if (!mounted) return;
