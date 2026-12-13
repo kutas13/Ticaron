@@ -37,7 +37,7 @@ const ikinciSubeIndirimi = 0.7;
 const ileriEkranDegeri = 1500000.0;
 
 /// Her yeni şube bir öncekinden bu kat pahalıdır; arka arkaya şube açılamasın.
-const subeZamKatsayisi = 1.7;
+const subeZamKatsayisi = 1.35;
 const temelBuyutme = 220000.0;
 
 const depoAcilisUcreti = 250000.0;

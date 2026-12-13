@@ -71,6 +71,29 @@ class HaberSeridi extends StatelessWidget {
       );
 }
 
+const _kagit = Color(0xFFF6F1E3), _murekkep = Color(0xFF1F1B16), _soluk = Color(0xFF6E665A), _vurgu = Color(0xFF8A1C1C);
+
+TextStyle _serif(double boyut, {FontWeight kalinlik = FontWeight.w400, Color renk = _murekkep, double yukseklik = 1.3, double aralik = 0}) => TextStyle(
+    fontFamily: 'Georgia',
+    fontFamilyFallback: const ['Times New Roman', 'serif'],
+    fontSize: boyut,
+    fontWeight: kalinlik,
+    color: renk,
+    height: yukseklik,
+    letterSpacing: aralik);
+
+const _aylar = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const _gunler = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+
+String gazeteTarihi(DateTime t) => '${t.day} ${_aylar[t.month - 1]} ${t.year} ${_gunler[t.weekday - 1]}';
+
+String haberBolumu(String tur) => switch (tur) {
+      'sube' => 'YENİ AÇILIŞ',
+      'yildiz' => 'YILDIZLAR',
+      _ => 'EKONOMİ',
+    };
+
+/// Oyuncu haberleri, gazete sayfası görünümünde.
 class HaberSayfasi extends StatefulWidget {
   const HaberSayfasi({super.key});
 
@@ -87,7 +110,7 @@ class _HaberSayfasiState extends State<HaberSayfasi> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: zemin,
+        backgroundColor: _kagit,
         appBar: AppBar(title: const Text('Haberler'), backgroundColor: kontur, foregroundColor: Colors.white),
         body: RefreshIndicator(
           onRefresh: () => HaberServisi.yenile(zorla: true),
@@ -96,35 +119,79 @@ class _HaberSayfasiState extends State<HaberSayfasi> {
             builder: (context, hata, _) => ValueListenableBuilder<List<OyuncuHaberi>>(
               valueListenable: HaberServisi.liste,
               builder: (context, l, _) => ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 32), children: [
-                const Text('Diğer patronlar ne yapıyor?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text('Yeni dükkanlar, değer atlamaları ve yıldızlar. Sen de büyüdükçe burada yer alırsın.', style: bilgiStili),
-                const SizedBox(height: 14),
+                ..._baslik(),
                 if (l.isEmpty)
-                  Kutu(
-                    child: Text(hata ? 'Haberler şu an alınamıyor. İnternetini kontrol et.' : 'Henüz haber yok. İlk haber senden gelsin: yeni bir dükkan aç!',
-                        style: bilgiStili),
-                  ),
-                for (final h in l)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Kutu(
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Simge(haberIkonu(h.tur), renk: altin, boyut: 38),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(h.metin, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.35)),
-                            const SizedBox(height: 3),
-                            Text(haberZamani(h.zaman), style: bilgiStili.copyWith(fontSize: 11.5)),
-                          ]),
-                        ),
+                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    child: Text(hata ? 'Haberler şu an alınamıyor. İnternetini kontrol et.' : 'Henüz haber yok. İlk manşet senden gelsin: yeni bir dükkan aç!',
+                        textAlign: TextAlign.center, style: _serif(16, renk: _soluk)),
+                  )
+                else ...[
+                  _manset(l.first),
+                  const _Cizgi(),
+                  // Kalan haberler iki sütun.
+                  for (var i = 1; i < l.length; i += 2) ...[
+                    IntrinsicHeight(
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Expanded(child: _sutunHaberi(l[i])),
+                        const VerticalDivider(width: 21, thickness: 0.8, color: _soluk),
+                        Expanded(child: i + 1 < l.length ? _sutunHaberi(l[i + 1]) : const SizedBox()),
                       ]),
                     ),
-                  ),
+                    const _Cizgi(),
+                  ],
+                ],
               ]),
             ),
           ),
         ),
       );
+
+  List<Widget> _baslik() => [
+        const Divider(height: 1, thickness: 3, color: _murekkep),
+        const SizedBox(height: 6),
+        FittedBox(child: Text('TİCARON GAZETESİ', style: _serif(32, kalinlik: FontWeight.w700, aralik: 1))),
+        Text('Piyasanın nabzı, patronların gündemi', textAlign: TextAlign.center, style: _serif(12, renk: _soluk).copyWith(fontStyle: FontStyle.italic)),
+        const SizedBox(height: 6),
+        const Divider(height: 1, thickness: 1, color: _murekkep),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Text(gazeteTarihi(DateTime.now()), textAlign: TextAlign.center, style: _serif(11.5, kalinlik: FontWeight.w700)),
+        ),
+        const Divider(height: 1, thickness: 3, color: _murekkep),
+        const SizedBox(height: 14),
+      ];
+
+  Widget _manset(OyuncuHaberi h) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('MANŞET • ${haberBolumu(h.tur)}', textAlign: TextAlign.center, style: _serif(11, kalinlik: FontWeight.w700, renk: _vurgu, aralik: 2)),
+        const SizedBox(height: 8),
+        Text(h.metin, textAlign: TextAlign.center, style: _serif(25, kalinlik: FontWeight.w700, yukseklik: 1.2)),
+        const SizedBox(height: 12),
+        Container(
+          height: 120,
+          decoration: BoxDecoration(color: const Color(0xFFE6DEC8), border: Border.all(color: _murekkep, width: 1)),
+          child: Icon(haberIkonu(h.tur), size: 68, color: _murekkep.withValues(alpha: 0.75)),
+        ),
+        const SizedBox(height: 6),
+        Text(haberZamani(h.zaman), style: _serif(11, renk: _soluk).copyWith(fontStyle: FontStyle.italic)),
+      ]);
+
+  Widget _sutunHaberi(OyuncuHaberi h) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(haberIkonu(h.tur), size: 14, color: _vurgu),
+          const SizedBox(width: 4),
+          Expanded(child: Text(haberBolumu(h.tur), style: _serif(10, kalinlik: FontWeight.w700, renk: _vurgu, aralik: 1))),
+        ]),
+        const SizedBox(height: 5),
+        Text(h.metin, style: _serif(14, kalinlik: FontWeight.w700)),
+        const SizedBox(height: 5),
+        Text(haberZamani(h.zaman), style: _serif(10.5, renk: _soluk).copyWith(fontStyle: FontStyle.italic)),
+      ]);
+}
+
+class _Cizgi extends StatelessWidget {
+  const _Cizgi();
+
+  @override
+  Widget build(BuildContext context) => const Divider(height: 24, thickness: 0.8, color: _soluk);
 }

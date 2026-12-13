@@ -369,7 +369,7 @@ class HaritaPainter extends CustomPainter {
 Il ilBul_(int plaka) => ilBul(plaka);
 
 /// Dokunulan ili seçen Türkiye haritası.
-class TurkiyeHaritasi extends StatelessWidget {
+class TurkiyeHaritasi extends StatefulWidget {
   final int? secili;
   final Set<int> subeli, fabrikali;
   final List<HaritaIsareti> ekler;
@@ -377,6 +377,43 @@ class TurkiyeHaritasi extends StatelessWidget {
   final ValueChanged<Il> onSec;
   const TurkiyeHaritasi(
       {super.key, this.secili, this.subeli = const {}, this.fabrikali = const {}, this.ekler = const [], this.firsat, required this.onSec});
+
+  @override
+  State<TurkiyeHaritasi> createState() => _TurkiyeHaritasiState();
+}
+
+class _TurkiyeHaritasiState extends State<TurkiyeHaritasi> {
+  static const _enCok = 6.0;
+  final _donusum = TransformationController();
+  Size _boyut = Size.zero;
+
+  double get _olcek => _donusum.value.getMaxScaleOnAxis();
+
+  @override
+  void dispose() {
+    _donusum.dispose();
+    super.dispose();
+  }
+
+  /// Haritanın ortasını koruyarak yakınlaştırır ya da uzaklaştırır.
+  void _yakinlas(double kat) {
+    final yeni = (_olcek * kat).clamp(1.0, _enCok);
+    final orta = _boyut.center(Offset.zero);
+    final nokta = _donusum.toScene(orta);
+    double sinirla(double v, double boy) => v.clamp(boy * (1 - yeni), 0.0);
+    setState(() => _donusum.value = Matrix4.identity()
+      ..setEntry(0, 0, yeni)
+      ..setEntry(1, 1, yeni)
+      ..setEntry(0, 3, sinirla(orta.dx - nokta.dx * yeni, _boyut.width))
+      ..setEntry(1, 3, sinirla(orta.dy - nokta.dy * yeni, _boyut.height)));
+  }
+
+  Widget _dugme(IconData ikon, String ad, double kat) => IconButton.filledTonal(
+        visualDensity: VisualDensity.compact,
+        tooltip: ad,
+        onPressed: () => _yakinlas(kat),
+        icon: Icon(ikon),
+      );
 
   @override
   Widget build(BuildContext context) => Container(
@@ -390,19 +427,37 @@ class TurkiyeHaritasi extends StatelessWidget {
           border: Border.all(color: cizgi),
           boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 8))],
         ),
-        padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
-        child: AspectRatio(
-          aspectRatio: haritaOrani,
-          child: LayoutBuilder(builder: (context, b) {
-            final s = Size(b.maxWidth, b.maxHeight);
-            return Semantics(
-              label: 'Türkiye haritası. Bir ile dokun.',
-              child: GestureDetector(
-                onTapUp: (d) => onSec(HaritaPainter.ilBul(d.localPosition, s)),
-                child: CustomPaint(size: s, painter: HaritaPainter(secili: secili, subeli: subeli, fabrikali: fabrikali, ekler: ekler, firsat: firsat)),
-              ),
-            );
-          }),
-        ),
+        padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
+        child: Column(children: [
+          AspectRatio(
+            aspectRatio: haritaOrani,
+            child: LayoutBuilder(builder: (context, b) {
+              final s = _boyut = Size(b.maxWidth, b.maxHeight);
+              return Semantics(
+                label: 'Türkiye haritası. Bir ile dokun.',
+                child: ClipRect(
+                  child: InteractiveViewer(
+                    transformationController: _donusum,
+                    maxScale: _enCok,
+                    // Yakınlaştırılmamışken sayfa kaydırması haritaya takılmasın.
+                    panEnabled: _olcek > 1.01,
+                    onInteractionEnd: (_) => setState(() {}),
+                    child: GestureDetector(
+                      onTapUp: (d) => widget.onSec(HaritaPainter.ilBul(d.localPosition, s)),
+                      child: CustomPaint(
+                          size: s,
+                          painter: HaritaPainter(secili: widget.secili, subeli: widget.subeli, fabrikali: widget.fabrikali, ekler: widget.ekler, firsat: widget.firsat)),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            _dugme(Icons.remove_rounded, 'Uzaklaştır', 1 / 1.6),
+            const SizedBox(width: 8),
+            _dugme(Icons.add_rounded, 'Yakınlaştır', 1.6),
+          ]),
+        ]),
       );
 }

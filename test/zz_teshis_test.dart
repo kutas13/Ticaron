@@ -1,33 +1,37 @@
-// ignore_for_file: avoid_print
-import 'dart:math';
+import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ticaron/data.dart';
-import 'package:ticaron/game.dart';
-import 'package:ticaron/sound.dart';
+import 'package:ticaron/online.dart';
+import 'package:ticaron/player_news_ui.dart';
+
+Future<void> font(String aile, String yol) async {
+  final b = File(yol).readAsBytesSync();
+  await (FontLoader(aile)..addFont(Future.value(ByteData.sublistView(b)))).load();
+}
 
 void main() {
-  setUp(() => Ses.etkin = false);
-  test('her meslek: 5 saat kapali', () {
-    String f(double v) => v.round().toString();
-    for (final m in [for (final s in sektorler) ...s.meslekler]) {
-      try {
-        final o = Oyun.yeni('Deneme', 0, m, ilBul(34), 'Test', rastgele: Random(4))..sadeMod = true;
-        o.ilerle(60);
-        final (y, _) = Oyun.yukle(o.kaydet(DateTime.now()));
-        final d0 = y.deger, p0 = y.para, k0 = y.aylikKar;
-        final r = y.cevrimdisi(const Duration(hours: 5));
-        final nakit = NakitDefteri();
-        for (final a in y.muhasebe.aylar) {
-          nakit.ekle(a.nakit);
-        }
-        print('TESHIS ${m.ad} | deger ${f(d0)} > ${f(y.deger)} para ${f(p0)} > ${f(y.para)} tahminiKar ${f(k0)} > ${f(y.aylikKar)} stok ${f(y.sube.stok.toDouble())} satis ${f(y.toplamSatis)} ay ${y.ay} rapor ${r.paraFarki.round()}');
-        if (y.deger < d0 * 1.3) {
-          print('TESHIS   ${m.ad} KOTU nakit ${{for (final k in nakit.kalemler) k: nakit.net(k).round()}}');
-        }
-      } catch (e, s) {
-        print('TESHIS ${m.ad} HATA $e ${s.toString().split('\n').take(3).join(' / ')}');
-      }
-    }
+  testWidgets('goruntu', (t) async {
+    await t.runAsync(() async {
+      await font('Georgia', '/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf');
+      await font('MaterialIcons', '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+      await font('Roboto', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf');
+    });
+    t.view.physicalSize = const Size(780, 1600);
+    t.view.devicePixelRatio = 2;
+    await t.pumpWidget(const MaterialApp(debugShowCheckedModeBanner: false, home: HaberSayfasi()));
+    await t.pump(const Duration(milliseconds: 100));
+    final simdi = DateTime.now();
+    HaberServisi.liste.value = [
+      OyuncuHaberi(1, 'sube', 'KTS şirketi Bursa ilinde yeni bir kafe açtı.', simdi),
+      OyuncuHaberi(2, 'yildiz', 'SİMUTRA ilk franchise yıldızını kazandı.', simdi),
+      OyuncuHaberi(3, 'deger', 'Yıldız Market değeri 10 milyon lirayı aştı.', simdi),
+      OyuncuHaberi(4, 'sube', 'KTS şirketi İzmir ilinde yeni bir market açtı.', simdi),
+      OyuncuHaberi(5, 'deger', 'Demir Holding 50 milyon liralık değere ulaştı.', simdi),
+    ];
+    await t.pump(const Duration(milliseconds: 500));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('gazete.png'));
   });
 }

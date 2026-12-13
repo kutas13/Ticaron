@@ -11,4 +11,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test -r expanded test/zz_teshis_test.dart
+      - run: flutter test --update-goldens test/zz_teshis_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gazete
+          path: test/gazete.png

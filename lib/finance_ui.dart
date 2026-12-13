@@ -7,6 +7,7 @@ import 'accounting_ui.dart';
 import 'banking_ui.dart';
 import 'charts.dart';
 import 'data.dart';
+import 'economy.dart';
 import 'franchise_ui.dart';
 import 'game.dart';
 import 'logistics_ui.dart' show tlKurus;
@@ -114,6 +115,22 @@ class FinansSayfasi extends StatelessWidget {
                   if (k.gecikme > 0) Text('${k.gecikme} taksit gecikti', style: bilgiStili.copyWith(fontSize: 11.5, color: kirmizi)),
                   const SizedBox(height: 6),
                   Ilerleme(1 - k.kalanAy / k.vade, renk: mor, kalinlik: 5),
+                  const SizedBox(height: 6),
+                  // Bu ayın taksidi elle ödendiyse sıradaki çekim bir ay sonraya kalır.
+                  Text('Otomatik çekim: ${sureYazi(aySuresi - o.aydaGecen + (k.odenenAy == o.ay ? aySuresi : 0))} sonra',
+                      style: bilgiStili.copyWith(fontSize: 11.5)),
+                  if (k.odenenAy != o.ay && o.para < k.taksit)
+                    Text('Taksit için kasada ${tl(k.taksit - o.para)} eksik.', style: bilgiStili.copyWith(fontSize: 11.5, color: kirmizi)),
+                  TextButton(
+                    onPressed: k.odenenAy == o.ay || o.para < k.taksit
+                        ? null
+                        : () {
+                            if (o.krediTaksitiOde(k)) {
+                              bildir(context, 'Taksit ödendi: ${tl(k.taksit)}', ikon: Icons.check_circle_rounded, renk: yesil);
+                            }
+                          },
+                    child: Text(k.odenenAy == o.ay ? 'Bu ay ödendi' : 'Taksit öde (${tl(k.taksit)})'),
+                  ),
                 ]),
               ),
               const SizedBox(width: 10),

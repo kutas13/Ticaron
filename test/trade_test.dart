@@ -484,6 +484,8 @@ void main() {
     addTearDown(t.view.reset);
     final yeni = Oyun.yeni('Deneme', 0, meslekBul('Bakkal'), ilBul(34), 'Yıldız Market', rastgele: Random(3));
     await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: Scaffold(body: LojistikSayfasi(yeni))));
+    await t.tap(find.text('DİĞER İŞLEMLER'));
+    await t.pump();
     expect(find.byType(TicaretGirisi), findsOneWidget);
     expect(find.text('Ticaret pazarı'), findsNothing);
 

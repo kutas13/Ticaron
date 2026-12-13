@@ -636,7 +636,10 @@ class CevrimdisiRapor {
 
   /// Oyuncu sınırdan uzun süre yoktu; fazlası çalışmadı.
   final bool sinirlandi;
-  const CevrimdisiRapor(this.gun, this.ciro, this.paraFarki, this.degerFarki, this.ay, this.siparis, {this.sinirlandi = false});
+  const CevrimdisiRapor(this.gun, this.ciro, this.paraFarki, this.degerFarki, this.ay, this.siparis, {this.sinirlandi = false, this.nakit});
+
+  /// Kalem kalem para girişi ve çıkışı.
+  final NakitDefteri? nakit;
 }
 
 /// Üst üste girilen günlere göre günlük ödül.
@@ -661,9 +664,15 @@ class Oyun extends ChangeNotifier {
   double get para => _para;
   set para(double v) {
     final d = v - _para;
-    if (d != 0) muhasebe.defter.kaydet(_kalem, d);
+    if (d != 0) {
+      muhasebe.defter.kaydet(_kalem, d);
+      _izlenen?.kaydet(_kalem, d);
+    }
     _para = v;
   }
+
+  /// Oyuncu yokken olan nakit hareketleri (açılış özeti için).
+  NakitDefteri? _izlenen;
 
   /// Nakit defterinin o anki kalemi; [_kalemle] ile kapsamlı değişir.
   String _kalem = 'diger';
@@ -2110,17 +2119,23 @@ class Oyun extends ChangeNotifier {
     olayBasladi = null;
     basarimKazanildi = null;
     var kalan = sn;
+    final hareket = NakitDefteri();
+    _izlenen = hareket;
     while (kalan > 0) {
       final x = min(1.0, kalan);
       _adim(x);
       kalan -= x;
     }
+    // Güvence (sade mod): oyuncu yokken şirket değeri düşmez; açık kalan fark kasaya eklenir.
+    if (sadeMod && deger < d) _nakit('diger', d - deger);
+    _izlenen = null;
     satisOldu = b1;
     ayBitti = b2;
     olayBasladi = b3;
     basarimKazanildi = b4;
     notifyListeners();
-    return CevrimdisiRapor(sn / gunSuresi, toplamSatis - ciro, para - p, deger - d, ay - a, siparisSayisi - s, sinirlandi: sadeMod && gecen.inSeconds > sinir);
+    return CevrimdisiRapor(sn / gunSuresi, toplamSatis - ciro, para - p, deger - d, ay - a, siparisSayisi - s,
+        sinirlandi: sadeMod && gecen.inSeconds > sinir, nakit: hareket);
   }
 
   // --- Kayıt ---
