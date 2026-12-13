@@ -70,6 +70,7 @@ void main() {
     o.ilerle(aySuresi);
     expect(o.banka.krediler.first.kalanAy, kalanAy - 1, reason: 'sonraki ay normal çekilir');
     final fakir = yeni()..para = 1e6;
+    fakir.merkez.last.gelir = 1e8;
     fakir.krediCek(500000, 12);
     fakir.para = 10;
     expect(fakir.krediTaksitiOde(fakir.banka.krediler.first), isFalse);
