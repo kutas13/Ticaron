@@ -2245,22 +2245,8 @@ class Oyun extends ChangeNotifier {
 
   static const surum = 3;
 
-  /// Herkesin baştan başladığı sezon; bundan eski kayıtlar açılmaz (supabase/yeni_sezon.sql ile birlikte).
-  static const sezon = 2;
-
-  /// Kayıt geçerli bir JSON ama önceki sezondan kalma.
-  static bool eskiSezon(String veri) {
-    try {
-      final j = jsonDecode(veri);
-      return j is Map && ((j['sz'] as num?) ?? 1) < sezon;
-    } on FormatException {
-      return false;
-    }
-  }
-
   String kaydet(DateTime simdi) => jsonEncode({
         'surum': surum,
-        'sz': sezon,
         'ad': sirketAdi,
         'logo': logo,
         'para': para,

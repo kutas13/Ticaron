@@ -137,8 +137,7 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
   Future<void> _esitle() async {
     await Kimlik.esitle();
     try {
-      var bulut = await Online.bulutKaydiniGetir();
-      if (bulut != null && Oyun.eskiSezon(bulut)) bulut = null;
+      final bulut = await Online.bulutKaydiniGetir();
       final p = await SharedPreferences.getInstance();
       if (!mounted) return;
       if (bulut != null) {
@@ -223,12 +222,6 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     final veri = p.getString(_anahtar);
     final sahibi = p.getString(_hesapAnahtari);
     final baskasinin = Online.girisYapildi && sahibi != null && sahibi != Online.kullanici?.id;
-    if (veri != null && Oyun.eskiSezon(veri)) {
-      await p.remove(_anahtar);
-      await p.remove(_hesapAnahtari);
-      await p.remove(_gonderimAnahtari);
-      return false;
-    }
     if (veri == null || baskasinin || !mounted) return false;
     if (oyun != null) return true;
     try {
