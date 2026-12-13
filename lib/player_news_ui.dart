@@ -110,7 +110,8 @@ class _HaberSayfasiState extends State<HaberSayfasi> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: _kagit,
-        appBar: AppBar(title: const Text('Haberler'), backgroundColor: kontur, foregroundColor: Colors.white),
+        appBar: AppBar(
+            title: const Text('Haberler', style: TextStyle(color: Colors.white)), backgroundColor: kontur, foregroundColor: Colors.white),
         body: RefreshIndicator(
           onRefresh: () => HaberServisi.yenile(zorla: true),
           child: ValueListenableBuilder<bool>(

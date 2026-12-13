@@ -739,6 +739,10 @@ class Oyun extends ChangeNotifier {
   /// Kasa yetmediği için ödenemeyen maaş; çalışanlar ayrılmaz, kasaya para girdikçe ödenir.
   double gecikenMaas = 0;
 
+  /// Seviye atlama ve dükkan yükseltme hızı; [hizBazi] hız verildiği andaki puan.
+  double hiz = 1;
+  int? hizBazi;
+
   /// Maaşı kasadan öder; kredili hesap sınırını aşıyorsa borca yazar. Ödendiyse de borca yazıldıysa da gider sayılır.
   void _maasOde(double m, double kmh) {
     if (para - m >= -kmh) {
@@ -2321,6 +2325,7 @@ class Oyun extends ChangeNotifier {
         ..._riskKaydi(),
         'mh': muhasebe.toJson(),
         if (gecikenMaas > 0) 'gm': gecikenMaas,
+        if (hizBazi != null) 'hz': [hiz, hizBazi],
         'ek': [for (final h in ekstre) h.toJson()],
       });
 
@@ -2351,6 +2356,11 @@ class Oyun extends ChangeNotifier {
       ..zararDevri = sayi('zarar');
     o._sonGun = o.bugun;
     if (j['gm'] case final num gm) o.gecikenMaas = gm.toDouble();
+    if (j['hz'] case [final num h, final int baz]) {
+      o
+        ..hiz = h.toDouble()
+        ..hizBazi = baz;
+    }
     if (j['ek'] case final List ek) {
       o.ekstre.addAll(ek.map(KasaHareketi.dene).nonNulls);
     }

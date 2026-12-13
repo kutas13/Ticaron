@@ -90,7 +90,19 @@ extension GunlukSistem on Oyun {
   // --- Patron seviyesi ---
 
   /// Deneyim puanı yapılan işlerden hesaplanır; ayrıca saklanmaz.
-  int get xp =>
+  int get xp {
+    final ham = _hamXp, baz = hizBazi;
+    return hiz == 1 || baz == null ? ham : ham + ((ham - baz) * (hiz - 1)).floor();
+  }
+
+  /// Oyuncuya özel hız (sunucudaki profiles.hiz). Yalnız bundan sonra kazanılan puan çarpılır.
+  void hizAyarla(double h) {
+    if (h == hiz || h <= 0) return;
+    hiz = h;
+    if (h != 1) hizBazi ??= _hamXp;
+  }
+
+  int get _hamXp =>
       kaliciXp +
       siparisSayisi * 10 +
       kasaSayisi * 20 +
@@ -113,7 +125,7 @@ extension GunlukSistem on Oyun {
   double ilAcmaSuresi() => min(10800.0, 300.0 * pow(2, max(0, acikIller.length - 1) + ilAciliyor.length));
 
   /// Bir dükkanın bir üst seviyeye yükselme süresi (saniye): 2 dk, 10 dk, 30 dk, 1 sa, 2 sa, sonra 4 sa.
-  double yukseltmeSuresi(Sube s) => const [120.0, 600.0, 1800.0, 3600.0, 7200.0][min(s.seviye - 1, 4)] * (s.seviye > 5 ? 2 : 1);
+  double yukseltmeSuresi(Sube s) => const [120.0, 600.0, 1800.0, 3600.0, 7200.0][min(s.seviye - 1, 4)] * (s.seviye > 5 ? 2 : 1) / hiz;
 
   /// İlin açılması başladı ya da sürüyor mu.
   bool ilAciliyorMu(Il il) => ilAciliyor.containsKey(il.plaka);

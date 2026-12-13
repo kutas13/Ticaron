@@ -227,6 +227,7 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     try {
       final (o, zaman) = Oyun.yukle(veri);
       final gecen = DateTime.now().difference(zaman);
+      o.hizAyarla(Kimlik.hiz);
       final rapor = o.cevrimdisi(o.cevrimdisiSuresi(gecen));
       _baslat(o);
       if (gecen.inMinutes >= 1) {
@@ -281,6 +282,7 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
       final simdi = DateTime.now();
       final gecen = simdi.difference(_son);
       _son = simdi;
+      o.hizAyarla(Kimlik.hiz);
       // Uygulama uyuduysa aradaki süre çevrimdışı kazanç olarak işlenir.
       if (gecen.inSeconds > 5) {
         final rapor = o.cevrimdisi(o.cevrimdisiSuresi(gecen));

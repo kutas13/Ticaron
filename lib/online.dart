@@ -50,6 +50,10 @@ class Kimlik {
   static const _harfler = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   static final kod = ValueNotifier<String>('');
 
+  /// Sunucunun bu oyuncuya verdiği hız (supabase/hiz.sql); yoksa 1.
+  static double hiz = 1;
+  static const _hizAnahtari = 'ticaron_hiz';
+
   static String uret([Random? r]) {
     final x = r ?? Random.secure();
     return 'TC-${List.generate(8, (_) => _harfler[x.nextInt(_harfler.length)]).join()}';
@@ -63,6 +67,7 @@ class Kimlik {
       await p.setString(_anahtar, k);
     }
     kod.value = k;
+    hiz = p.getDouble(_hizAnahtari) ?? 1;
   }
 
   /// Eski ID'yi bırakıp yenisini alır; giriş yapılmışsa sunucudaki ilerleme de silinir.
@@ -84,6 +89,12 @@ class Kimlik {
       await p.setString(_anahtar, k);
     } catch (e) {
       debugPrint('Oyuncu ID eşitlenemedi: $e');
+    }
+    try {
+      hiz = await Online.hizim();
+      await (await SharedPreferences.getInstance()).setDouble(_hizAnahtari, hiz);
+    } catch (e) {
+      debugPrint('Hız alınamadı: $e');
     }
   }
 }
@@ -210,6 +221,13 @@ class Online {
 
   static Future<void> cikis() async {
     if (_hazir) await _db.auth.signOut();
+  }
+
+  static Future<double> hizim() async {
+    final u = kullanici;
+    if (u == null) return 1;
+    final satir = await _db.from('profiles').select('hiz').eq('user_id', u.id).maybeSingle();
+    return (satir?['hiz'] as num?)?.toDouble() ?? 1;
   }
 
   static Future<String?> bulutKaydiniGetir() async {
