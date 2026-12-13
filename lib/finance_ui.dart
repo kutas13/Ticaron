@@ -7,6 +7,7 @@ import 'accounting_ui.dart';
 import 'banking_ui.dart';
 import 'charts.dart';
 import 'data.dart';
+import 'accounting.dart';
 import 'economy.dart';
 import 'franchise_ui.dart';
 import 'game.dart';
@@ -32,6 +33,8 @@ class FinansSayfasi extends StatelessWidget {
     return ListView(padding: sayfaBoslugu, children: [
       const Text('Finans', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
       const Text('Banka, borsa ve fonlar. Faizler yıllıktır.', style: bilgiStili),
+      const SizedBox(height: 12),
+      EkstreKarti(o),
       const SizedBox(height: 12),
       Kutu(
         child: Column(children: [
@@ -522,6 +525,82 @@ class GelirTablosu extends StatelessWidget {
         Satir('Net kâr', isaretli(h.net, tl), kalin: true, renk: h.net >= 0 ? yesil : kirmizi),
         Satir('Ödenecek KDV (tahmini)', tl(o.kdvTahmini), renk: turuncu, alt: 'Satıştaki KDV eksi alışlarda ödenen KDV'),
         Satir('Kâr vergisi (tahmini)', tl(o.karVergisiTahmini), renk: turuncu, alt: o.vergiTuruAdi),
+      ]),
+    );
+  }
+}
+
+/// Kasanın anlık değişimi: son hareketler; tamamı alttan açılır.
+class EkstreKarti extends StatelessWidget {
+  final Oyun o;
+  const EkstreKarti(this.o, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = o.ekstre.reversed.where((h) => h.tutar.abs() >= 0.5);
+    return Kutu(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Baslik(Icons.receipt_long_rounded, 'Kasa ekstresi',
+            alt: 'Anlık hareketler',
+            sag: Text(tl(o.para), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, fontFeatures: rakam, color: o.para < 0 ? kirmizi : yazi1))),
+        const SizedBox(height: 6),
+        if (l.isEmpty) const Text('Henüz hareket yok.', style: bilgiStili),
+        for (final h in l.take(6)) _HareketSatiri(h),
+        if (l.length > 6)
+          TextButton(
+            onPressed: () => alttanAc(context, (_) => _TumEkstre(o)),
+            child: const Text('Tüm hareketler'),
+          ),
+      ]),
+    );
+  }
+}
+
+class _TumEkstre extends StatelessWidget {
+  final Oyun o;
+  const _TumEkstre(this.o);
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.75,
+        child: ListenableBuilder(
+          listenable: o,
+          builder: (context, _) {
+            final l = o.ekstre.reversed.where((h) => h.tutar.abs() >= 0.5).toList();
+            return ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              itemCount: l.length,
+              itemBuilder: (_, i) => _HareketSatiri(l[i]),
+            );
+          },
+        ),
+      );
+}
+
+class _HareketSatiri extends StatelessWidget {
+  final KasaHareketi h;
+  const _HareketSatiri(this.h);
+
+  @override
+  Widget build(BuildContext context) {
+    final gelir = h.tutar > 0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(children: [
+        Icon(gelir ? Icons.south_west_rounded : Icons.north_east_rounded, size: 18, color: gelir ? yesil : kirmizi),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(h.ad, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            Text('${h.ay}. ay ${h.gun}. gün', style: const TextStyle(color: soluk, fontSize: 11)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('${gelir ? '+' : '-'}${tl(h.tutar.abs())}',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: gelir ? yesil : kirmizi, fontFeatures: rakam)),
+          Text('Kasa ${tl(h.bakiye)}', style: const TextStyle(color: soluk, fontSize: 11, fontFeatures: rakam)),
+        ]),
       ]),
     );
   }

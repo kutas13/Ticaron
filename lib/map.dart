@@ -119,6 +119,9 @@ class HaritaIsareti {
   const HaritaIsareti(this.iller, this.renk, {this.sekil = 0});
 }
 
+/// Açılmış ama henüz şube olmayan il.
+const acikIlRengi = Color(0xFF2E86D1);
+
 class HaritaPainter extends CustomPainter {
   final int? secili;
   final Set<int> subeli;
@@ -131,7 +134,10 @@ class HaritaPainter extends CustomPainter {
 
   /// Doluysa iller 0-100 fırsat skoruna göre kırmızıdan yeşile boyanır.
   final Map<int, double>? firsat;
-  HaritaPainter({this.secili, this.subeli = const {}, this.fabrikali = const {}, this.ekler = const [], this.firsat});
+
+  /// Oyuncunun açtığı iller (ayrı renkte).
+  final Set<int> acikIller;
+  HaritaPainter({this.acikIller = const {}, this.secili, this.subeli = const {}, this.fabrikali = const {}, this.ekler = const [], this.firsat});
 
   static Offset konum(Il il, Size s) => _Olcek(s).uygula(_duz([il.boylam, il.enlem]));
 
@@ -192,7 +198,7 @@ class HaritaPainter extends CustomPainter {
           ? _firsatRengi(skor)
           : bende
               ? Color.lerp(yesil, const Color(0xFF1C8F6A), 0.35)!
-              : Color.lerp(ton, Colors.white, (il.plaka * 37 % 10) / 160)!;
+              : Color.lerp(acikIller.contains(il.plaka) ? acikIlRengi : ton, Colors.white, (il.plaka * 37 % 10) / 160)!;
       for (final p in _bolgeler[il.plaka]!) {
         final yol = o.yol(p);
         if (sec) {
@@ -362,6 +368,7 @@ class HaritaPainter extends CustomPainter {
       o.subeli.length != subeli.length ||
       o.fabrikali.length != fabrikali.length ||
       !identical(o.firsat, firsat) ||
+      o.acikIller.length != acikIller.length ||
       o.ekler.length != ekler.length ||
       [for (final k in o.ekler) k.iller.length].toString() != [for (final k in ekler) k.iller.length].toString();
 }
@@ -375,8 +382,9 @@ class TurkiyeHaritasi extends StatefulWidget {
   final List<HaritaIsareti> ekler;
   final Map<int, double>? firsat;
   final ValueChanged<Il> onSec;
+  final Set<int> acikIller;
   const TurkiyeHaritasi(
-      {super.key, this.secili, this.subeli = const {}, this.fabrikali = const {}, this.ekler = const [], this.firsat, required this.onSec});
+      {super.key, this.acikIller = const {}, this.secili, this.subeli = const {}, this.fabrikali = const {}, this.ekler = const [], this.firsat, required this.onSec});
 
   @override
   State<TurkiyeHaritasi> createState() => _TurkiyeHaritasiState();
@@ -446,7 +454,7 @@ class _TurkiyeHaritasiState extends State<TurkiyeHaritasi> {
                       onTapUp: (d) => widget.onSec(HaritaPainter.ilBul(d.localPosition, s)),
                       child: CustomPaint(
                           size: s,
-                          painter: HaritaPainter(secili: widget.secili, subeli: widget.subeli, fabrikali: widget.fabrikali, ekler: widget.ekler, firsat: widget.firsat)),
+                          painter: HaritaPainter(acikIller: widget.acikIller, secili: widget.secili, subeli: widget.subeli, fabrikali: widget.fabrikali, ekler: widget.ekler, firsat: widget.firsat)),
                     ),
                   ),
                 ),

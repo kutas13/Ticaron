@@ -684,9 +684,13 @@ class Oyun extends ChangeNotifier {
     if (d != 0) {
       muhasebe.defter.kaydet(_kalem, d);
       _izlenen?.kaydet(_kalem, d);
+      KasaHareketi.ekle(ekstre, ay, ayGunu, _kalem, d, v);
     }
     _para = v;
   }
+
+  /// Kasa ekstresi, eskiden yeniye.
+  final List<KasaHareketi> ekstre = [];
 
   /// Oyuncu yokken olan nakit hareketleri (açılış özeti için).
   NakitDefteri? _izlenen;
@@ -2288,6 +2292,7 @@ class Oyun extends ChangeNotifier {
         ..._eticaretKaydi(),
         ..._riskKaydi(),
         'mh': muhasebe.toJson(),
+        'ek': [for (final h in ekstre) h.toJson()],
       });
 
   /// Eski sürümün kayıtlarında olmayan alanlar varsayılan değer alır.
@@ -2316,6 +2321,9 @@ class Oyun extends ChangeNotifier {
       ..viralOldu = j['viral'] ?? false
       ..zararDevri = sayi('zarar');
     o._sonGun = o.bugun;
+    if (j['ek'] case final List ek) {
+      o.ekstre.addAll(ek.map(KasaHareketi.dene).nonNulls);
+    }
     if (j['od'] case [final int ma, final int ka, final num kr, final num ms, final num dp, final int ay_, final num borc]) {
       o
         ..maasAyi = ma

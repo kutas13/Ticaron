@@ -57,6 +57,36 @@ const nakitKalemleri = <NakitKalemi>[
 final Map<String, NakitKalemi> _kalemHaritasi = {for (final k in nakitKalemleri) k.id: k};
 NakitKalemi nakitKalemi(String id) => _kalemHaritasi[id] ?? nakitKalemleri.last;
 
+/// Kasa ekstresinin bir satırı: aynı oyun gününde aynı kalemden gelen hareketler tek satırda toplanır.
+class KasaHareketi {
+  static const enCok = 120;
+  final int ay, gun;
+  final String kalem;
+  final double tutar, bakiye;
+  const KasaHareketi(this.ay, this.gun, this.kalem, this.tutar, this.bakiye);
+
+  String get ad => nakitKalemi(kalem).ad;
+
+  /// [liste] eskiden yeniye sıralıdır; yeni hareket (ya da büyüyen satır) sona geçer.
+  static void ekle(List<KasaHareketi> liste, int ay, int gun, String kalem, double fark, double bakiye) {
+    var tutar = fark;
+    for (var i = liste.length - 1; i >= 0 && liste[i].ay == ay && liste[i].gun == gun; i--) {
+      if (liste[i].kalem == kalem && (liste[i].tutar > 0) == (fark > 0)) {
+        tutar += liste.removeAt(i).tutar;
+        break;
+      }
+    }
+    liste.add(KasaHareketi(ay, gun, kalem, tutar, bakiye));
+    if (liste.length > enCok) liste.removeAt(0);
+  }
+
+  List<dynamic> toJson() => [ay, gun, kalem, tutar.round(), bakiye.round()];
+
+  static KasaHareketi? dene(dynamic j) => j is List && j.length >= 5 && j[0] is num && j[1] is num && j[2] is String && j[3] is num && j[4] is num
+      ? KasaHareketi((j[0] as num).toInt(), (j[1] as num).toInt(), j[2] as String, (j[3] as num).toDouble(), (j[4] as num).toDouble())
+      : null;
+}
+
 /// Bir dönemin kalem bazında nakit girişleri ve çıkışları.
 class NakitDefteri {
   final Map<String, double> giris = {}, cikis = {};

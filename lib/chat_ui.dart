@@ -1,4 +1,6 @@
 // Canlı sohbet: Türkiye ve il odaları, küfür filtresi, şikayet ve engelleme.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +15,65 @@ import 'theme.dart';
 
 const _engelAnahtari = 'ticaron_engellenen';
 const _kuralAnahtari = 'ticaron_sohbet_kurallari';
+
+const _gorulenAnahtari = 'ticaron_sohbet_gorulen';
+
+/// Sohbet kapalıyken gelen mesajları sayar (Türkiye ve il odası).
+class SohbetBildirimi {
+  static final okunmamis = ValueNotifier<int>(0);
+  static final _odalar = <int, List<Mesaj>>{};
+  static final _abonelikler = <StreamSubscription<List<Mesaj>>>[];
+  static StreamSubscription<bool>? _giris;
+  static int? _il, _gorulen;
+  static bool _acik = false;
+
+  static int say(Iterable<Mesaj> l, int gorulen, Set<String> engelli) =>
+      l.where((m) => m.id > gorulen && !m.benim && !m.gizli && !engelli.contains(m.kullaniciId)).length;
+
+  static void baslat(int il) {
+    _giris ??= Online.girisDegisimi.listen((_) => _baglan());
+    if (_il == il && _abonelikler.isNotEmpty) return;
+    _il = il;
+    _baglan();
+  }
+
+  static void _baglan() {
+    for (final a in _abonelikler) {
+      a.cancel();
+    }
+    _abonelikler.clear();
+    _odalar.clear();
+    okunmamis.value = 0;
+    if (!Online.girisYapildi || _il == null) return;
+    for (final oda in {0, _il!}) {
+      _abonelikler.add(Online.mesajlar(oda).listen((l) {
+        _odalar[oda] = l;
+        _guncelle();
+      }, onError: (_) {}));
+    }
+  }
+
+  static Future<void> _guncelle() async {
+    final p = await SharedPreferences.getInstance();
+    final tum = [for (final l in _odalar.values) ...l];
+    final enSon = tum.fold(0, (t, m) => m.id > t ? m.id : t);
+    _gorulen ??= p.getInt(_gorulenAnahtari);
+    // İlk kurulumda ya da sohbet açıkken gelenler okunmuş sayılır.
+    if (_acik || (_gorulen == null && _odalar.length == {0, _il}.length)) {
+      if (enSon > (_gorulen ?? 0)) {
+        _gorulen = enSon;
+        await p.setInt(_gorulenAnahtari, enSon);
+      }
+    }
+    if (_gorulen == null) return;
+    okunmamis.value = say(tum, _gorulen!, (p.getStringList(_engelAnahtari) ?? []).toSet());
+  }
+
+  static void sohbetAcik(bool acik) {
+    _acik = acik;
+    _guncelle();
+  }
+}
 
 class SohbetSayfasi extends StatefulWidget {
   final Oyun o;
@@ -33,6 +94,7 @@ class _SohbetSayfasiState extends State<SohbetSayfasi> {
   @override
   void initState() {
     super.initState();
+    SohbetBildirimi.sohbetAcik(true);
     _baglan();
     SharedPreferences.getInstance().then((p) {
       if (mounted) setState(() => _engelli = (p.getStringList(_engelAnahtari) ?? []).toSet());
@@ -46,6 +108,7 @@ class _SohbetSayfasiState extends State<SohbetSayfasi> {
 
   @override
   void dispose() {
+    SohbetBildirimi.sohbetAcik(false);
     _yazi.dispose();
     super.dispose();
   }

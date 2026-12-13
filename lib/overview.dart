@@ -79,7 +79,13 @@ class Panel extends StatelessWidget {
           _Kisayol(Icons.domain_outlined, 'Merkez', () => onGit(Sayfa.merkez)),
           _Kisayol(Icons.groups_2_outlined, 'Yönetim', () => ac(YonetimKuruluSayfasi(o))),
           _Kisayol(Icons.newspaper_outlined, 'Haberler', () => ac(const HaberSayfasi())),
-          _Kisayol(Icons.forum_outlined, 'Sohbet', () => ac(SohbetSayfasi(o)), kilit: o.kilitSeviyesi(2)),
+          ValueListenableBuilder(
+            valueListenable: SohbetBildirimi.okunmamis,
+            builder: (_, sayi, _) {
+              if (o.kilitSeviyesi(2) == null) SohbetBildirimi.baslat(o.subeler.first.plaka);
+              return _Kisayol(Icons.forum_outlined, 'Sohbet', () => ac(SohbetSayfasi(o)), kilit: o.kilitSeviyesi(2), sayi: sayi);
+            },
+          ),
           _Kisayol(Icons.shopping_bag_outlined, 'Mağaza', () => ac(MagazaSayfasi(o))),
           _Kisayol(Icons.play_circle_outline_rounded, 'Sponsor', () => paraReklami(context, o)),
         ],
@@ -320,7 +326,9 @@ class _Kisayol extends StatelessWidget {
 
   /// Kilitliyse açılacağı seviye (açıksa null).
   final int? kilit;
-  const _Kisayol(this.ikon, this.ad, this.onTap, {this.isaret = false, this.kilit});
+  /// Okunmamış sayısı; sıfırdan büyükse köşede rozet çıkar.
+  final int sayi;
+  const _Kisayol(this.ikon, this.ad, this.onTap, {this.isaret = false, this.kilit, this.sayi = 0});
 
   @override
   Widget build(BuildContext context) => Material(
@@ -344,6 +352,17 @@ class _Kisayol extends StatelessWidget {
                 ),
               ]),
             ),
+            if (sayi > 0 && kilit == null)
+              Positioned(
+                top: 6,
+                right: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(color: kirmizi, borderRadius: BorderRadius.circular(10)),
+                  child: Text(sayi > 99 ? '99+ yeni' : '$sayi yeni',
+                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                ),
+              ),
             if (isaret)
               const Positioned(top: 8, right: 8, child: CircleAvatar(radius: 5, backgroundColor: kirmizi)),
           ]),
