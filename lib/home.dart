@@ -298,8 +298,8 @@ class AyCubugu extends StatelessWidget {
       const SizedBox(height: 3),
       Row(children: [
         Text('Gün ${o.ayGunu}/30', style: soluk.copyWith(color: Colors.white)),
-        const Spacer(),
-        const Text('Maaş: ayın $maasGunu\'i  •  Kira: ayın $kiraGunu\'i', style: soluk),
+        const SizedBox(width: 8),
+        const Expanded(child: Text('Maaş $maasGunu\'i • Kira $kiraGunu\'i', textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: soluk)),
       ]),
     ]);
   }
