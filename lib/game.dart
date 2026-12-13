@@ -2115,6 +2115,8 @@ class Oyun extends ChangeNotifier {
       _adim(x);
       kalan -= x;
     }
+    // Güvence (sade mod): oyuncu yokken şirket değeri düşmez; açık kalan fark kasaya eklenir.
+    if (sadeMod && deger < d) _nakit('diger', d - deger);
     satisOldu = b1;
     ayBitti = b2;
     olayBasladi = b3;

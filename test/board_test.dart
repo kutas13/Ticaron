@@ -53,4 +53,16 @@ void main() {
     expect(o.kurulaAl('ik'), isTrue);
     expect(o.sube.var_('kasiyer'), isTrue);
   });
+
+  test('oyuncu yokken satış olmasa da şirket değeri düşmez', () {
+    final o = yeni();
+    o.para = 1000000;
+    o.sube
+      ..otoSiparis = false
+      ..stok = 0;
+    final once = o.deger;
+    final r = o.cevrimdisi(const Duration(hours: 5));
+    expect(o.deger, greaterThanOrEqualTo(once - 1));
+    expect(r.degerFarki, greaterThanOrEqualTo(-1));
+  });
 }
