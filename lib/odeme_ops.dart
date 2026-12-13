@@ -26,7 +26,7 @@ extension OdemeOps on Oyun {
       _faturaBekleyen += t;
       return true;
     }
-    if (!_yazKipi || !_yazilirKalemler.contains(_kalem)) return false;
+    if (!_yazKipi || !Oyun._yazilirKalemler.contains(_kalem)) return false;
     // Kasa ve limitin karşılayamayacağı kadar borç birikmesin.
     if (ticariBorcToplam + _giderBekleyen + t > ticariBorcLimiti + max(0.0, _para)) return false;
     _giderBekleyen += t;

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ticaron/data.dart';
 import 'package:ticaron/game.dart';
 import 'package:ticaron/sound.dart';
 
