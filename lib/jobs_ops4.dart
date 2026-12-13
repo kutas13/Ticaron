@@ -173,7 +173,7 @@ extension MeslekMekanigi4 on Oyun {
       }
     }
     for (var i = 0; i < d.isci; i++) {
-      if (!_mkOde(s, atolyeIsciMaasi() / 30, MkKalem.maas)) {
+      if (!_mkMaas(s, atolyeIsciMaasi() / 30)) {
         d.isci = i;
         _haber('🧵', '${s.ad}: maaşı ödenemeyen işçi ayrıldı.');
         break;
@@ -584,7 +584,7 @@ extension MeslekMekanigi4 on Oyun {
       }
     }
     final maas = projeCalisanMaasi(s) / 30;
-    while (d.calisan > 0 && !_mkOde(s, maas * d.calisan, MkKalem.maas)) {
+    while (d.calisan > 0 && !_mkMaas(s, maas * d.calisan)) {
       d.calisan--;
       _haber('💼', '${s.ad}: maaşı ödenemeyen bir çalışan ayrıldı.');
     }

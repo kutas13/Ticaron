@@ -75,6 +75,15 @@ extension MeslekMekanigi on Oyun {
     return true;
   });
 
+  /// Günlük maaş payı: gider bugün yazılır, para ayın 5'inde topluca çıkar. Karşılanamıyorsa false döner.
+  bool _mkMaas(Sube s, double tutar) {
+    if (tutar <= 0) return true;
+    if (para - maasBorcu < tutar) return false;
+    maasBorcu += tutar;
+    s.buAy.maas += tutar;
+    return true;
+  }
+
   /// Varlık alımı (araç, arsa, ham madde, altın): gider yazılmaz; varlık şirket değerine girer.
   bool _mkVarlikAl(double net, {double kdv = 0}) => _kalemle('mekanik', () {
     if (net <= 0 || !net.isFinite) return false;
@@ -469,7 +478,7 @@ extension MeslekMekanigi on Oyun {
       ..dunMusteri = dunkuSatis(s) / kisi
       ..dunKacan = kacanGunluk(s) / kisi;
     for (var i = 1; i < d.asci; i++) {
-      if (!_mkOde(s, asciMaasi() / 30, MkKalem.maas)) {
+      if (!_mkMaas(s, asciMaasi() / 30)) {
         d.asci = i;
         _haber('👨‍🍳', '${s.ad}: maaşı ödenemeyen aşçı ayrıldı.');
         break;

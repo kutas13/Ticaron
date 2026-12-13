@@ -11,6 +11,10 @@ import 'provinces.dart';
 const aySuresi = 1800.0;
 const gunSuresi = 60.0;
 
+/// Ayın sabit ödeme günleri: maaşlar 5'inde, kiralar 15'inde kasadan çıkar.
+const maasGunu = 5;
+const kiraGunu = 15;
+
 /// Saniyeyi oyuncuya gösterilecek süreye çevirir: "40 sn", "12 dk", "2 sa 5 dk".
 String sureYazi(double saniye) {
   if (saniye < 60) return '${max(1, saniye.round())} sn';

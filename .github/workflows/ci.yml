@@ -11,5 +11,4 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test --update-goldens test/zz_teshis_test.dart
-      - run: base64 -w0 test/gazete.png | fold -w 1000 | sed "s/^/GZ:/"
+      - run: flutter test -r expanded test/zz_sim_test.dart

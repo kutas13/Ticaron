@@ -703,6 +703,17 @@ class Oyun extends ChangeNotifier {
 
   int ay = 1;
   double aydaGecen = 0;
+
+  /// Ayın kaçıncı günü (1-30).
+  int get ayGunu => min(30, (aydaGecen / gunSuresi).floor() + 1);
+
+  /// Maaşı ve kirası ödenmiş son ay; ay ortasında ödenenler ay sonu özetine taşınır.
+  int maasAyi = 0, kiraAyi = 0;
+  AySonu? _odenen;
+  AySonu get _ayOzeti => _odenen ??= AySonu(ay);
+
+  /// Meslek çalışanlarının (şoför, aşçı, usta) biriken, ayın 5'inde ödenecek maaşı.
+  double maasBorcu = 0;
   int _sonGun = 0;
 
   /// Her oyun gününde bir kaydedilen şirket değeri.
@@ -1868,6 +1879,8 @@ class Oyun extends ChangeNotifier {
     _kalemle('fabrika', () => _fabrikaAdim(sn));
     _kalemle('personel', () => _ikOto(sn));
     aydaGecen += sn;
+    if (maasAyi != ay && aydaGecen >= (maasGunu - 1) * gunSuresi - 1e-9) _maaslariOde();
+    if (kiraAyi != ay && aydaGecen >= (kiraGunu - 1) * gunSuresi - 1e-9) _kiralariOde();
     if (aydaGecen >= aySuresi - 1e-9) {
       aydaGecen = max(0, aydaGecen - aySuresi);
       _ayiKapat();
@@ -1994,21 +2007,34 @@ class Oyun extends ChangeNotifier {
     _haber('🧾', 'Vergi denetiminde ${tl(ceza)} ceza kesildi. Muhasebeci tutan dükkanlar ceza almaz.');
   });
 
-  /// Ay sonu: kira, fatura, maaş, depo, kredi, KDV ve kâr vergisi ödenir; muhasebe dönemi kapanır (G14).
-  void _ayiKapat() {
-    final o = AySonu(ay);
-    final kmh = banka.kmhLimiti(deger);
+  /// Ayın 15'i: dükkân ve depo kiraları.
+  void _kiralariOde() {
+    kiraAyi = ay;
+    final o = _ayOzeti;
     for (final s in subeler) {
-      final kira = aylikKira(s), fatura = aylikFatura(s);
+      final kira = aylikKira(s);
       _nakit('kira', -kira);
-      _nakit('fatura', -fatura);
-      s.buAy
-        ..kira += kira
-        ..fatura += fatura;
-      o
-        ..kira += kira
-        ..fatura += fatura;
-      kdvIndirilecek += fatura * 0.2;
+      s.buAy.kira += kira;
+      o.kira += kira;
+    }
+    for (final d in depolar) {
+      final k = depoKira(d);
+      _nakit('kira', -k);
+      merkez.last.kira += k;
+      o.depo += k;
+    }
+  }
+
+  /// Ayın 5'i: dükkân, merkez, fabrika, depo ve meslek çalışanlarının maaşları.
+  void _maaslariOde() {
+    maasAyi = ay;
+    final o = _ayOzeti;
+    final kmh = banka.kmhLimiti(deger);
+    if (maasBorcu > 0) {
+      // Gider her gün yazıldı; burada yalnız kasadan çıkar.
+      _nakit('personel', -maasBorcu);
+      o.maas += maasBorcu;
+      maasBorcu = 0;
     }
     // Maaşı ödenemeyen dükkanın çalışanları ayrılır (kredili hesap sınırı aşılırsa).
     for (final s in subeler) {
@@ -2026,15 +2052,33 @@ class Oyun extends ChangeNotifier {
     }
     _kalemle('personel', () => _ikBordro(o, kmh));
     for (final d in depolar) {
-      final k = depoKira(d), m = depoMaas(d), e = depoEnerji(d);
-      _nakit('kira', -k);
+      final m = depoMaas(d);
       _nakit('personel', -m);
+      merkez.last.maas += m;
+      o.depo += m;
+    }
+  }
+
+  /// Ay sonu: fatura, kredi, KDV ve kâr vergisi ödenir; muhasebe dönemi kapanır (G14).
+  /// Kira ve maaş ayın sabit günlerinde ödenmiştir; ödenmediyse burada ödenir.
+  void _ayiKapat() {
+    if (kiraAyi != ay) _kiralariOde();
+    if (maasAyi != ay) _maaslariOde();
+    final o = _ayOzeti;
+    _odenen = null;
+    final kmh = banka.kmhLimiti(deger);
+    for (final s in subeler) {
+      final fatura = aylikFatura(s);
+      _nakit('fatura', -fatura);
+      s.buAy.fatura += fatura;
+      o.fatura += fatura;
+      kdvIndirilecek += fatura * 0.2;
+    }
+    for (final d in depolar) {
+      final e = depoEnerji(d);
       _nakit('fatura', -e);
-      merkez.last
-        ..kira += k
-        ..maas += m
-        ..fatura += e;
-      o.depo += k + m + e;
+      merkez.last.fatura += e;
+      o.depo += e;
     }
     _kalemle('gayrimenkul', () => _gayrimenkulAyi());
     final b = banka.ayKapat(para, kmh, _r, ay: ay);
@@ -2188,6 +2232,7 @@ class Oyun extends ChangeNotifier {
         'basarim': kazanilan.toList(),
         'hedef': [for (final h in hedefler) h.toJson()],
         'kdv': [kdvHesaplanan, kdvIndirilecek, kdvDevreden],
+        'od': [maasAyi, kiraAyi, _odenen?.kira ?? 0, _odenen?.maas ?? 0, _odenen?.depo ?? 0, _odenen?.ayrilan ?? 0, maasBorcu],
         'zarar': zararDevri,
         ..._stokKaydi(),
         ..._fabrikaKaydi(),
@@ -2233,6 +2278,19 @@ class Oyun extends ChangeNotifier {
       ..viralOldu = j['viral'] ?? false
       ..zararDevri = sayi('zarar');
     o._sonGun = o.bugun;
+    if (j['od'] case [final int ma, final int ka, final num kr, final num ms, final num dp, final int ay_, final num borc]) {
+      o
+        ..maasAyi = ma
+        ..kiraAyi = ka
+        ..maasBorcu = borc.toDouble();
+      if (ma == o.ay || ka == o.ay) {
+        o._ayOzeti
+          ..kira = kr.toDouble()
+          ..maas = ms.toDouble()
+          ..depo = dp.toDouble()
+          ..ayrilan = ay_;
+      }
+    }
     // Eski kayıtlarda kasa, kaydın alındığı andan beri dolmuş sayılır.
     if (j['kasa'] case [final int z, final int n]) {
       o

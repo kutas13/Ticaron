@@ -511,7 +511,7 @@ extension MeslekMekanigi3 on Oyun {
       }
     }
     for (var i = 0; i < d.sofor; i++) {
-      if (!_mkOde(s, soforMaasi() / 30, MkKalem.maas)) {
+      if (!_mkMaas(s, soforMaasi() / 30)) {
         d.sofor = i;
         _haber('🚚', '${s.ad}: maaşı ödenemeyen şoför ayrıldı.');
         break;

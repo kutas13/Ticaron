@@ -217,7 +217,7 @@ extension MeslekMekanigi2 on Oyun {
       }
     }
     for (var i = 1; i < d.uzmanlar.length; i++) {
-      if (!_mkOde(s, uzmanMaasi(d.uzmanlar[i]) / 30, MkKalem.maas)) {
+      if (!_mkMaas(s, uzmanMaasi(d.uzmanlar[i]) / 30)) {
         d.uzmanlar.removeRange(i, d.uzmanlar.length);
         _haber('✂️', '${s.ad}: maaşı ödenemeyen ${uzmanAdi(s.meslekAdi)} ayrıldı.');
         break;
@@ -446,7 +446,7 @@ extension MeslekMekanigi2 on Oyun {
 
   void _uyelikGunu(Sube s, UyelikDurumu d) {
     for (var i = 1; i < d.egitmen; i++) {
-      if (!_mkOde(s, egitmenMaasi() / 30, MkKalem.maas)) {
+      if (!_mkMaas(s, egitmenMaasi() / 30)) {
         d.egitmen = i;
         _haber('🎓', '${s.ad}: maaşı ödenemeyen eğitmen ayrıldı.');
         break;

@@ -238,7 +238,8 @@ class _UstBar extends StatelessWidget {
         child: Container(
           color: kontur,
           padding: EdgeInsets.fromLTRB(14, MediaQuery.paddingOf(context).top + 10, 14, 12),
-          child: SizedBox(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
             height: 40,
             child: Row(children: [
               if (onGeri == null)
@@ -267,8 +268,41 @@ class _UstBar extends StatelessWidget {
               ]),
             ]),
           ),
+          if (onGeri == null) ...[const SizedBox(height: 10), AyCubugu(o)],
+        ]),
         ),
       );
+}
+
+/// Oyun ayını gösteren çizgi (30 dakikada dolar); maaş ve kira günleri işaretlidir.
+class AyCubugu extends StatelessWidget {
+  final Oyun o;
+  const AyCubugu(this.o, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const soluk = TextStyle(color: Color(0xFF9FB0CC), fontSize: 10.5, fontWeight: FontWeight.w700);
+    final oran = (o.aydaGecen / aySuresi).clamp(0.0, 1.0);
+    return Column(children: [
+      SizedBox(
+        height: 10,
+        child: LayoutBuilder(
+          builder: (context, c) => Stack(alignment: Alignment.centerLeft, children: [
+            Container(height: 6, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(3))),
+            Container(height: 6, width: c.maxWidth * oran, decoration: BoxDecoration(color: altinAcik, borderRadius: BorderRadius.circular(3))),
+            for (final g in const [maasGunu, kiraGunu])
+              Positioned(left: c.maxWidth * (g - 1) / 30, child: Container(width: 3, height: 10, color: Colors.white)),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 3),
+      Row(children: [
+        Text('Gün ${o.ayGunu}/30', style: soluk.copyWith(color: Colors.white)),
+        const SizedBox(width: 8),
+        const Expanded(child: Text('Maaş $maasGunu\'i • Kira $kiraGunu\'i', textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: soluk)),
+      ]),
+    ]);
+  }
 }
 
 /// İşletme sayfasının başlığı: adı, yeri, puanı ve durumu.
