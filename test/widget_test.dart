@@ -269,7 +269,7 @@ void main() {
     final (o, _) = Oyun.yukle(eski);
     expect(o.sube.seviye, 2);
     expect(o.ay, 1);
-    expect(o.para, 150000);
+    expect(o.para, baslangicParasi);
     expect(o.sube.stok, greaterThan(0));
     expect(o.sube.birimMaliyet, greaterThan(0));
     expect(o.sube.hesaplar, hasLength(1));
