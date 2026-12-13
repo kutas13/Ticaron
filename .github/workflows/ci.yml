@@ -12,4 +12,4 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter test --update-goldens test/zz_teshis_test.dart
-      - run: echo "PNG64 $(base64 -w0 test/gazete.png)"
+      - run: base64 -w0 test/gazete.png | fold -w 1000 | sed "s/^/GZ:/"
