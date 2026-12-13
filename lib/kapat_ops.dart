@@ -68,7 +68,7 @@ extension KapatOps on Oyun {
     subeler.removeAt(i);
     if (aktif > i || aktif >= subeler.length) aktif = max(0, aktif - 1);
     _haber('🏷️', '${s.ad} devredildi.');
-    notifyListeners();
+    _bildir();
     return true;
   }
 }
