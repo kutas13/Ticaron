@@ -43,7 +43,7 @@ extension KurulOps on Oyun {
   void _kurulGunu() {
     if (kurul.isEmpty) return;
     for (final s in kurulSubeleri('ik')) {
-      for (final rol in ['kasiyer', if (s.seviye >= 3) 'guvenlik']) {
+      for (final rol in ['kasiyer', if (s.seviye >= 2) 'satis', if (s.seviye >= 3) 'guvenlik']) {
         // Kasa ay sonu giderlerini karşılamıyorsa yeni maaş yükü alınmaz.
         if (para > aylikSabitGider && !s.ik.var_(rol)) eksikRolAta([s], rol);
       }

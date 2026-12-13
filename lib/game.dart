@@ -230,13 +230,16 @@ class Sube {
   /// Kadro etkileri (önbellekli); kadro ya da mutluluk değişince [ikYenile].
   IkEtki get ik {
     if (_ik == null || _ikSeviye != seviye) {
-      _ik = IkEtki.hesapla(kadro, seviye: seviye);
+      _ik = IkEtki.hesapla(kadro, seviye: seviye, serbest: kadroSerbest);
       _ikSeviye = seviye;
     }
     return _ik!;
   }
 
   void ikYenile() => _ik = null;
+
+  /// Sade modda açıktır (bkz. [Oyun.sadeMod]).
+  bool kadroSerbest = false;
 
   void kadroEkle(Kisi k) {
     kadro.add(k);
@@ -743,7 +746,17 @@ class Oyun extends ChangeNotifier {
   int odenenSeviye = 1;
 
   /// Sade mod: her işletme stoğunu kendisi yeniler, oyuncu büyütmeye bakar. Eski kayıtlar da bu moda geçer.
-  bool sadeMod = false;
+  bool get sadeMod => _sadeMod;
+  set sadeMod(bool v) {
+    _sadeMod = v;
+    for (final s in subeler) {
+      s
+        ..kadroSerbest = v
+        ..ikYenile();
+    }
+  }
+
+  bool _sadeMod = false;
 
   /// Yönetim kurulu: görev kimliği -> tutulan müdür sayısı.
   final Map<String, int> kurul = {};
@@ -1549,7 +1562,7 @@ class Oyun extends ChangeNotifier {
     if (!_ode(u)) return false;
     acikIller.add(il.plaka);
     final no = subeler.where((s) => s.meslekAdi == m.ad).length + 1;
-    subeler.add(Sube(meslekAdi: m.ad, plaka: il.plaka, zincir: mevcut ?? yeniZincir!.trim(), no: no, yatirim: u, ay: ay));
+    subeler.add(Sube(meslekAdi: m.ad, plaka: il.plaka, zincir: mevcut ?? yeniZincir!.trim(), no: no, yatirim: u, ay: ay)..kadroSerbest = sadeMod);
     aktif = subeler.length - 1;
     haberVer?.call('sube', m.ad, il.ad);
     notifyListeners();

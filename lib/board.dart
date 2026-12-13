@@ -8,7 +8,7 @@ class KurulGorevi {
 
 const kurulGorevleri = <KurulGorevi>[
   KurulGorevi('mali', 'Mali İşler Müdürü', 'Gelir gideri takip eder: ay sonu parası azken az mal alır, vergi cezası yedirmez.', 2000000, 20),
-  KurulGorevi('ik', 'İnsan Kaynakları Müdürü', 'Eksik kasiyeri, büyük dükkana güvenliği işe alır. Maaşlar 30 dakikada bir ödenir.', 750000, 10),
+  KurulGorevi('ik', 'İnsan Kaynakları Müdürü', 'Dükkanlara mesleğine göre usta ve çırak, büyük dükkana güvenlik alır. Maaşlar ayın 5\'inde ödenir.', 750000, 10),
   KurulGorevi('pazarlama', 'Pazarlama Müdürü', 'Getirisi maliyetini karşılayan reklamı kendisi verir.', 1000000, 8),
   KurulGorevi('depo', 'Depo Müdürü', 'Depolara ürün çeker, depodan dükkanlara yollar.', 750000, 10),
   KurulGorevi('uretim', 'Üretim Müdürü', 'Fabrikaların ham maddesini kendisi alır.', 1500000, 5, 'fabrika'),

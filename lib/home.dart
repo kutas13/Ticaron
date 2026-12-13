@@ -864,7 +864,7 @@ class _StokKarti extends StatelessWidget {
           onTap: () => alttanAc(context, (_) => UrunStoguSayfasi(o, s)),
           child: const FittedBox(child: Text('ÜRÜN STOĞU, KURALLAR, RAPOR')),
         ),
-        if (!s.var_('mudur') && !o.magazaMudurlu(s) && !o.mkTedarikGerekmez(s)) ...[
+        if (!o.sadeMod && !s.var_('mudur') && !o.magazaMudurlu(s) && !o.mkTedarikGerekmez(s)) ...[
           const SizedBox(height: 6),
           TextButton.icon(
             onPressed: () {

@@ -404,7 +404,7 @@ extension PersonelYonetimi on Oyun {
     if (gidenler.isEmpty) return;
     for (final k in gidenler) {
       l.remove(k);
-      _haber('🚪', '${k.ad} (${k.rolu.ad}, $ad) mutsuzluktan istifa etti.');
+      _haber('🚪', '${k.ad} (${gorevAdi(k.rol, y.sube?.meslek)}, $ad) mutsuzluktan istifa etti.');
     }
     y.sube?.ikYenile();
     y.fabrika?.ikYenile();
