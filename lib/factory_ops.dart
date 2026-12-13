@@ -39,6 +39,9 @@ String fabrikaDurumYazi(FabrikaDurumu d) => switch (d) {
       FabrikaDurumu.receteYok => 'Reçete yok',
     };
 
+/// Sade modda ham maddenin fabrika deposunda kaplayabileceği en büyük pay.
+const fabrikaGirdiPayi = 0.6;
+
 extension FabrikaYonetimi on Oyun {
   // --- Bulma ---
 
@@ -154,7 +157,37 @@ extension FabrikaYonetimi on Oyun {
   double _fabrikaYoldaPalet(Fabrika f) => fabrikaSevkleri.where((v) => v.hedef == f.id).fold(0.0, (t, v) => t + v.adet / malPaletBasi(v.mal));
 
   /// Bu maldan fabrikaya daha ne kadar sığar (yoldakiler dahil).
-  double fabrikaBosYer(Fabrika f, String mal) => max(0.0, (f.kapasitePalet - f.doluPalet - _fabrikaYoldaPalet(f)) * malPaletBasi(mal)).floorToDouble();
+  double fabrikaBosYer(Fabrika f, String mal) {
+    var yer = f.kapasitePalet - f.doluPalet - _fabrikaYoldaPalet(f);
+    // Sade mod: ham madde deponun en çok %60'ını kaplar; kalan yer üretilen mala ayrılır.
+    if (sadeMod && f.girdiMi(mal)) {
+      final girdi = f.stok.entries.where((e) => f.girdiMi(e.key)).fold(0.0, (t, e) => t + e.value / malPaletBasi(e.key));
+      yer = min(yer, f.kapasitePalet * fabrikaGirdiPayi - girdi - _fabrikaYoldaPalet(f));
+    }
+    return max(0.0, yer * malPaletBasi(mal)).floorToDouble();
+  }
+
+  /// Eldeki ham maddeyle kaç parti üretilebilir.
+  int uretilebilirParti(Fabrika f) {
+    final r = f.aktifRecete;
+    if (r.girdi.isEmpty) return 0;
+    return r.girdi.entries.map((e) => (f.adet(e.key) / e.value + 1e-9).floor()).reduce(min);
+  }
+
+  /// Üretilen malı en uygun depoya gönderir ve sonrakiler için otomatik hedef yapar. Sorun varsa açıklaması döner.
+  String? fabrikaDepoyaCek(Fabrika f) {
+    final mal = f.aktifRecete.cikti;
+    if (f.adet(mal) < 1) return 'Henüz üretilmiş ${malAdi(mal).toLowerCase()} yok';
+    final depolar = [for (final h in fabrikaHedefleri(mal)) if (h.depo != null) h];
+    if (depolar.isEmpty) return 'Bu malı alabilecek bir depon yok. Depo sayfasından depo kur.';
+    depolar.sort((a, b) => fabrikadanSevkEdilebilir(f, mal, b).compareTo(fabrikadanSevkEdilebilir(f, mal, a)));
+    final h = depolar.first;
+    final a = fabrikadanSevkEdilebilir(f, mal, h);
+    if (a < 1) return 'Depolarında yer yok';
+    if (!fabrikadanSevk(f, mal, h, a)) return 'Nakliye parası yetmiyor';
+    f.hedef ??= 'd${h.depo!.plaka}';
+    return null;
+  }
 
   // --- Kurulum ---
 
@@ -572,7 +605,9 @@ extension FabrikaYonetimi on Oyun {
     for (final e in r.girdi.entries) {
       net -= e.value / malPaletBasi(e.key);
     }
-    if (f.doluPalet + max(0.0, net) > f.kapasitePalet + 1e-9) return FabrikaDurumu.depoDolu;
+    // Sade modda elde bir partiden az ürün varken depo dolu olsa da üretir (ham madde yer açar).
+    final azUrun = sadeMod && f.adet(r.cikti) < r.miktar;
+    if (!azUrun && f.doluPalet + max(0.0, net) > f.kapasitePalet + 1e-9) return FabrikaDurumu.depoDolu;
     return null;
   }
 
