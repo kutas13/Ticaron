@@ -75,10 +75,6 @@ extension FinansOps on Oyun {
       final bankada = banka.krediler.where((x) => x.banka == bankaNo && !x.tur.teminatli).fold(0.0, (u, x) => u + x.kalan);
       limit = min(max(0.0, tavan - banka.teminatsizBorc), max(0.0, tavan * k.limitPayi - bankada));
     }
-    if (sadeMod && !t.teminatli) {
-      final n = t.bilgi.vadeler.reduce(max), r = faiz / 12;
-      limit = min(limit, r <= 0 ? taksitBosluk * n : taksitBosluk * (1 - pow(1 + r, -n)) / r);
-    }
     limit = limit.floorToDouble();
     final String? sorun;
     if (banka.takipte(ay)) {
@@ -117,7 +113,6 @@ extension FinansOps on Oyun {
   bool krediCek(double tutar, int vade, {KrediTuru tur = KrediTuru.isletme, int bankaNo = 0}) => _kalemle('kredi', () {
         final t = krediTeklifi(bankaNo, tur);
         if (!t.uygun || tutar < 1000 || tutar > t.limit || !tur.bilgi.vadeler.contains(vade)) return false;
-        if (sadeMod && !tur.teminatli && Kredi.taksitHesapla(tutar, t.faiz, vade) > taksitBosluk + 1) return false;
         final k = banka.krediAc(tutar, vade, tur: tur, banka: bankaNo, faiz: t.faiz);
         para += tutar;
         _haber('🏦', '${k.kurum.kisa}: ${tl(tutar)} ${tur.bilgi.ad.toLowerCase()} çekildi. $vade taksit, yıllık faiz ${yuzde(k.faiz)}.');

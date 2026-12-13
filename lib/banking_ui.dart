@@ -106,8 +106,6 @@ class _KrediFormuState extends State<KrediFormu> {
                     if (o.krediCek(t, v, tur: tur, bankaNo: banka)) {
                       Navigator.of(context).pop();
                       bildir(context, '${tl(t)} kredi hesabına geçti.', ikon: Icons.account_balance_rounded, renk: mor);
-                    } else if (o.sadeMod) {
-                      bildir(context, 'Taksitler aylık cironun %30\'unu geçemez. Vadeyi uzat ya da tutarı düşür.', ikon: Icons.info_outline_rounded, renk: turuncu);
                     }
                   }
                 : null,

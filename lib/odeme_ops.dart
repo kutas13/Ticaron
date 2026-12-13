@@ -12,9 +12,6 @@ class YaklasanOdeme {
 /// Sade modda vergi: yalnız kârdan bu oran; KDV yok.
 const sadeVergiOrani = 0.08;
 
-/// Sade modda kredi taksitlerinin toplamı aylık cironun bu payını geçemez.
-const sadeTaksitPayi = 0.30;
-
 /// Sade modda toptan alış fiyatları bu kata düşer (%18 indirim).
 const sadeAlisIndirimi = 0.82;
 
@@ -48,9 +45,6 @@ extension OdemeOps on Oyun {
   }
 
   double get toplamTaksit => banka.krediler.fold(0.0, (t, k) => t + k.taksit);
-
-  /// Sade modda yeni krediye ayrılabilecek aylık taksit payı.
-  double get taksitBosluk => max(0.0, aylikCiro * sadeTaksitPayi - toplamTaksit);
 
   /// Tahmini kâr vergisi (bu ayın gidişatına göre).
   double get tahminiVergi {

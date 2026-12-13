@@ -18,15 +18,10 @@ void main() {
     }
     expect(o.ekstre.where((h) => h.tutar < 0 && h.gun != malGunu), isEmpty);
   });
-  test('sade modda KDV yok, vergi kârın %8\'i, kredi taksiti cironun %30\'unu geçmez', () {
+  test('sade modda KDV yok, ödeme tek günde', () {
     Ses.acik = false;
     final o = Oyun.yeni('Test', 0, meslekBul('Bakkal'), ilBul(34), 'T')..sadeMod = true;
     o.ilerle(aySuresi * 2);
     expect(o.maasOdemeGunu, malGunu);
-    final t = o.krediTeklifi(0, KrediTuru.isletme);
-    if (t.uygun && Kredi.taksitHesapla(t.limit, t.faiz, 6) > o.taksitBosluk + 1) {
-      expect(o.krediCek(t.limit, 6), isFalse, reason: 'kısa vadede taksit sınırı aşılır');
-    }
-    expect(o.taksitBosluk, closeTo(o.aylikCiro * sadeTaksitPayi - o.toplamTaksit, 1));
   });
 }
