@@ -232,7 +232,7 @@ class Anlasma {
 
   /// Hedef: 's' şube, 'd' depo ve sırası.
   final String hedefTur;
-  final int hedefNo;
+  int hedefNo;
 
   /// İmza günündeki birim alış fiyatı ve enflasyon endeksi: fiyat yalnızca enflasyonla değişir.
   final double birimAlis, endeks;

@@ -48,6 +48,7 @@ export 'trade_intl.dart';
 
 part 'accounting_ops.dart';
 part 'board_ops.dart';
+part 'kapat_ops.dart';
 part 'daily_ops.dart';
 part 'ecommerce_ops.dart';
 part 'factory_ops.dart';
@@ -184,6 +185,9 @@ class Sube {
 
   /// Dükkan boyu: 0 küçük, 1 orta, 2 büyük (bkz. [dukkanBoylari]).
   final int boyut;
+
+  /// Oyunun başında bedelsiz verilen dükkan (devrinde açılış bedeli sayılmaz).
+  bool hediye = false;
   DukkanBoyu get boy => dukkanBoylari[boyut];
 
   /// G12: franchise şubesiyse sunucudaki sözleşme kimliği (kayıtta 'fz').
@@ -286,6 +290,7 @@ class Sube {
         'z': zincir,
         'n': no,
         if (boyut > 0) 'bo': boyut,
+        if (hediye) 'hd': true,
         's': seviye,
         'st': stok,
         'bm': birimMaliyet,
@@ -340,6 +345,7 @@ class Sube {
         mk: j['mk'] == null ? null : MeslekDurumu.fromJson(meslekBul(j['m']), j['mk']),
       )
         ..frz = j['fz'] is int ? j['fz'] as int : null
+        ..hediye = j['hd'] == true
         ..yukseltmeKalan = (j['yk'] as num?)?.toDouble() ?? 0;
 }
 
@@ -409,7 +415,8 @@ class Sevkiyat {
   /// urun: mesleğin adı (malın türü); ürün kırılımı [parti]de.
   final String urun, kaynak, araclar;
   final double adet, birimMaliyet, sure;
-  final int? hedefDepo, hedefSube;
+  final int? hedefDepo;
+  int? hedefSube;
   double kalan;
 
   /// Yoldaki partiler (eski kayıtlarda yok: teslimde rafa göre paylaştırılır).
@@ -920,7 +927,7 @@ class Oyun extends ChangeNotifier {
   }
 
   factory Oyun.yeni(String ad, int logo, Meslek meslek, Il il, String zincir, {Random? rastgele}) {
-    final s = Sube(meslekAdi: meslek.ad, plaka: il.plaka, zincir: zincir.trim());
+    final s = Sube(meslekAdi: meslek.ad, plaka: il.plaka, zincir: zincir.trim())..hediye = true;
     final o = Oyun(sirketAdi: ad, logo: logo, subeler: [s], rastgele: rastgele);
     // Açılışta raf neredeyse dolu gelir: ilk 10 dakika oyunu tanımaya yeter.
     s
@@ -1578,7 +1585,7 @@ class Oyun extends ChangeNotifier {
     final u = subeUcreti(il, m, boyut);
     if (!_ode(u)) return false;
     acikIller.add(il.plaka);
-    final no = subeler.where((s) => s.meslekAdi == m.ad).length + 1;
+    final no = subeler.where((s) => s.meslekAdi == m.ad).fold(0, (t, s) => max(t, s.no)) + 1;
     subeler.add(Sube(meslekAdi: m.ad, plaka: il.plaka, zincir: mevcut ?? yeniZincir!.trim(), no: no, boyut: boyut, yatirim: u, ay: ay)..kadroSerbest = sadeMod);
     aktif = subeler.length - 1;
     haberVer?.call('sube', m.ad, il.ad);

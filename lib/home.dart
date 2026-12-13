@@ -739,8 +739,47 @@ class _DukkanSayfasiState extends State<DukkanSayfasi> {
         ]),
       ),
       KadroBolumu(o, s),
+      if (o.devirSorunu(s) == null) ...[
+        const SizedBox(height: 14),
+        OyunButonu(
+          renk: kirmizi,
+          yukseklik: 44,
+          ikon: Icons.storefront_outlined,
+          onTap: () => _devirSor(context, o, s),
+          child: const FittedBox(child: Text('DÜKKANI SAT VE KAPAT')),
+        ),
+      ],
       ],
     ]);
+  }
+
+  Future<void> _devirSor(BuildContext context, Oyun o, Sube s) async {
+    final h = o.devirHesabi(s);
+    final evet = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('${s.ad} satılsın mı?'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Satir('Devir bedeli', tl(h.bedel), alt: 'Yatırımın %${(devirOrani * 100).round()}\'ı'),
+            if (h.stok > 0) Satir('Kalan mal', tl(h.stok), alt: 'Yarı fiyatına'),
+            if (h.bina > 0) Satir('Bina satışı', tl(h.bina)),
+            if (h.tazminat > 0) Satir('Çalışan tazminatı', '-${tl(h.tazminat)}', renk: kirmizi),
+            if (h.kira > 0) Satir('Bu ayın kirası', '-${tl(h.kira)}', renk: kirmizi),
+            if (h.maas > 0) Satir('Bu ayın maaşı', '-${tl(h.maas)}', renk: kirmizi),
+            const Divider(),
+            Satir('Eline geçecek', '${h.net < 0 ? '-' : ''}${tl(h.net.abs())}', kalin: true, renk: h.net < 0 ? kirmizi : yesil),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Sat ve kapat')),
+        ],
+      ),
+    );
+    if (evet != true || !context.mounted) return;
+    final ad = s.ad;
+    if (o.subeDevret(s)) bildir(context, '$ad satıldı.', ikon: Icons.check_circle_rounded, renk: yesil);
   }
 }
 

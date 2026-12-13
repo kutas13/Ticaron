@@ -391,7 +391,8 @@ class Olay {
   final int baslangic, bitis;
 
   /// İl bazlı olaylarda il; viral olayda dükkanın sırası.
-  final int? il, sube;
+  final int? il;
+  int? sube;
 
   /// G08: olayın şiddeti (1 = tip değeri), arz sıkıntısında etkilenen ürün ("Meslek:sıra").
   final double siddet;
