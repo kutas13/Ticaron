@@ -125,7 +125,9 @@ void main() {
   });
 
   test('müdür stok azalınca kendisi sipariş verir', () {
-    final o = yeni()..sube.stok = 0;
+    final o = yeni()
+      ..sube.stok = 0
+      ..para = 1e6; // tam parti alabilsin
     o.iseAl(o.sube, calisanlar.firstWhere((c) => c.id == 'mudur'));
     o.ilerle(2);
     expect(o.siparisSayisi, 1);

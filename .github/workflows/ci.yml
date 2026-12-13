@@ -11,4 +11,4 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test -r expanded test/widget_test.dart --plain-name 'kurulumdan oyuna' || true
+      - run: flutter test -r expanded test/zz_sim_test.dart
