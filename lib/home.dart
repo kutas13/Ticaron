@@ -57,7 +57,7 @@ class _AnaEkranState extends State<AnaEkran> with SingleTickerProviderStateMixin
   /// Görevden ilgili bölüme gider; bölüm henüz kilitliyse nedenini söyler.
   void _gorevGit(int i) {
     final o = widget.oyun;
-    final kilit = switch (i) { Sayfa.depo || Sayfa.banka => o.kilitSeviyesi(3), Sayfa.merkez => o.kilitSeviyesi(4), _ => null };
+    final kilit = switch (i) { Sayfa.depo || Sayfa.banka => o.kilitSeviyesi(3), _ => null };
     if (kilit != null) {
       bildir(context, 'Bu bölüm Seviye $kilit\'te açılır. Önce şirketini büyüt.', ikon: Icons.lock_outline_rounded, renk: altin);
       return;

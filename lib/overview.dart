@@ -76,7 +76,7 @@ class Panel extends StatelessWidget {
           _Kisayol(Icons.map_outlined, 'Harita', () => onGit(Sayfa.harita)),
           _Kisayol(Icons.warehouse_outlined, 'Depo', () => onGit(Sayfa.depo), kilit: o.kilitSeviyesi(3)),
           _Kisayol(Icons.account_balance_outlined, 'Banka', () => onGit(Sayfa.banka), kilit: o.kilitSeviyesi(3)),
-          _Kisayol(Icons.domain_outlined, 'Merkez', () => onGit(Sayfa.merkez), kilit: o.kilitSeviyesi(4)),
+          _Kisayol(Icons.domain_outlined, 'Merkez', () => onGit(Sayfa.merkez)),
           _Kisayol(Icons.groups_2_outlined, 'Yönetim', () => ac(YonetimKuruluSayfasi(o))),
           _Kisayol(Icons.newspaper_outlined, 'Haberler', () => ac(const HaberSayfasi())),
           _Kisayol(Icons.forum_outlined, 'Sohbet', () => ac(SohbetSayfasi(o)), kilit: o.kilitSeviyesi(2)),

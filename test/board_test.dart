@@ -65,4 +65,13 @@ void main() {
     expect(o.deger, greaterThanOrEqualTo(once - 1));
     expect(r.degerFarki, greaterThanOrEqualTo(-1));
   });
+
+  test('açılış özeti gelir ve giderleri kalem kalem toplar', () {
+    final o = yeni();
+    final once = o.para;
+    final r = o.cevrimdisi(const Duration(hours: 2));
+    expect(r.nakit!.toplamGiris, greaterThan(0));
+    expect(r.nakit!.toplamCikis, greaterThan(0));
+    expect(r.nakit!.toplamNet, closeTo(o.para - once, 1));
+  });
 }

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ads.dart';
 import 'data.dart';
+import 'summary_ui.dart';
 import 'franchise.dart';
 import 'game.dart';
 import 'home.dart';
@@ -247,12 +248,13 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
       builder: (c) => AlertDialog(
         backgroundColor: kart,
         title: const Text('Hoş geldin patron!', textAlign: TextAlign.center),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
+        scrollable: true,
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.storefront_rounded, size: 46, color: altin),
-          const SizedBox(height: 8),
           const Text('Sen yokken dükkanların', style: TextStyle(color: soluk)),
-          FittedBox(child: Text(tl(r.ciro), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: altin))),
+          FittedBox(child: Text(tl(r.ciro), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: altin))),
           const Text('satış yaptı', style: TextStyle(color: soluk)),
+          if (r.nakit != null) ...[const SizedBox(height: 14), GelirGiderOzeti(r.nakit!)],
           if (r.sinirlandi)
             const Padding(
               padding: EdgeInsets.only(top: 10),
@@ -281,7 +283,8 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
       _son = simdi;
       // Uygulama uyuduysa aradaki süre çevrimdışı kazanç olarak işlenir.
       if (gecen.inSeconds > 5) {
-        o.cevrimdisi(o.cevrimdisiSuresi(gecen));
+        final rapor = o.cevrimdisi(o.cevrimdisiSuresi(gecen));
+        if (gecen.inMinutes >= 5) _hosGeldin(rapor);
       } else {
         o.ilerle(gecen.inMicroseconds / 1e6);
         ReklamServisi.sureEkle(gecen.inMicroseconds / 1e6);
