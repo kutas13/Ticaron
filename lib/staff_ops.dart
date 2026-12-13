@@ -678,7 +678,9 @@ extension PersonelYonetimi on Oyun {
     for (final b in ticariBorclar) {
       if (b.vadeGunu - bugun <= 2) gerek += b.tutar;
     }
-    if (bugun % 30 >= 27) gerek += gider;
+    // Ödeme günlerinden (ayın 5'i, 15'i ve sonu) hemen önce.
+    final g = bugun % 30;
+    if (g >= 27 || g == 2 || g == 3 || g == 12 || g == 13) gerek += gider;
     if (gerek > para && banka.mevduat > 1) {
       mevduatCek(min(banka.mevduat, gerek - para + 1));
     }
