@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,12 +11,15 @@ void main() {
     for (final plaka in [34, 6, 59]) {
       for (final m in tumMeslekler) {
         for (var b = 0; b < 3; b++) {
-          final o = Oyun.yeni('Deneme', 0, m, ilBul(plaka), 'Zincir', rastgele: Random(3))
+          final ilk = Oyun.yeni('Deneme', 0, m, ilBul(plaka), 'Zincir', rastgele: Random(3));
+          final j = jsonDecode(ilk.kaydet(DateTime(2026))) as Map<String, dynamic>;
+          (j['subeler'] as List).first['bo'] = b;
+          final (o, _) = Oyun.yukle(jsonEncode(j));
+          o
             ..sadeMod = true
             ..para = 1e8;
-          final s = o.subeler.first
-            ..kadroSerbest = true
-            ..boy = dukkanBoylari[b];
+          final s = o.subeler.first..kadroSerbest = true;
+          if (s.boyut != b) throw StateError('boyut');
           final ucret = o.subeUcreti(ilBul(plaka), m, b);
           final t = o.subeTahmini(ilBul(plaka), m, b);
           for (var i = 0; i < 1800; i++) {
