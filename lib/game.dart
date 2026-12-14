@@ -1348,6 +1348,9 @@ class Oyun extends ChangeNotifier {
     return true;
   }
 
+  /// Uzantılardan (part dosyaları) dinleyicileri uyandırmak için.
+  void degisti() => notifyListeners();
+
   double _bin(double v) => (v / 1000).roundToDouble() * 1000;
 
   double yukseltmeUcreti(Sube s) =>

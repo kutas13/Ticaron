@@ -7,6 +7,7 @@ import 'chat_ui.dart';
 import 'data.dart';
 import 'game.dart';
 import 'home.dart';
+import 'nav.dart';
 import 'notifications.dart';
 import 'player_news_ui.dart';
 import 'parts.dart';
@@ -16,7 +17,7 @@ import 'theme.dart';
 
 /// Ana ekrandan açılan sayfaların sıra numaraları.
 abstract final class Sayfa {
-  static const panel = 0, dukkan = 1, harita = 2, gorevler = 3, depo = 4, banka = 5, merkez = 6;
+  static const panel = 0, dukkan = 1, harita = 2, gorevler = 3, depo = 4, banka = 5, merkez = 6, uretim = 7, ticaret = 8, profil = 9;
 }
 
 class Panel extends StatelessWidget {
@@ -61,27 +62,17 @@ class Panel extends StatelessWidget {
           ),
         ]),
       ),
-      const _Bolum('YÖNETİM'),
-      GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 1.25,
-        children: [
-          _Kisayol(Icons.task_alt_rounded, 'Görevler', () => onGit(Sayfa.gorevler), isaret: odulVar),
-          _Kisayol(Icons.map_outlined, 'Harita', () => onGit(Sayfa.harita)),
-          _Kisayol(Icons.warehouse_outlined, 'Depo', () => onGit(Sayfa.depo), kilit: o.kilitSeviyesi(3)),
-          _Kisayol(Icons.account_balance_outlined, 'Banka', () => onGit(Sayfa.banka), kilit: o.kilitSeviyesi(3)),
-          _Kisayol(Icons.domain_outlined, 'Merkez', () => onGit(Sayfa.merkez), kilit: o.kilitSeviyesi(4)),
-          _Kisayol(Icons.newspaper_outlined, 'Haberler', () => ac(const HaberSayfasi())),
-          _Kisayol(Icons.forum_outlined, 'Sohbet', () => ac(SohbetSayfasi(o)), kilit: o.kilitSeviyesi(2)),
-          _Kisayol(Icons.shopping_bag_outlined, 'Mağaza', () => ac(MagazaSayfasi(o))),
-          _Kisayol(Icons.play_circle_outline_rounded, 'Sponsor', () => paraReklami(context, o)),
-        ],
-      ),
+      const SizedBox(height: 12),
+      GitSatiri(Icons.task_alt_rounded, 'Görevler', 'Günlük görevler ve ödüller', () => onGit(Sayfa.gorevler), isaret: odulVar),
+      if (o.siradakiSekmeIpucu != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Row(children: [
+            const Icon(Icons.lock_outline_rounded, size: 14, color: soluk),
+            const SizedBox(width: 6),
+            Expanded(child: Text('Sıradaki: ${o.siradakiSekmeIpucu}', style: bilgiStili.copyWith(fontSize: 12))),
+          ]),
+        ),
     ]);
   }
 }

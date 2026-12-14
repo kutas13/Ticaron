@@ -233,20 +233,37 @@ void main() {
       o.ilerle(1);
     }
     await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: AnaEkran(oyun: o, onSifirla: () {}, onYeniSehir: (_) {})));
-    for (final ad in ['Depo', 'Banka', 'Merkez', 'Görevler', 'Harita']) {
-      await t.pump(const Duration(milliseconds: 300));
-      final f = find.text(ad);
-      await t.scrollUntilVisible(f, 150, scrollable: find.byType(Scrollable).hitTestable().first);
-      await t.ensureVisible(f.first);
-      await t.pump(const Duration(milliseconds: 300));
-      await t.tap(f.first);
-      for (var i = 0; i < 5; i++) {
+    o.enYuksekDeger = 2e6;
+    await t.pump(const Duration(seconds: 1));
+    // (sekme anahtarı, sekmeden sonra basılacak yazı)
+    final yollar = <(String, String?)>[
+      ('merkez', 'Banka ve finans'),
+      ('merkez', 'Depo ve lojistik'),
+      ('uretim', null),
+      ('ticaret', null),
+      ('profil', null),
+      ('isletmeler', 'Görevler'),
+      ('isletmeler', 'Yeni işletme aç'),
+    ];
+    for (final (sekme, yazi) in yollar) {
+      await t.tap(find.byKey(ValueKey('sekme_$sekme')));
+      await t.pump(const Duration(milliseconds: 400));
+      if (yazi != null) {
+        final f = find.text(yazi);
+        await t.scrollUntilVisible(f, 150, scrollable: find.byType(Scrollable).hitTestable().first);
+        await t.ensureVisible(f.first);
+        await t.pump(const Duration(milliseconds: 300));
+        await t.tap(f.first);
+        for (var i = 0; i < 5; i++) {
+          await t.pump(const Duration(milliseconds: 300));
+        }
+        await t.tap(find.byKey(const ValueKey('anaEkran')));
+        await t.pump(const Duration(milliseconds: 600));
+      }
+      for (var i = 0; i < 4; i++) {
         await t.pump(const Duration(milliseconds: 300));
       }
-      expect(t.takeException(), isNull, reason: ad);
-      await t.tap(find.byKey(const ValueKey('anaEkran')));
-      await t.pump(const Duration(milliseconds: 600));
-      await t.drag(find.byType(ListView).hitTestable().first, const Offset(0, 2000));
+      expect(t.takeException(), isNull, reason: '$sekme $yazi');
     }
     await t.pumpWidget(const SizedBox());
   });

@@ -442,10 +442,23 @@ void main() {
         await t.tap(don);
         await bekle();
       }
+      Future<void> sekme(String anahtar) async {
+        await t.tap(find.byKey(ValueKey('sekme_$anahtar')));
+        await bekle();
+      }
+
+      await sekme('isletmeler');
       await basaDon();
       if (ad == 'Panel') return;
-      final bina = find.text(ad == 'Dükkan' ? 'Köşe Bakkal' : ad).first;
-      await t.scrollUntilVisible(find.text(ad == 'Dükkan' ? 'Köşe Bakkal' : ad), 150, scrollable: find.byType(Scrollable).hitTestable().first);
+      if (ad == 'Merkez') return sekme('profil');
+      if (ad == 'Depo' || ad == 'Banka') {
+        await sekme('merkez');
+        await bulVeBas(find.text(ad == 'Depo' ? 'Depo ve lojistik' : 'Banka ve finans'));
+        return;
+      }
+      final hedef = switch (ad) { 'Dükkan' => 'Köşe Bakkal', 'Harita' => 'Yeni işletme aç', _ => ad };
+      final bina = find.text(hedef).first;
+      await t.scrollUntilVisible(find.text(hedef), 150, scrollable: find.byType(Scrollable).hitTestable().first);
       await t.ensureVisible(bina);
       await bekle();
       await t.tap(bina);
@@ -461,12 +474,34 @@ void main() {
     // Yeni oyuncuda tek dokunuşla doldurma var; zincir listesi tek dükkanda gizli.
     await basaDon();
     expect(find.text('İşletmelerim'), findsNothing);
+    Future<void> sayfayiKapat() async {
+      await t.tapAt(const Offset(195, 20));
+      await bekle();
+      await bekle();
+    }
+
+    // Dört temel işlem: ürün al, satışa çıkar, yükselt, yönet.
+    for (final a in ['urunAl', 'satisaCikar', 'yukselt', 'yonet']) {
+      expect(find.byKey(ValueKey(a)), findsOneWidget, reason: a);
+    }
+    await sekmeAc('Dükkan');
     // Sipariş formu.
+    await bulVeBas(find.byKey(const ValueKey('urunAl')));
     await bulVeBas(find.text('SİPARİŞ VER'));
     expect(find.text('TEDARİKÇİLER'), findsOneWidget);
     expect(t.takeException(), isNull, reason: 'sipariş formu');
     await kapat();
+    await sayfayiKapat();
     await basaDon();
+
+    // Satış stratejisi: Yüksek kâr seçilince fiyatlar yükselir.
+    await bulVeBas(find.byKey(const ValueKey('satisaCikar')));
+    await bulVeBas(find.byKey(const ValueKey('strateji_Yüksek kâr')));
+    expect(t.takeException(), isNull, reason: 'strateji');
+    await sayfayiKapat();
+    await bulVeBas(find.byKey(const ValueKey('yukselt')));
+    expect(t.takeException(), isNull, reason: 'yükselt');
+    await sayfayiKapat();
 
     // Her sayfayı sonuna kadar kaydırıp taşma olmadığını doğrula.
     for (final sekme in ['Panel', 'Dükkan', 'Görevler', 'Harita']) {
@@ -477,10 +512,12 @@ void main() {
 
     // Gizli kartlar açılınca da taşma olmamalı.
     await sekmeAc('Dükkan');
-    await bulVeBas(find.byKey(const ValueKey('dahaFazla')));
+    await bulVeBas(find.byKey(const ValueKey('yonet')));
     await basaDon();
-    await sonunaKadar('Dükkan açık');
-    await basaDon();
+    await sonunaKadar('Yönet sayfası');
+    await t.tap(find.byType(BackButton));
+    await bekle();
+    await bekle();
 
     // Şirket büyüyünce depo, borsa ve diğer ileri bölümler açılır.
     t.widget<AnaEkran>(find.byType(AnaEkran)).oyun

@@ -125,7 +125,7 @@ extension GunlukSistem on Oyun {
     } else {
       acikIller.add(il.plaka);
     }
-    notifyListeners();
+    degisti();
     return true;
   });
 
@@ -133,7 +133,7 @@ extension GunlukSistem on Oyun {
   void hizlandir({Sube? sube, Il? il, double sn = 1800}) {
     if (sube != null && sube.yukseltmeKalan > 0) sube.yukseltmeKalan = max(0.5, sube.yukseltmeKalan - sn);
     if (il != null && ilAciliyor.containsKey(il.plaka)) ilAciliyor[il.plaka] = max(0.5, ilAciliyor[il.plaka]! - sn);
-    notifyListeners();
+    degisti();
   }
 
   // --- Süreli fırsatlar ---
