@@ -363,6 +363,8 @@ class FabrikaSayfasi extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(child: Gosterge('30 dakikalık kâr', tl(kar), Icons.trending_up_rounded, kar >= 0 ? yesil : kirmizi, alt: 'piyasa değeriyle')),
           ]),
+          _etiketYazi('HAM MADDEDEN ÜRÜNE'),
+          _DonusumKarti(o, f),
           _etiketYazi('NE ÜRETİLSİN'),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final (i, x) in f.turu.receteler.indexed) SecimCipi(x.ad, secili: i == f.recete, renk: turuncu, onTap: () => o.receteSec(f, i)),
@@ -489,6 +491,58 @@ class _AySatiri extends StatelessWidget {
               child: Text(sayi ? miktarYazi(gecen) : tl(gecen), textAlign: TextAlign.end, style: const TextStyle(color: soluk, fontWeight: FontWeight.w700, fontSize: 12.5, fontFeatures: rakam))),
         ]),
       );
+}
+
+/// Eldeki ham maddenin ne kadar ürüne dönüşeceği ve üretilen malı depoya çekme.
+class _DonusumKarti extends StatelessWidget {
+  final Oyun o;
+  final Fabrika f;
+  const _DonusumKarti(this.o, this.f);
+
+  @override
+  Widget build(BuildContext context) {
+    final r = f.aktifRecete;
+    final parti = o.uretilebilirParti(f);
+    final kalan = parti * r.miktar;
+    final uretilen = f.adet(r.cikti);
+    final toplam = uretilen + kalan;
+    final oran = toplam <= 0 ? 0.0 : uretilen / toplam;
+    final girdi = r.girdi.entries.map((e) => '${malMiktari(e.key, f.adet(e.key))} ${malAdi(e.key)}').join(' + ');
+    return Kutu(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(girdi, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+          const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.arrow_forward_rounded, color: turuncu, size: 20)),
+          Expanded(
+              child: Text('${malMiktari(r.cikti, kalan)} ${malAdi(r.cikti)}',
+                  textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: turuncu))),
+        ]),
+        const SizedBox(height: 10),
+        Ilerleme(oran, renk: yesil, kalinlik: 10),
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(child: Text('Üretildi: ${malMiktari(r.cikti, uretilen)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11.5, color: yesil))),
+          Flexible(
+              child: Text('Kalan ham maddeyle: ${malMiktari(r.cikti, kalan)}',
+                  textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11.5))),
+        ]),
+        const SizedBox(height: 10),
+        OyunButonu(
+          renk: mavi,
+          yukseklik: 42,
+          ikon: Icons.warehouse_rounded,
+          onTap: uretilen < 1
+              ? null
+              : () {
+                  final sorun = o.fabrikaDepoyaCek(f);
+                  bildir(context, sorun ?? '${malAdi(r.cikti)} depoya yola çıktı. Bundan sonra üretilen de otomatik gider.',
+                      ikon: sorun == null ? Icons.local_shipping_rounded : Icons.error_rounded, renk: sorun == null ? mavi : kirmizi);
+                },
+          child: FittedBox(child: Text('ÜRETİLENİ DEPOYA ÇEK  •  ${malMiktari(r.cikti, uretilen)}')),
+        ),
+      ]),
+    );
+  }
 }
 
 class _StokSatiri extends StatelessWidget {

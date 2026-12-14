@@ -85,7 +85,9 @@ extension FranchiseOps on Oyun {
     final u = subeUcreti(ilBul(b.il), m);
     if (!_ode(u)) return 'Şube kurulumu için kasada ${tl(u)} gerekiyor.';
     final no = subeler.where((s) => s.meslekAdi == m.ad).length + 1;
-    subeler.add(Sube(meslekAdi: m.ad, plaka: b.il, zincir: b.marka, no: no, yatirim: u, ay: ay)..frz = b.id);
+    subeler.add(Sube(meslekAdi: m.ad, plaka: b.il, zincir: b.marka, no: no, yatirim: u, ay: ay)
+      ..frz = b.id
+      ..kadroSerbest = sadeMod);
     aktif = subeler.length - 1;
     _kmpCarpanlar();
     _haber('🤝', '${b.marka} franchise şuben ${ilBul(b.il).ad} ilinde açıldı.');

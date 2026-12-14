@@ -83,9 +83,9 @@ class UrunStoguSayfasi extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Otomatik sipariş', style: TextStyle(fontWeight: FontWeight.w700)),
                   Text(
-                    s.var_('mudur')
+                    o.mudurVar(s)
                         ? 'Müdür ürün kurallarına göre sipariş verir; kural yoksa raf azalınca karışık alır.'
-                        : 'Çalışması için bu dükkana müdür al.',
+                        : 'Çalışması için Yönetim sayfasından müdür al.',
                     style: bilgiStili.copyWith(fontSize: 11.5),
                   ),
                 ]),
@@ -455,7 +455,7 @@ class _TopluYonetimSayfasiState extends State<TopluYonetimSayfasi> {
     final zincirler = o.zincirler;
     final z = zincirler.firstWhere((x) => x.meslek.ad == secili, orElse: () => zincirler.first);
     final m = z.meslek;
-    final mudurlu = z.subeler.where((s) => s.var_('mudur')).length;
+    final mudurlu = z.subeler.where(o.mudurVar).length;
     final otomatik = z.subeler.where((s) => s.otoSiparis).length;
     final ayar = o.zincirAyarlari[m.ad];
     final ozel = z.subeler.where((s) => s.stokAyarlari.isNotEmpty).length;

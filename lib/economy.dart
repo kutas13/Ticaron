@@ -11,6 +11,16 @@ import 'provinces.dart';
 const aySuresi = 1800.0;
 const gunSuresi = 60.0;
 
+/// Dükkan çalışanı piyasa maaşının kaç katını kazandırır.
+const elemanKazancCarpani = 2.0;
+
+/// Ayın sabit ödeme günleri: maaşlar 5'inde, kiralar 15'inde kasadan çıkar.
+const maasGunu = 5;
+const kiraGunu = 15;
+
+/// Sade modda mal alımları peşin değil, ayın bu gününde toplu ödenir.
+const malGunu = 25;
+
 /// Saniyeyi oyuncuya gösterilecek süreye çevirir: "40 sn", "12 dk", "2 sa 5 dk".
 String sureYazi(double saniye) {
   if (saniye < 60) return '${max(1, saniye.round())} sn';
@@ -27,18 +37,69 @@ const baslangicYili = 2027;
 const baslangicParasi = 150000.0;
 
 /// Başlangıç kademesinde, normal talepte bir dükkanın aylık brüt kârı.
-const temelBrutKar = 180000.0;
+const temelBrutKar = 220000.0;
 const temelKira = 22000.0;
 const temelFatura = 4500.0;
-const temelSubeAcilis = 400000.0;
+const temelSubeAcilis = 300000.0;
 const ikinciSubeIndirimi = 0.7;
 
 /// Depo, fabrika, borsa gibi ileri ekranlar ikinci şubeyle ya da bu değerde görünür.
 const ileriEkranDegeri = 1500000.0;
 
 /// Her yeni şube bir öncekinden bu kat pahalıdır; arka arkaya şube açılamasın.
-const subeZamKatsayisi = 1.7;
-const temelBuyutme = 220000.0;
+const subeZamKatsayisi = 1.3;
+const temelBuyutme = 170000.0;
+
+/// Dükkan boyu: küçük, orta, büyük. Büyük dükkan daha pahalıdır, daha çok satar, kirası yüksektir.
+class DukkanBoyu {
+  final String ad;
+  final double fiyat, kazanc, kira;
+  const DukkanBoyu(this.ad, this.fiyat, this.kazanc, this.kira);
+}
+
+const dukkanBoylari = [DukkanBoyu('Küçük', 1, 1, 1), DukkanBoyu('Orta', 1.9, 1.65, 1.5), DukkanBoyu('Büyük', 3.3, 2.5, 2.2)];
+
+/// Sektörün karakteri: açılış fiyatı, satış gücü, kira ve fatura çarpanları.
+class SektorKarakteri {
+  final double fiyat, kazanc, kira, fatura;
+  const SektorKarakteri(this.fiyat, this.kazanc, this.kira, this.fatura);
+}
+
+const _sektorKarakterleri = <String, SektorKarakteri>{
+  'Perakende': SektorKarakteri(0.95, 1.05, 1.1, 0.9),
+  'Yeme içme': SektorKarakteri(1.1, 1.15, 1.1, 1.5),
+  'Tarım ve hayvancılık': SektorKarakteri(1.0, 1.05, 0.6, 0.8),
+  'Hizmet': SektorKarakteri(0.9, 1.0, 1.0, 0.7),
+  'Sanayi ve zanaat': SektorKarakteri(1.3, 1.25, 0.9, 1.6),
+  'Otomotiv ve ulaşım': SektorKarakteri(1.35, 1.3, 1.2, 1.1),
+  'İnşaat ve emlak': SektorKarakteri(1.2, 1.2, 0.9, 0.8),
+  'Teknoloji': SektorKarakteri(1.15, 1.2, 1.0, 1.0),
+  'Sağlık': SektorKarakteri(1.4, 1.3, 1.2, 1.1),
+  'Turizm': SektorKarakteri(1.25, 1.2, 1.1, 1.3),
+  'Eğitim': SektorKarakteri(1.0, 1.05, 1.0, 0.8),
+  'Finans': SektorKarakteri(1.2, 1.15, 1.2, 0.7),
+  'Medya ve eğlence': SektorKarakteri(1.1, 1.1, 1.1, 1.3),
+  'Enerji ve maden': SektorKarakteri(1.6, 1.4, 1.0, 1.4),
+};
+
+/// Aynı sektördeki meslekler de birbirinden ayrılır (yalnız açılış ve büyütme fiyatı).
+const _meslekFiyati = <String, double>{
+  'Bakkal': 1.0, 'Manav': 0.8, 'Kırtasiye': 0.9, 'Telefoncu': 1.25, 'Butik': 1.15, 'Kuyumcu': 1.8,
+  'Simitçi': 0.65, 'Çiğ köfteci': 0.7, 'Fırın': 1.1, 'Dönerci': 1.0, 'Kafe': 1.2, 'Kebapçı': 1.25,
+  'Berber': 0.85, 'Kuaför': 1.0, 'Terzi': 0.8, 'Oto yıkama': 1.45, 'Düğün salonu': 1.6, 'Spor salonu': 1.4,
+  'Çiftçi': 1.1, 'Boyacı': 0.7, 'Kurye': 0.75, 'Özel ders': 0.65, 'Taksici': 1.1, 'Oto galerici': 1.7,
+};
+
+SektorKarakteri sektorKarakteri(Meslek m) => _sektorKarakterleri[m.sektor.ad] ?? const SektorKarakteri(1, 1, 1, 1);
+
+/// Mesleğe özel açılış fiyatı çarpanı (sektör x meslek).
+double meslekFiyatCarpani(Meslek m) => sektorKarakteri(m).fiyat * (_meslekFiyati[m.ad] ?? 1.0);
+
+/// Kâr vergisi yükünü yumuşatır (dilim ve kurumlar vergisi tutarının bu kadarı ödenir).
+const vergiKatsayisi = 0.5;
+
+/// Muhasebecisiz dükkana denetimde kesilen ceza (aylık cironun oranı).
+const denetimCezaOrani = 0.01;
 
 const depoAcilisUcreti = 250000.0;
 const depoKirasi = 24000.0;
@@ -336,7 +397,8 @@ class Olay {
   final int baslangic, bitis;
 
   /// İl bazlı olaylarda il; viral olayda dükkanın sırası.
-  final int? il, sube;
+  final int? il;
+  int? sube;
 
   /// G08: olayın şiddeti (1 = tip değeri), arz sıkıntısında etkilenen ürün ("Meslek:sıra").
   final double siddet;

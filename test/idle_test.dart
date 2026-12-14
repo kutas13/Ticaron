@@ -40,15 +40,14 @@ void main() {
     expect(yuk.tamam, isFalse);
     o.para = 1e9;
     expect(o.yukselt(o.sube), isTrue);
-    expect(o.sube.seviye, 1, reason: 'yükseltme zaman alır');
-    o.ilerle(o.sube.yukseltmeKalan + 1);
-    expect(o.sube.seviye, 2);
+    expect(o.sube.seviye, 2, reason: 'sade modda yükseltme beklemez');
     expect(o.gunlukGorevler(simdi).firstWhere((x) => x.ad.contains('yükselt')).tamam, isTrue);
   });
 
   test('kredi taksiti ay sonunu beklemeden elle ödenir, ay sonunda tekrar çekilmez', () {
     final o = yeni();
     o.para = 5e6;
+    o.merkez.last.gelir = 1e8; // taksit sınırı (cironun %30'u) yetsin
     expect(o.krediCek(1e6, 12), isTrue);
     final k = o.banka.krediler.first;
     k.gecikme = 1;
@@ -69,6 +68,7 @@ void main() {
     o.ilerle(aySuresi);
     expect(o.banka.krediler.first.kalanAy, kalanAy - 1, reason: 'sonraki ay normal çekilir');
     final fakir = yeni()..para = 1e6;
+    fakir.merkez.last.gelir = 1e8;
     fakir.krediCek(500000, 12);
     fakir.para = 10;
     expect(fakir.krediTaksitiOde(fakir.banka.krediler.first), isFalse);
@@ -122,14 +122,11 @@ void main() {
     expect(o.yukseltmeSuresi(s), 1800);
     s.seviye = 1;
     expect(o.yukselt(s), isTrue);
-    expect(o.yukselt(s), isFalse, reason: 'yükseltme sürerken ikincisi başlamaz');
-    o.hizlandir(sube: s, sn: 60);
-    expect(s.yukseltmeKalan, closeTo(60, 1));
-    final (geri, _) = Oyun.yukle(o.kaydet(DateTime.now()));
-    expect(geri.sube.yukseltmeKalan, closeTo(60, 1));
-    o.hizlandir(sube: s, sn: 9999);
-    o.ilerle(2);
     expect(s.seviye, 2);
+    expect(s.yukseltmeKalan, 0);
+    s.yukseltmeKalan = 600; // eski kayıttan kalan bekleyen yükseltme
+    o.ilerle(1);
+    expect(s.seviye, 3, reason: 'bekleyen yükseltme hemen biter');
   });
 
   test('çevrimdışı kazanç: sade modda 4 saat sınırı', () {
@@ -145,7 +142,7 @@ void main() {
   test('bildirimler: yükseltme bitişi, il açılışı, fırsat ve ödül planlanır; gece rahatsız edilmez', () {
     final o = yeni()..canliEtkinlik = true;
     o.para = 1e9;
-    o.yukselt(o.sube);
+    o.sube.yukseltmeKalan = 600;
     final simdi = DateTime(2027, 1, 5, 11, 0);
     final l = bildirimleriHesapla(o, simdi);
     expect(l.any((b) => b.baslik.contains('yükseldi') && b.zaman == simdi.add(Duration(seconds: o.sube.yukseltmeKalan.ceil()))), isTrue);

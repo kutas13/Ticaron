@@ -62,12 +62,12 @@ class KadroBolumu extends StatelessWidget {
     final eksik = ik.eksik;
     final gosterilen = s.kadro.take(4).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Bolum('Çalışanlar', alt: '${s.kadro.length} kişi • maaş ${tl(o.aylikMaas(s))} / 30 dk • işe alım masrafı maaşın %25\'i'),
+      Bolum('Çalışanlar', alt: '${s.kadro.length} kişi • maaş ${tl(o.aylikMaas(s))} / 30 dk${s.kadroSerbest && s.kadro.isNotEmpty ? ' • kazandırdığı +${tl(o.elemanKazanci(s))}' : ''}${o.sadeMod ? '' : ' • işe alım masrafı maaşın %25\'i'}'),
       Kutu(
         kenar: eksik > 0 ? kirmizi : null,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Gosterge('Saha kadrosu', '${ik.saha} / ${ik.gereken}', Icons.groups_rounded, eksik > 0 ? kirmizi : yesil)),
+            Expanded(child: Gosterge(o.sadeMod ? 'Ekip' : 'Saha kadrosu', o.sadeMod ? '${s.kadro.length} kişi' : '${ik.saha} / ${ik.gereken}', Icons.groups_rounded, eksik > 0 ? kirmizi : yesil)),
             const SizedBox(width: 8),
             Expanded(child: Gosterge('Kapasite', '%${(ik.kapasite * 100).round()}', Icons.speed_rounded, mavi)),
             const SizedBox(width: 8),
@@ -75,7 +75,9 @@ class KadroBolumu extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
           Text(
-            eksik > 0
+            o.sadeMod
+                ? 'Ekibi Yönetim Kurulu\'ndaki İnsan Kaynakları Müdürü kurar: ${gorevAdi('kasiyer', s.meslek).toLowerCase()} ve ${gorevAdi('satis', s.meslek).toLowerCase()}.'
+                : eksik > 0
                 ? 'Kadro eksik: ${s.seviye}. seviye dükkân için en az ${ik.gereken} saha çalışanı (kasiyer, satış danışmanı, depo, güvenlik, şoför) gerekir. Eksik $eksik kişi müşteri kaybına ve yavaş hizmete yol açar.'
                 : (s.seviye <= 1
                     ? 'İlk seviye dükkânı tek başına çevirebilirsin. Büyüdükçe her seviye için bir saha çalışanı gerekir.'
@@ -92,15 +94,17 @@ class KadroBolumu extends StatelessWidget {
           if (s.kadro.length > gosterilen.length) Text('+ ${s.kadro.length - gosterilen.length} kişi daha', style: bilgiStili),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(
-              child: OyunButonu(
-                yukseklik: 42,
-                ikon: Icons.person_add_rounded,
-                onTap: () => alttanAc(context, (_) => IseAlimSayfasi(o, y)),
-                child: const FittedBox(child: Text('İŞE AL')),
+            if (!o.sadeMod) ...[
+              Expanded(
+                child: OyunButonu(
+                  yukseklik: 42,
+                  ikon: Icons.person_add_rounded,
+                  onTap: () => alttanAc(context, (_) => IseAlimSayfasi(o, y)),
+                  child: const FittedBox(child: Text('İŞE AL')),
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
+              const SizedBox(width: 10),
+            ],
             Expanded(
               child: OyunButonu(
                 yukseklik: 42,
@@ -137,7 +141,7 @@ class KisiSatiri extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(k.ad, maxLines: 1, overflow: TextOverflow.ellipsis, style: baslikStili.copyWith(fontSize: 13.5)),
-              Text('${r.ad} • ${_kisiOzeti(o, k)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11.5)),
+              Text('${gorevAdi(k.rol, y.sube?.meslek)} • ${_kisiOzeti(o, k)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: bilgiStili.copyWith(fontSize: 11.5)),
             ]),
           ),
           SizedBox(width: 54, child: Ilerleme(k.mutluluk / 100, renk: mutlulukRengi(k.mutluluk), kalinlik: 6)),
@@ -186,17 +190,18 @@ class _PersonelSayfasiState extends State<PersonelSayfasi> {
             Expanded(child: Gosterge('30 dakikalık maaş', tl(o.kadroMaasi(tum)), Icons.payments_rounded, altin)),
           ]),
           const SizedBox(height: 10),
-          OyunButonu(
-            yukseklik: 44,
-            ikon: Icons.person_add_rounded,
-            onTap: () => alttanAc(context, (_) => IseAlimSayfasi(o, y)),
-            child: const FittedBox(child: Text('YENİ PERSONEL İŞE AL')),
-          ),
+          if (y.sube == null || !o.sadeMod)
+            OyunButonu(
+              yukseklik: 44,
+              ikon: Icons.person_add_rounded,
+              onTap: () => alttanAc(context, (_) => IseAlimSayfasi(o, y)),
+              child: const FittedBox(child: Text('YENİ PERSONEL İŞE AL')),
+            ),
           if (roller.length > 1) ...[
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
               SecimCipi('Hepsi', secili: rolFiltre == null, onTap: () => setState(() => rolFiltre = null)),
-              for (final r in roller) SecimCipi(rolBul(r).ad, secili: rolFiltre == r, onTap: () => setState(() => rolFiltre = r), renk: rolRengi(rolBul(r))),
+              for (final r in roller) SecimCipi(gorevAdi(r, y.sube?.meslek), secili: rolFiltre == r, onTap: () => setState(() => rolFiltre = r), renk: rolRengi(rolBul(r))),
             ]),
           ],
           const SizedBox(height: 10),
@@ -323,7 +328,7 @@ class KisiKarti extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(k.ad, style: baslikStili),
-              Text(r.ad, style: bilgiStili.copyWith(fontSize: 12)),
+              Text(gorevAdi(k.rol, y.sube?.meslek), style: bilgiStili.copyWith(fontSize: 12)),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -626,9 +631,9 @@ class _PersonelMerkeziSayfasiState extends State<PersonelMerkeziSayfasi> {
               Text('Toplu işlem (${l.length} şube, ${kisiler.length} kişi)', style: baslikStili),
               const SizedBox(height: 10),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                _Islem('Müdür ata', Icons.badge_rounded, mor, l.isEmpty ? null : () => _sonuc(context, '${o.eksikRolAta(l, 'mudur')} şubeye müdür alındı.')),
-                _Islem('Kasiyer ata', Icons.point_of_sale_rounded, mavi, l.isEmpty ? null : () => _sonuc(context, '${o.eksikRolAta(l, 'kasiyer')} şubeye kasiyer alındı.')),
-                _Islem('Güvenlik ata', Icons.shield_rounded, turuncu, l.isEmpty ? null : () => _sonuc(context, '${o.eksikRolAta(l, 'guvenlik')} şubeye güvenlik alındı.')),
+                if (!o.sadeMod) _Islem('Müdür ata', Icons.badge_rounded, mor, l.isEmpty ? null : () => _sonuc(context, '${o.eksikRolAta(l, 'mudur')} şubeye müdür alındı.')),
+                if (!o.sadeMod) _Islem('Kasiyer ata', Icons.point_of_sale_rounded, mavi, l.isEmpty ? null : () => _sonuc(context, '${o.eksikRolAta(l, 'kasiyer')} şubeye kasiyer alındı.')),
+                if (!o.sadeMod) _Islem('Güvenlik ata', Icons.shield_rounded, turuncu, l.isEmpty ? null : () => _sonuc(context, '${o.eksikRolAta(l, 'guvenlik')} şubeye güvenlik alındı.')),
                 _Islem('Prim ½ maaş', Icons.card_giftcard_rounded, altin, kisiler.isEmpty ? null : () => _sonuc(context, '${o.topluPrim(kisiler, 0.5)} kişiye prim verildi.')),
                 _Islem('Zam %5', Icons.trending_up_rounded, yesil, kisiler.isEmpty ? null : () => _sonuc(context, '${o.topluMaasArtir(kisiler, 0.05)} kişiye zam yapıldı.')),
               ]),

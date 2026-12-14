@@ -137,7 +137,7 @@ void main() {
     final f = o.fabrikaKur(fabrikaTuruBul('ekmek')!, ilBul(34))!;
     ise(o, KadroYeri.fabrika(f), 'fmudur');
     o.sube.stok = 0;
-    o.ilerle(aySuresi - 1);
+    o.ilerle((maasGunu - 1) * gunSuresi - 1);
     final mh = o.merkez.last;
     final sh = s.buAy;
     final merkezOnce = mh.maas, subeOnce = sh.maas;
@@ -149,23 +149,32 @@ void main() {
     AySonu? ozet;
     o.ayBitti = (x) => ozet = x;
     o.ilerle(1);
-    expect(o.ay, 2);
     expect(sh.maas - subeOnce, beklenenSube);
+    o.ilerle(aySuresi - (maasGunu - 1) * gunSuresi);
+    expect(o.ay, 2);
+    expect(sh.maas - subeOnce, beklenenSube, reason: 'ay sonunda ikinci kez ödenmez');
     // Merkez tablosuna kadro maaşı bir kez yazılır; fabrika işçi maaşı kendi muhasebesinden gelir.
     expect(mh.maas - merkezOnce, greaterThanOrEqualTo(beklenenMerkez));
     expect(ozet!.maas, closeTo(beklenenSube + beklenenMerkez, 1e-6));
     expect(o.buAyToplam.maas, closeTo(o.subeler.fold(0.0, (t, x) => t + x.buAy.maas) + o.merkez.last.maas, 1e-6));
   });
 
-  test('maaş ödenemezse kadro dağılır (şube, merkez, fabrika); eski kural korunur', () {
+  test('maaş ödenemezse kadro kalır, maaş borca yazılır, para gelince ödenir', () {
     final o = yeni();
     ise(o, KadroYeri.sube(o.sube), 'kasiyer');
     ise(o, const KadroYeri.merkez(), 'finans');
-    o.para = 0;
+    o.para = -o.banka.kmhLimiti(o.deger);
     o.sube.stok = 0;
     o.ilerle(aySuresi);
-    expect(o.sube.kadro, isEmpty);
-    expect(o.merkezKadro, isEmpty);
+    expect(o.sube.kadro, hasLength(1));
+    expect(o.merkezKadro, hasLength(1));
+    final borc = o.gecikenMaas;
+    expect(borc, greaterThan(0));
+    final (yeniOyun, _) = Oyun.yukle(o.kaydet(DateTime(2026)));
+    expect(yeniOyun.gecikenMaas, closeTo(borc, 1e-6));
+    o.para = 1e7;
+    o.ilerle(gunSuresi.toDouble());
+    expect(o.gecikenMaas, 0);
   });
 
   test('yetersiz personel: şube kapasitesi ve müşteri düşer, kadro tamamlanınca düzelir', () {

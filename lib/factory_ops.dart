@@ -39,6 +39,9 @@ String fabrikaDurumYazi(FabrikaDurumu d) => switch (d) {
       FabrikaDurumu.receteYok => 'Reçete yok',
     };
 
+/// Sade modda ham maddenin fabrika deposunda kaplayabileceği en büyük pay.
+const fabrikaGirdiPayi = 0.6;
+
 extension FabrikaYonetimi on Oyun {
   // --- Bulma ---
 
@@ -96,14 +99,14 @@ extension FabrikaYonetimi on Oyun {
 
   // --- Giderler (aylık = 30 dakika) ---
 
-  double isciMaasi(Fabrika f) => (fabrikaIsciMaasi * endeks * f.il.veri.maas * (1 + f.isciZam) * haberEtkisi.maas).roundToDouble();
+  double isciMaasi(Fabrika f) => (fabrikaIsciMaasi * endeks * f.il.veri.maas * (1 + f.isciZam) * haberEtkisi.maas * sadeMaasCarpani).roundToDouble();
   double fabrikaMaasi(Fabrika f) => f.isci * isciMaasi(f);
 
   /// Tam çalışırken; dururken %15'i (bekleme), durdurulmuşsa %5'i yanar.
   double fabrikaElektrigi(Fabrika f) =>
-      (f.turu.elektrik * f.hat * (1 + 0.12 * f.otomasyon) * (1 + 0.08 * (f.seviye - 1)) * endeks * haberEtkisi.elektrik).roundToDouble();
-  double fabrikaBakimi(Fabrika f) => (f.turu.bakim * f.hat * (1 + 0.1 * f.otomasyon) * (1 + 0.1 * (f.seviye - 1)) * endeks).roundToDouble();
-  double fabrikaKiraBrut(Fabrika f) => (f.turu.kira * (0.5 + 0.5 * f.il.kira) * (1 + 0.25 * (f.seviye - 1)) * endeks * haberEtkisi.kiraIl(f.plaka)).roundToDouble();
+      (f.turu.elektrik * f.hat * (1 + 0.12 * f.otomasyon) * (1 + 0.08 * (f.seviye - 1)) * endeks * haberEtkisi.elektrik * sadeGider).roundToDouble();
+  double fabrikaBakimi(Fabrika f) => (f.turu.bakim * f.hat * (1 + 0.1 * f.otomasyon) * (1 + 0.1 * (f.seviye - 1)) * endeks * sadeGider).roundToDouble();
+  double fabrikaKiraBrut(Fabrika f) => (f.turu.kira * (0.5 + 0.5 * f.il.kira) * (1 + 0.25 * (f.seviye - 1)) * endeks * haberEtkisi.kiraIl(f.plaka) * sadeGider).roundToDouble();
   double fabrikaKirasi(Fabrika f) => f.arsa || gayrimenkul.kullanilanlar.contains('f${f.id}') ? 0 : fabrikaKiraBrut(f);
 
   /// Makine ve bina 72 ayda (36 saat) yatırımın %60'ı kadar eskir; defter değeri %40'ın altına inmez.
@@ -154,7 +157,37 @@ extension FabrikaYonetimi on Oyun {
   double _fabrikaYoldaPalet(Fabrika f) => fabrikaSevkleri.where((v) => v.hedef == f.id).fold(0.0, (t, v) => t + v.adet / malPaletBasi(v.mal));
 
   /// Bu maldan fabrikaya daha ne kadar sığar (yoldakiler dahil).
-  double fabrikaBosYer(Fabrika f, String mal) => max(0.0, (f.kapasitePalet - f.doluPalet - _fabrikaYoldaPalet(f)) * malPaletBasi(mal)).floorToDouble();
+  double fabrikaBosYer(Fabrika f, String mal) {
+    var yer = f.kapasitePalet - f.doluPalet - _fabrikaYoldaPalet(f);
+    // Sade mod: ham madde deponun en çok %60'ını kaplar; kalan yer üretilen mala ayrılır.
+    if (sadeMod && f.girdiMi(mal)) {
+      final girdi = f.stok.entries.where((e) => f.girdiMi(e.key)).fold(0.0, (t, e) => t + e.value / malPaletBasi(e.key));
+      yer = min(yer, f.kapasitePalet * fabrikaGirdiPayi - girdi - _fabrikaYoldaPalet(f));
+    }
+    return max(0.0, yer * malPaletBasi(mal)).floorToDouble();
+  }
+
+  /// Eldeki ham maddeyle kaç parti üretilebilir.
+  int uretilebilirParti(Fabrika f) {
+    final r = f.aktifRecete;
+    if (r.girdi.isEmpty) return 0;
+    return r.girdi.entries.map((e) => (f.adet(e.key) / e.value + 1e-9).floor()).reduce(min);
+  }
+
+  /// Üretilen malı en uygun depoya gönderir ve sonrakiler için otomatik hedef yapar. Sorun varsa açıklaması döner.
+  String? fabrikaDepoyaCek(Fabrika f) {
+    final mal = f.aktifRecete.cikti;
+    if (f.adet(mal) < 1) return 'Henüz üretilmiş ${malAdi(mal).toLowerCase()} yok';
+    final depolar = [for (final h in fabrikaHedefleri(mal)) if (h.depo != null) h];
+    if (depolar.isEmpty) return 'Bu malı alabilecek bir depon yok. Depo sayfasından depo kur.';
+    depolar.sort((a, b) => fabrikadanSevkEdilebilir(f, mal, b).compareTo(fabrikadanSevkEdilebilir(f, mal, a)));
+    final h = depolar.first;
+    final a = fabrikadanSevkEdilebilir(f, mal, h);
+    if (a < 1) return 'Depolarında yer yok';
+    if (!fabrikadanSevk(f, mal, h, a)) return 'Nakliye parası yetmiyor';
+    f.hedef ??= 'd${h.depo!.plaka}';
+    return null;
+  }
 
   // --- Kurulum ---
 
@@ -299,7 +332,7 @@ extension FabrikaYonetimi on Oyun {
   }
 
   /// Piyasadan ham madde: para hemen çıkar, mal nakliye süresi sonunda gelir.
-  bool hamMaddeAl(Fabrika f, String mal, double adet, {bool otomatik = false}) => _kalemle('fabrika', () {
+  bool hamMaddeAl(Fabrika f, String mal, double adet, {bool otomatik = false}) => _yazarak(() => _kalemle('fabrika', () {
     adet = adet.floorToDouble();
     if (adet < 1 || !gecerliMal(mal)) return false;
     final t = hamMaddeTeklifi(f, mal, adet);
@@ -315,7 +348,7 @@ extension FabrikaYonetimi on Oyun {
       _bildir();
     }
     return true;
-  });
+  }));
 
   /// Depodaki maldan (ör. buğday) fabrikaya.
   double depodanFabrikayaEnCok(Depo d, Fabrika f, String mal) {
@@ -326,7 +359,7 @@ extension FabrikaYonetimi on Oyun {
     return min(var_, fabrikaBosYer(f, mal)).floorToDouble();
   }
 
-  bool depodanFabrikaya(Depo d, Fabrika f, String mal, double adet, {bool otomatik = false}) => _kalemle('nakliye', () {
+  bool depodanFabrikaya(Depo d, Fabrika f, String mal, double adet, {bool otomatik = false}) => _yazarak(() => _kalemle('nakliye', () {
     final u = malUrunu(mal);
     if (u == null || !fabrikalar.contains(f)) return false;
     adet = adet.floorToDouble();
@@ -347,7 +380,7 @@ extension FabrikaYonetimi on Oyun {
     sevkSayisi++;
     if (!otomatik) _bildir();
     return true;
-  });
+  }));
 
   // --- Ürünün gidişi ---
 
@@ -399,7 +432,7 @@ extension FabrikaYonetimi on Oyun {
   double fabrikaArasiEnCok(Fabrika k, Fabrika h, String mal) => max(0.0, min(k.adet(mal), fabrikaBosYer(h, mal))).floorToDouble();
 
   /// Bir fabrikanın ürününü başka bir fabrikaya ham madde olarak gönderir (ör. un → ekmek fabrikası).
-  bool fabrikayaGonder(Fabrika k, Fabrika h, String mal, double adet, {bool otomatik = false}) => _kalemle('nakliye', () {
+  bool fabrikayaGonder(Fabrika k, Fabrika h, String mal, double adet, {bool otomatik = false}) => _yazarak(() => _kalemle('nakliye', () {
     if (k == h || !fabrikalar.contains(k) || !fabrikalar.contains(h)) return false;
     adet = adet.floorToDouble();
     if (adet < 1 || adet > fabrikaArasiEnCok(k, h, mal) + 1e-6) return false;
@@ -414,7 +447,7 @@ extension FabrikaYonetimi on Oyun {
     sevkSayisi++;
     if (!otomatik) _bildir();
     return true;
-  });
+  }));
 
   /// Toptancıya satış: gelir merkezin hesabına, satılan malın maliyeti SMM'ye yazılır.
   /// Ürünün piyasa arzı biraz artar. Kasaya giren tutarı (KDV dahil) döndürür.
@@ -572,7 +605,9 @@ extension FabrikaYonetimi on Oyun {
     for (final e in r.girdi.entries) {
       net -= e.value / malPaletBasi(e.key);
     }
-    if (f.doluPalet + max(0.0, net) > f.kapasitePalet + 1e-9) return FabrikaDurumu.depoDolu;
+    // Sade modda elde bir partiden az ürün varken depo dolu olsa da üretir (ham madde yer açar).
+    final azUrun = sadeMod && f.adet(r.cikti) < r.miktar;
+    if (!azUrun && f.doluPalet + max(0.0, net) > f.kapasitePalet + 1e-9) return FabrikaDurumu.depoDolu;
     return null;
   }
 
@@ -638,7 +673,7 @@ extension FabrikaYonetimi on Oyun {
       // 1) Ödeme: maaş KDV'siz, elektrik, bakım ve kira KDV'li. Maaş ödenemezse işçiler ayrılır.
       final kdvli = b[1] + b[2] + b[3];
       final odeme = f.odenecek + kdvli * 0.2;
-      if (f.isci > 0 && para - odeme < -kmh) {
+      if (!sadeMod && f.isci > 0 && para - odeme < -kmh) {
         _haber('⚠️', '${f.ad}: maaşlar ödenemedi, ${f.isci} işçi ayrıldı. Üretim durdu.');
         f.isci = 0;
       }

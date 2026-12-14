@@ -134,6 +134,7 @@ class _HaritaKatmanliGorunumState extends State<HaritaKatmanliGorunum> {
       const SizedBox(height: 10),
       TurkiyeHaritasi(
         secili: widget.secili,
+        acikIller: o.sadeMod ? o.acikIller.toSet() : const {},
         subeli: acik.contains('sube') ? o.subeler.map((s) => s.plaka).toSet() : const {},
         fabrikali: acik.contains('fabrika') ? o.fabrikalar.map((f) => f.plaka).toSet() : const {},
         ekler: ekler,
@@ -141,6 +142,12 @@ class _HaritaKatmanliGorunumState extends State<HaritaKatmanliGorunum> {
         onSec: widget.onSec,
       ),
       const SizedBox(height: 6),
+      if (o.sadeMod && !firsatAcik)
+        const Wrap(spacing: 12, runSpacing: 4, children: [
+          _Renk(yesil, 'Şuben var'),
+          _Renk(acikIlRengi, 'Açık il'),
+          _Renk(Color(0xFF32407A), 'Kilitli'),
+        ]),
       Wrap(spacing: 10, runSpacing: 2, children: [
         for (final k in haritaKatmanlari)
           if (acik.contains(k.id) && k.id != 'firsat') Text('${k.ad}: ${_simge(k)}', style: const TextStyle(color: soluk, fontSize: 10.5)),
@@ -156,6 +163,19 @@ class _HaritaKatmanliGorunumState extends State<HaritaKatmanliGorunum> {
         'rakip' => 'kırmızı daire (sektörlerinde başka oyuncu var)',
         _ => 'işaret',
       };
+}
+
+class _Renk extends StatelessWidget {
+  final Color renk;
+  final String ad;
+  const _Renk(this.renk, this.ad);
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: renk, borderRadius: BorderRadius.circular(3))),
+        const SizedBox(width: 4),
+        Text(ad, style: const TextStyle(color: soluk, fontSize: 11)),
+      ]);
 }
 
 /// Seçili ilin ekonomi profili ve sektör fırsatları.

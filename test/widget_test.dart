@@ -52,13 +52,15 @@ void main() {
     expect(geri.subeler.map((s) => s.ad), ['Yıldız Market', 'Yıldız Market 2', 'Yıldız Market 3', 'Taze Bahçe']);
   });
 
-  test('işe alım ücretsiz; kredili hesap sınırı aşılırsa maaş ödenmez, çalışan ayrılır', () {
+  test('işe alım ücretsiz; kredili hesap sınırı aşılırsa maaş borca yazılır, çalışan kalır', () {
     final o = yeni()..para = 0;
     expect(o.iseAl(o.sube, calisanlar.first), isTrue);
     expect(o.para, 0);
+    o.para = -o.banka.kmhLimiti(o.deger);
     o.sube.stok = 0;
     o.ilerle(aySuresi);
-    expect(o.sube.personel, isEmpty);
+    expect(o.sube.personel, isNotEmpty);
+    expect(o.gecikenMaas, greaterThan(0));
     expect(o.para, lessThan(0), reason: 'kira kredili hesaptan ödenir');
   });
 
@@ -124,7 +126,9 @@ void main() {
   });
 
   test('müdür stok azalınca kendisi sipariş verir', () {
-    final o = yeni()..sube.stok = 0;
+    final o = yeni()
+      ..sube.stok = 0
+      ..para = 1e6; // tam parti alabilsin
     o.iseAl(o.sube, calisanlar.firstWhere((c) => c.id == 'mudur'));
     o.ilerle(2);
     expect(o.siparisSayisi, 1);
@@ -132,22 +136,29 @@ void main() {
     expect(o.sube.buAy.gelir, greaterThan(0));
   });
 
-  test('kira, fatura ve maaş ay sonunda ödenir', () {
+  test('maaş ayın 5\'inde, kira 15\'inde ödenir; ay sonu özetine girer', () {
     final o = yeni()..para = 1e6;
     o.iseAl(o.sube, calisanlar.first);
     o.sube.stok = 0;
-    o.ilerle(aySuresi - 1);
-    expect(o.ay, 1);
+    o.ilerle((maasGunu - 1) * gunSuresi - 1);
+    final maas = o.aylikMaas(o.sube);
+    // G08: o aya küresel bir haber (ör. asgari ücret) düşmüşse maaş gideri onunla çarpılır; taban 32000.
+    expect(maas, closeTo(32000 * o.haberEtkisi.maas, 1));
+    expect(o.sube.buAy.maas, 0);
+    o.ilerle(1);
+    expect(o.sube.buAy.maas, maas);
+    o.ilerle((kiraGunu - maasGunu) * gunSuresi - 1);
+    final kira = o.aylikKira(o.sube);
+    expect(o.sube.buAy.kira, 0);
+    o.ilerle(1);
+    expect(o.sube.buAy.kira, kira);
     AySonu? ozet;
     o.ayBitti = (x) => ozet = x;
-    final kira = o.aylikKira(o.sube), maas = o.aylikMaas(o.sube);
-    o.ilerle(1);
+    o.ilerle(aySuresi - (kiraGunu - 1) * gunSuresi);
     expect(o.ay, 2);
     expect(ozet!.kira, kira);
     expect(ozet!.maas, maas);
-    // G08: o aya küresel bir haber (ör. asgari ücret) düşmüşse maaş gideri onunla çarpılır; taban 32000.
     expect(o.sube.hesaplar.first.maas, maas);
-    expect(maas, closeTo(32000 * o.haberEtkisi.maas, 1));
     expect(o.banka.endeks, greaterThan(1), reason: 'enflasyon işler');
   });
 
@@ -261,7 +272,7 @@ void main() {
     final (o, _) = Oyun.yukle(eski);
     expect(o.sube.seviye, 2);
     expect(o.ay, 1);
-    expect(o.para, 150000);
+    expect(o.para, baslangicParasi);
     expect(o.sube.stok, greaterThan(0));
     expect(o.sube.birimMaliyet, greaterThan(0));
     expect(o.sube.hesaplar, hasLength(1));

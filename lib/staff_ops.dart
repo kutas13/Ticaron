@@ -36,7 +36,7 @@ extension PersonelYonetimi on Oyun {
 
   int get ikTohum => _ikTohumu ??= tohumKar([...sirketAdi.codeUnits, 7]);
 
-  double kisiMaasi(Kisi k) => (k.maas * endeks * haberEtkisi.maas).roundToDouble();
+  double kisiMaasi(Kisi k) => (k.maas * endeks * haberEtkisi.maas * sadeMaasCarpani).roundToDouble();
   double kadroMaasi(Iterable<Kisi> l) => l.fold(0.0, (t, k) => t + kisiMaasi(k));
   double get merkezMaasi => kadroMaasi(merkezKadro);
   double fabrikaKadroMaasi(Fabrika f) => kadroMaasi(f.kadro);
@@ -337,7 +337,7 @@ extension PersonelYonetimi on Oyun {
     final yuk = yonetimYuku, kap = yonetimKapasitesi;
     ikAsim = yuk <= kap ? 0 : (yuk - kap) / yuk;
     for (final s in subeler) {
-      s.ikYonetim = max(0.6, 1 - 0.4 * ikAsim * (s.ik.var_('mudur') ? 0.5 : 1));
+      s.ikYonetim = max(0.6, 1 - 0.4 * ikAsim * (s.ik.var_('mudur') || magazaMudurlu(s) ? 0.5 : 1));
     }
     _ikOtoVar = merkezKadro.any((k) => _otoRolleri.contains(k.rol)) ||
         subeler.any((s) => s.ik.var_('satinalma') || s.ik.var_('depo') || s.ik.var_('pazarlama'));
@@ -345,7 +345,7 @@ extension PersonelYonetimi on Oyun {
 
   /// Merkez ya da yerel muhasebecisi olan şubeler (merkez muhasebecisi 30 şubeye bakar).
   Set<Sube> _muhasebeliler() {
-    final r = <Sube>{for (final s in subeler) if (s.ik.var_('muhasebeci')) s};
+    final r = <Sube>{for (final s in subeler) if (s.ik.var_('muhasebeci')) s, ...kurulSubeleri('mali')};
     for (final k in merkezKadro) {
       if (k.rol != 'muhasebeci') continue;
       var kalan = (30 * min(1.2, k.etkin)).ceil();
@@ -395,6 +395,8 @@ extension PersonelYonetimi on Oyun {
   void _istifalar(KadroYeri y, String ad) {
     final l = kadroListesi(y);
     final gidenler = <Kisi>[];
+    // Sade modda kimse istifa etmez.
+    if (sadeMod) return;
     final yetersiz = y.sube != null && y.sube!.ik.eksik > 0;
     final yonetici = l.any((k) => k.rol == 'mudur' || k.rol == 'fmudur');
     final plaka = yerPlaka(y);
@@ -404,7 +406,7 @@ extension PersonelYonetimi on Oyun {
     if (gidenler.isEmpty) return;
     for (final k in gidenler) {
       l.remove(k);
-      _haber('🚪', '${k.ad} (${k.rolu.ad}, $ad) mutsuzluktan istifa etti.');
+      _haber('🚪', '${k.ad} (${gorevAdi(k.rol, y.sube?.meslek)}, $ad) mutsuzluktan istifa etti.');
     }
     y.sube?.ikYenile();
     y.fabrika?.ikYenile();
@@ -438,7 +440,7 @@ extension PersonelYonetimi on Oyun {
     if (f.ik.var_('fmudur')) h += 4;
     f.isciMutluluk = (f.isciMutluluk + (h.clamp(0.0, 100.0) - f.isciMutluluk) * 0.06).clamp(0.0, 100.0);
     f.isciPrim *= 0.92;
-    if (f.isciMutluluk < 25 && f.isci > 0) {
+    if (!sadeMod && f.isciMutluluk < 25 && f.isci > 0) {
       final gidenSayi = max(1, (f.isci * 0.03).floor());
       f.isci = max(0, f.isci - gidenSayi);
       _haber('🚪', '${f.ad}: mutsuz $gidenSayi işçi istifa etti.');
@@ -669,7 +671,8 @@ extension PersonelYonetimi on Oyun {
   void _finansGunu() => _kalemle('menkul', () {
     final fm = merkezKadro.where((k) => k.rol == 'finans').toList();
     final gm = merkezKadro.where((k) => k.rol == 'genel').toList();
-    if (fm.isEmpty && gm.isEmpty) return;
+    // Sade modda para yalnız finans müdürü varken yönetilir; kovulunca genel müdür devralmaz.
+    if (fm.isEmpty && (sadeMod || gm.isEmpty)) return;
     final tamponAy = fm.isNotEmpty ? 1 + fm.first.ayar.clamp(0, 3) : 2;
     final gider = aylikSabitGider;
     final tampon = gider * tamponAy;
@@ -678,7 +681,9 @@ extension PersonelYonetimi on Oyun {
     for (final b in ticariBorclar) {
       if (b.vadeGunu - bugun <= 2) gerek += b.tutar;
     }
-    if (bugun % 30 >= 27) gerek += gider;
+    // Ödeme günlerinden (ayın 5'i, 15'i ve sonu) hemen önce.
+    final g = bugun % 30;
+    if (g >= 27 || g == 2 || g == 3 || g == 12 || g == 13) gerek += gider;
     if (gerek > para && banka.mevduat > 1) {
       mevduatCek(min(banka.mevduat, gerek - para + 1));
     }
@@ -706,30 +711,16 @@ extension PersonelYonetimi on Oyun {
   void _ikBordro(AySonu o, double kmh) {
     final m = merkezMaasi;
     if (m > 0) {
-      if (para - m >= -kmh) {
-        para -= m;
-        merkez.last.maas += m;
-        o.maas += m;
-      } else {
-        o.ayrilan += merkezKadro.length;
-        merkezKadro.clear();
-        _merkezIk = null;
-        _haber('⚠️', 'Merkez kadrosunun maaşı ödenemedi, yöneticiler ayrıldı.');
-      }
+      _maasOde(m, kmh);
+      merkez.last.maas += m;
+      o.maas += m;
     }
     for (final f in fabrikalar) {
       final x = fabrikaKadroMaasi(f);
       if (x <= 0) continue;
-      if (para - x >= -kmh) {
-        para -= x;
-        merkez.last.maas += x;
-        o.maas += x;
-      } else {
-        o.ayrilan += f.kadro.length;
-        f.kadro.clear();
-        f.ikYenile();
-        _haber('⚠️', '${f.ad}: yönetici ve usta maaşları ödenemedi, ayrıldılar.');
-      }
+      _maasOde(x, kmh);
+      merkez.last.maas += x;
+      o.maas += x;
     }
   }
 

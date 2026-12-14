@@ -131,7 +131,7 @@ extension DisTicaretOps on Oyun {
   }
 
   /// İthalat siparişi: peşinat + nakliye kasadan düşer, mal yola çıkar. Hata varsa nedeni (null: tamam).
-  String? ithalatSiparisVer(Ulke u, String mal, double miktar, Tasima mod, String yer, {bool kilit = false}) => _kalemle('distic', () {
+  String? ithalatSiparisVer(Ulke u, String mal, double miktar, Tasima mod, String yer, {bool kilit = false}) => _yazarak(() => _kalemle('distic', () {
     final d = disTicaret;
     miktar = miktar.floorToDouble();
     final hedef = disHedefleri(mal).where((h) => h.yer == yer).firstOrNull;
@@ -149,7 +149,7 @@ extension DisTicaretOps on Oyun {
     _haber('🚢', '${u.ad}\'dan ${malAdi(mal).toLowerCase()} siparişi verildi (${t.konteyner} ${tasimaTipleri[mod]!.birim}, tahmini ${t.sure} dk).');
     _bildir();
     return null;
-  });
+  }));
 
   // --- İhracat ---
 

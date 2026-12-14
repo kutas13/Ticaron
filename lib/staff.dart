@@ -53,6 +53,42 @@ bool rolVarMi(String id) => roller.any((r) => r.id == id);
 /// Eski kayıt ve kodlardaki kısa adlar.
 String rolKimligi(String id) => id == 'pazarlamaci' ? 'pazarlama' : id;
 
+/// Dükkandaki ekip mesleğine göre adlandırılır: kasiyer yerine usta, satış danışmanı yerine çırak.
+const _ustaAdlari = <String, String>{
+  'Berber': 'Berber ustası', 'Kuaför': 'Kuaför ustası', 'Oto yıkama': 'Yıkama ustası', 'Terzi': 'Terzi ustası',
+  'Kuru temizlemeci': 'Ütü ustası', 'Temizlik şirketi': 'Ekip şefi', 'Düğün salonu': 'Salon şefi', 'Spor salonu': 'Antrenör',
+  'Fırın': 'Fırın ustası', 'Dönerci': 'Döner ustası', 'Kafe': 'Barista', 'Pastane': 'Pasta ustası', 'Çiğ köfteci': 'Çiğ köfte ustası',
+  'Pideci': 'Pide ustası', 'Kebapçı': 'Kebap ustası', 'Simitçi': 'Simit ustası', 'Dondurmacı': 'Dondurma ustası', 'Kasap': 'Kasap ustası',
+  'Oto tamirci': 'Tamir ustası', 'Lastikçi': 'Lastik ustası', 'Kaportacı': 'Kaporta ustası', 'Taksici': 'Şoför', 'Kurye': 'Kurye',
+  'Nakliyeci': 'Şoför', 'Servisçi': 'Servis şoförü', 'Boyacı': 'Boya ustası', 'Elektrikçi': 'Elektrik ustası', 'Tesisatçı': 'Tesisat ustası',
+  'Fayans ustası': 'Fayans ustası', 'Tekstil atölyesi': 'Atölye ustası', 'Plastik atölyesi': 'Atölye ustası', 'Eczane': 'Eczacı kalfası',
+  'Diş kliniği': 'Diş hekimi', 'Veteriner': 'Veteriner hekim', 'Diyetisyen': 'Diyetisyen', 'Optik': 'Gözlükçü',
+  'Kreş': 'Öğretmen', 'Özel ders': 'Öğretmen', 'Dil kursu': 'Öğretmen', 'Etüt merkezi': 'Öğretmen', 'Sürücü kursu': 'Direksiyon hocası',
+};
+
+/// Rolün, verilen meslekteki görünen adı. Meslek yoksa (merkez, fabrika) rolün kendi adı.
+String gorevAdi(String rol, [Meslek? m]) {
+  if (m != null && rol == 'kasiyer') {
+    final ad = _ustaAdlari[m.ad];
+    if (ad != null) return ad;
+    return switch (m.sektor.ad) {
+      'Tarım ve hayvancılık' => 'Çiftlik ustası',
+      'Sanayi ve zanaat' => '${m.ad} ustası',
+      _ => 'Kasiyer',
+    };
+  }
+  if (m != null && rol == 'satis') {
+    if (m.ad == 'Spor salonu') return 'Yardımcı antrenör';
+    return switch (m.sektor.ad) {
+      'Perakende' => 'Tezgahtar',
+      'Tarım ve hayvancılık' => 'Çiftlik işçisi',
+      'Hizmet' || 'Yeme içme' || 'Sanayi ve zanaat' || 'Otomotiv ve ulaşım' || 'İnşaat ve emlak' => 'Çırak',
+      _ => 'Yardımcı',
+    };
+  }
+  return rolBul(rol).ad;
+}
+
 /// Terfi yolu: bir üst rol.
 const terfiYolu = <String, String>{
   'kasiyer': 'satis',
@@ -252,7 +288,8 @@ class IkEtki {
   double e(String rol) => etkin[rol] ?? 0;
   int get eksik => max(0, gereken - saha);
 
-  static IkEtki hesapla(Iterable<Kisi> kadro, {int seviye = 1}) {
+  /// [serbest]: eksik kadro cezası yok (ekibi oyuncu tek tek kurmaz, İK müdürü kurar).
+  static IkEtki hesapla(Iterable<Kisi> kadro, {int seviye = 1, bool serbest = false}) {
     final x = IkEtki();
     final grup = <String, List<double>>{};
     for (final k in kadro) {
@@ -287,7 +324,7 @@ class IkEtki {
     x.talep = t;
     // Eksik kadro: seviye başına bir saha çalışanı gerekir (sahibi ilk seviyeyi tek başına çevirir).
     x.saha = ['kasiyer', 'satis', 'depo', 'guvenlik', 'sofor'].fold(0, (a, r) => a + x.adet(r));
-    x.gereken = max(0, seviye - 1);
+    x.gereken = serbest ? 0 : max(0, seviye - 1);
     if (x.eksik > 0) {
       x.kapasite *= max(0.55, 1 - 0.12 * x.eksik);
       x.talep *= max(0.7, 1 - 0.06 * x.eksik);

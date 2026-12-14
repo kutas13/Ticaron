@@ -215,7 +215,7 @@ extension MeslekMekanigi3 on Oyun {
   }
 
   /// Hası işleyip vitrine koyar: maliyet = has + işçilik (peşin). İşlenen miktarı döndürür.
-  double isle(Sube s, double adet, {bool otomatik = false}) => _kalemle('mekanik', () {
+  double isle(Sube s, double adet, {bool otomatik = false}) => _yazarak(() => _kalemle('mekanik', () {
     final d = mekanik(s);
     if (d is! KuyumcuDurumu || adet <= 0) return 0;
     final g = birimGram(s.meslek), isc = iscilikBirim(s);
@@ -227,7 +227,7 @@ extension MeslekMekanigi3 on Oyun {
     final konan = _mkStogaKoy(s, n, birim, arz: false);
     if (!otomatik) _bildir();
     return konan;
-  });
+  }));
 
   double cesitUcreti(Sube s) {
     final d = mekanik(s);
@@ -511,7 +511,7 @@ extension MeslekMekanigi3 on Oyun {
       }
     }
     for (var i = 0; i < d.sofor; i++) {
-      if (!_mkOde(s, soforMaasi() / 30, MkKalem.maas)) {
+      if (!_mkMaas(s, soforMaasi() / 30)) {
         d.sofor = i;
         _haber('🚚', '${s.ad}: maaşı ödenemeyen şoför ayrıldı.');
         break;

@@ -30,7 +30,7 @@ class EticaretGirisi extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('İnternet mağazası', style: baslikStili.copyWith(fontSize: 14)),
+                Text('İnternetten sat (e-ticaret)', style: baslikStili.copyWith(fontSize: 14)),
                 Text(
                   !e.acik
                       ? 'Yeni: depo stoğunu 81 ile sat'

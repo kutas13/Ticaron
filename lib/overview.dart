@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'chat_ui.dart';
+import 'board_ui.dart';
 import 'data.dart';
 import 'game.dart';
 import 'home.dart';
@@ -39,6 +40,7 @@ class Panel extends StatelessWidget {
       _DegerKarti(o),
       const SizedBox(height: 12),
       if (!o.sadeMod) ...[_KasaKarti(o, kutla), const SizedBox(height: 12)],
+      _OdemeKarti(o),
       _HedefKarti(o, () => onGit(Sayfa.harita)),
       if (onYeniSehir != null && o.yildizHakki >= 1) ...[
         const SizedBox(height: 12),
@@ -96,14 +98,14 @@ class _DegerKarti extends StatelessWidget {
   static const _acik = Color(0xFF9FB0CC);
 
   Widget _gosterge(String ad, String deger, [Color renk = Colors.white]) => Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Padding(padding: const EdgeInsets.only(right: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(ad, style: const TextStyle(color: _acik, fontSize: 11, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(deger, style: TextStyle(color: renk, fontSize: 15, fontWeight: FontWeight.w800, fontFeatures: rakam)),
           ),
-        ]),
+        ])),
       );
 
   @override
@@ -267,12 +269,12 @@ class _IsletmeSatiri extends StatelessWidget {
                     : () {
                         if (o.yukselt(s)) {
                           Ses.odul();
-                          bildir(context, '${s.ad} yükseltiliyor: ${sureYazi(s.yukseltmeKalan)} sürecek.', ikon: Icons.trending_up_rounded, renk: yesil);
+                          bildir(context, s.yukseltmeKalan > 0 ? '${s.ad} yükseltiliyor: ${sureYazi(s.yukseltmeKalan)} sürecek.' : '${s.ad} Seviye ${s.seviye} oldu.', ikon: Icons.trending_up_rounded, renk: yesil);
                         }
                       },
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Text('YÜKSELT', style: TextStyle(fontSize: 12)),
-                  Text('${_kisa(o.yukseltmeUcreti(s))} • ${sureYazi(o.yukseltmeSuresi(s))}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
+                  Text(_kisa(o.yukseltmeUcreti(s)), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
                 ]),
               ),
             )
@@ -309,7 +311,9 @@ class _Kisayol extends StatelessWidget {
 
   /// Kilitliyse açılacağı seviye (açıksa null).
   final int? kilit;
-  const _Kisayol(this.ikon, this.ad, this.onTap, {this.isaret = false, this.kilit});
+  /// Okunmamış sayısı; sıfırdan büyükse köşede rozet çıkar.
+  final int sayi;
+  const _Kisayol(this.ikon, this.ad, this.onTap, {this.isaret = false, this.kilit, this.sayi = 0});
 
   @override
   Widget build(BuildContext context) => Material(
@@ -333,6 +337,17 @@ class _Kisayol extends StatelessWidget {
                 ),
               ]),
             ),
+            if (sayi > 0 && kilit == null)
+              Positioned(
+                top: 6,
+                right: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(color: kirmizi, borderRadius: BorderRadius.circular(10)),
+                  child: Text(sayi > 99 ? '99+ yeni' : '$sayi yeni',
+                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                ),
+              ),
             if (isaret)
               const Positioned(top: 8, right: 8, child: CircleAvatar(radius: 5, backgroundColor: kirmizi)),
           ]),
@@ -341,6 +356,33 @@ class _Kisayol extends StatelessWidget {
 }
 
 String _kisa(double v) => v >= 1e6 ? '₺${(v / 1e6).toStringAsFixed(1).replaceAll('.', ',')} Mn' : '₺${(v / 1000).round()} bin';
+
+/// Yaklaşan ödemeler: ne, ne kadar, kaç dakika sonra.
+class _OdemeKarti extends StatelessWidget {
+  final Oyun o;
+  const _OdemeKarti(this.o);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = o.yaklasanOdemeler();
+    if (l.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Kutu(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Baslik(Icons.event_rounded, 'Yaklaşan ödemeler', renk: turuncu),
+          const SizedBox(height: 4),
+          for (final x in l)
+            Satir(x.ad, tl(x.tutar), alt: x.kalan <= 0 ? 'Para gelince ödenecek' : '${x.kalan} dk sonra'),
+          if (o.sadeMod) ...[
+            const Divider(),
+            Satir('Ayın $malGunu\'inde toplam', tl(l.where((x) => x.kalan <= l.first.kalan).fold(0.0, (t, x) => t + x.tutar))),
+          ],
+        ]),
+      ),
+    );
+  }
+}
 
 /// Oyuncuya her zaman tek bir sıradaki adım gösterir.
 class _HedefKarti extends StatelessWidget {

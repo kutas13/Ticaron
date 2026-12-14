@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import 'ads.dart';
+import 'board_ui.dart';
 import 'chat_ui.dart';
 import 'ecommerce_ui.dart';
 import 'factory_ui.dart';
@@ -202,6 +203,7 @@ class MerkezSayfasi extends StatelessWidget {
         const SizedBox(height: 12),
         GitSatiri(Icons.account_balance_outlined, 'Banka ve finans', 'Kredi, mevduat, borsa. Taksidini buradan öde.', () => onGit(Sayfa.banka)),
         GitSatiri(Icons.warehouse_outlined, 'Depo ve lojistik', 'Depolar, sevkiyatlar, toplu yönetim.', () => onGit(Sayfa.depo)),
+        GitSatiri(Icons.groups_2_outlined, 'Yönetim kurulu', 'Müdürler ve yetkiler.', () => _ac(context, 'Yönetim kurulu', YonetimKuruluSayfasi(o))),
         GitSatiri(Icons.groups_outlined, 'Personel', '${o.ikToplamKisi} kişi çalışıyor. İşe al, yönet.', () => _ac(context, 'Personel', PersonelMerkeziSayfasi(o))),
       ]);
 }
@@ -245,7 +247,15 @@ class ProfilKisayollari extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        GitSatiri(Icons.forum_outlined, 'Sohbet', 'Diğer oyuncularla konuş.', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SohbetSayfasi(o))), kilit: o.kilitSeviyesi(2)),
+        ValueListenableBuilder<int>(
+          valueListenable: SohbetBildirimi.okunmamis,
+          builder: (_, sayi, _) {
+            if (o.kilitSeviyesi(2) == null) SohbetBildirimi.baslat(o.subeler.first.plaka);
+            return GitSatiri(Icons.forum_outlined, 'Sohbet', sayi > 0 ? '$sayi okunmamış mesaj' : 'Diğer oyuncularla konuş.',
+                () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SohbetSayfasi(o))),
+                kilit: o.kilitSeviyesi(2), isaret: sayi > 0);
+          },
+        ),
         GitSatiri(Icons.newspaper_outlined, 'Oyuncu haberleri', 'Kim ne açtı, kim büyüdü.', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HaberSayfasi()))),
         GitSatiri(Icons.shopping_bag_outlined, 'Mağaza', 'Reklamsız paket ve nakit paketleri.', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MagazaSayfasi(o)))),
         GitSatiri(Icons.play_circle_outline_rounded, 'Sponsor', 'Reklam izle, nakit kazan.', () => paraReklami(context, o)),

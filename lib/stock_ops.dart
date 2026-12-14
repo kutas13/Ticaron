@@ -303,7 +303,7 @@ extension StokYonetimi on Oyun {
       return 'Toptancı yalnızca peşin satar';
     }
     if (t.vade > 0 && ticariBorcToplam + t.toplamBorc > ticariBorcLimiti) return 'Ticari borç limitin yetmiyor';
-    if (para < t.pesinOdeme) return 'Para yetmiyor';
+    if (para < t.pesinOdeme && !_veresiye && !hesabaYazilir(t)) return 'Para yetmiyor';
     return null;
   }
 
@@ -421,7 +421,7 @@ extension StokYonetimi on Oyun {
   }
 
   /// Malı kendi aracınla bir yerden ötekine gönderir. Nakliye peşin ödenir, maliyete eklenir.
-  bool transferEt(Hedef k, Hedef h, Meslek m, double adet, {int? urun, bool? soguk, bool otomatik = false}) => _kalemle('nakliye', () {
+  bool transferEt(Hedef k, Hedef h, Meslek m, double adet, {int? urun, bool? soguk, bool otomatik = false}) => _yazarak(() => _kalemle('nakliye', () {
     adet = adet.floorToDouble();
     if (k == h) return false;
     if (h.sube != null && h.sube!.meslekAdi != m.ad) return false;
@@ -459,7 +459,7 @@ extension StokYonetimi on Oyun {
     sevkSayisi++;
     if (!otomatik) _bildir();
     return true;
-  });
+  }));
 
   // --- Otomatik sipariş (müdür) ---
 
@@ -537,8 +537,11 @@ extension StokYonetimi on Oyun {
     for (final b in [...ticariBorclar]..sort((a, b) => a.vadeGunu.compareTo(b.vadeGunu))) {
       if (bugun < b.vadeGunu) continue;
       final il = iliski(b.firma);
-      if (para >= b.tutar) {
-        para -= b.tutar;
+      // Fatura ve işletme giderleri kredili hesap sınırına kadar ödenir.
+      final kalem = switch (b.firma) { 'fatura' => 'fatura', 'gider' => 'mekanik', _ => 'alim' };
+      final ek = b.firma == 'fatura' || b.firma == 'gider' ? banka.kmhLimiti(deger) : 0.0;
+      if (para + ek >= b.tutar) {
+        _pesin(() => _kalemle(kalem, () => para -= b.tutar));
         ticariBorclar.remove(b);
         if (b.gecikenGun > 0) il.geciken = max(0, il.geciken - 1);
         continue;
@@ -553,7 +556,7 @@ extension StokYonetimi on Oyun {
       merkez.last.faiz += faiz;
       if (b.gecikenGun >= icraGunu) {
         // İcra: borç kredili hesaptan zorla tahsil edilir, kredi notu ve sadakat düşer.
-        para -= b.tutar;
+        _pesin(() => para -= b.tutar);
         ticariBorclar.remove(b);
         il
           ..geciken = max(0, il.geciken - 1)
@@ -760,7 +763,7 @@ extension StokYonetimi on Oyun {
 
   /// Soğuk hava deposunun elektrik gideri (30 dakikada).
   double depoEnerji(Depo d) => d.soguk ? sogukEnerjiGideri(d) : 0;
-  double sogukEnerjiGideri(Depo d) => (6000 * endeks * (0.6 + 0.4 * d.seviye) * haberEtkisi.elektrik).roundToDouble();
+  double sogukEnerjiGideri(Depo d) => (6000 * endeks * (0.6 + 0.4 * d.seviye) * haberEtkisi.elektrik * sadeGider).roundToDouble();
 
   bool sogukDepoYap(Depo d) => _kalemle('yatirim', () {
     if (d.soguk) return false;

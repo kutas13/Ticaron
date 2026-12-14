@@ -18,7 +18,7 @@ extension MeslekMekanigi on Oyun {
   MeslekDurumu mekanik(Sube s) => s.mk ??= MeslekDurumu.yeni(s.meslek);
 
   /// Oyuncu otomasyonu açtıysa ve dükkânda müdür varsa kararları müdür verir.
-  bool mkOtomatik(Sube s) => (s.mk?.oto ?? false) && s.var_('mudur');
+  bool mkOtomatik(Sube s) => (s.mk?.oto ?? false) && mudurVar(s);
 
   void mkOtoAyarla(Sube s, bool acik) {
     mekanik(s).oto = acik;
@@ -53,7 +53,7 @@ extension MeslekMekanigi on Oyun {
   });
 
   /// Nakit gider; para yetmezse ödenmez ve false döner. [kdv] indirilecek KDV oranı.
-  bool _mkOde(Sube s, double tutar, MkKalem k, {double kdv = 0}) => _kalemle('mekanik', () {
+  bool _mkOde(Sube s, double tutar, MkKalem k, {double kdv = 0}) => _yazarak(() => _kalemle('mekanik', () {
     if (tutar <= 0) return true;
     final brut = tutar * (1 + kdv);
     if (para < brut) return false;
@@ -73,17 +73,26 @@ extension MeslekMekanigi on Oyun {
         h.kira += tutar;
     }
     return true;
-  });
+  }));
+
+  /// Günlük maaş payı: gider bugün yazılır, para ayın 5'inde topluca çıkar. Karşılanamıyorsa false döner.
+  bool _mkMaas(Sube s, double tutar) {
+    if (tutar <= 0) return true;
+    if (!sadeMod && para - maasBorcu < tutar) return false;
+    maasBorcu += tutar;
+    s.buAy.maas += tutar;
+    return true;
+  }
 
   /// Varlık alımı (araç, arsa, ham madde, altın): gider yazılmaz; varlık şirket değerine girer.
-  bool _mkVarlikAl(double net, {double kdv = 0}) => _kalemle('mekanik', () {
+  bool _mkVarlikAl(double net, {double kdv = 0}) => _yazarak(() => _kalemle('mekanik', () {
     if (net <= 0 || !net.isFinite) return false;
     final brut = net * (1 + kdv);
     if (para < brut) return false;
     para -= brut;
     kdvIndirilecek += net * kdv;
     return true;
-  });
+  }));
 
   /// Dükkânın deposunda kalan boş yer (yoldaki mal düşülür).
   double mkBosYer(Sube s) => max(0.0, s.kapasite - s.stok - yoldaSube(s));
@@ -469,7 +478,7 @@ extension MeslekMekanigi on Oyun {
       ..dunMusteri = dunkuSatis(s) / kisi
       ..dunKacan = kacanGunluk(s) / kisi;
     for (var i = 1; i < d.asci; i++) {
-      if (!_mkOde(s, asciMaasi() / 30, MkKalem.maas)) {
+      if (!_mkMaas(s, asciMaasi() / 30)) {
         d.asci = i;
         _haber('👨‍🍳', '${s.ad}: maaşı ödenemeyen aşçı ayrıldı.');
         break;
