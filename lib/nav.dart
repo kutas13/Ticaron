@@ -1,13 +1,11 @@
 // Alt gezinme: İşletmeler, Üretim, Merkez, Ticaret, Profil. Sekmeler oyuncu geliştikçe belirir.
 import 'package:flutter/material.dart';
 
-import 'ads.dart';
 import 'board_ui.dart';
 import 'chat_ui.dart';
 import 'ecommerce_ui.dart';
 import 'factory_ui.dart';
 import 'data.dart';
-import 'economy.dart';
 import 'game.dart';
 import 'market_ui.dart';
 import 'overview.dart';

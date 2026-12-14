@@ -3,8 +3,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'chat_ui.dart';
-import 'board_ui.dart';
 import 'data.dart';
 import 'game.dart';
 import 'home.dart';
@@ -299,60 +297,6 @@ class _IsletmeSatiri extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Kisayol extends StatelessWidget {
-  final IconData ikon;
-  final String ad;
-  final VoidCallback onTap;
-
-  /// Bekleyen bir ödül varsa köşede nokta gösterilir.
-  final bool isaret;
-
-  /// Kilitliyse açılacağı seviye (açıksa null).
-  final int? kilit;
-  /// Okunmamış sayısı; sıfırdan büyükse köşede rozet çıkar.
-  final int sayi;
-  const _Kisayol(this.ikon, this.ad, this.onTap, {this.isaret = false, this.kilit, this.sayi = 0});
-
-  @override
-  Widget build(BuildContext context) => Material(
-        color: kart,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: cizgi)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: kilit != null ? () => bildir(context, '$ad, Seviye $kilit\'te açılır. Şirketini büyüterek seviye atla.', ikon: Icons.lock_outline_rounded, renk: altin) : onTap,
-          child: Stack(children: [
-            Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(kilit != null ? Icons.lock_outline_rounded : ikon, size: 26, color: kilit != null ? soluk.withValues(alpha: 0.6) : kontur),
-                const SizedBox(height: 7),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: FittedBox(
-                      child: Column(children: [
-                        Text(ad, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kilit != null ? soluk : null)),
-                        if (kilit != null) Text('Seviye $kilit', style: const TextStyle(fontSize: 10, color: soluk)),
-                      ])),
-                ),
-              ]),
-            ),
-            if (sayi > 0 && kilit == null)
-              Positioned(
-                top: 6,
-                right: 6,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: kirmizi, borderRadius: BorderRadius.circular(10)),
-                  child: Text(sayi > 99 ? '99+ yeni' : '$sayi yeni',
-                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
-                ),
-              ),
-            if (isaret)
-              const Positioned(top: 8, right: 8, child: CircleAvatar(radius: 5, backgroundColor: kirmizi)),
-          ]),
-        ),
-      );
 }
 
 String _kisa(double v) => v >= 1e6 ? '₺${(v / 1e6).toStringAsFixed(1).replaceAll('.', ',')} Mn' : '₺${(v / 1000).round()} bin';

@@ -651,7 +651,6 @@ class DukkanSayfasi extends StatefulWidget {
 
 class _DukkanSayfasiState extends State<DukkanSayfasi> {
   final Set<String> _acik = {};
-  bool _hepsi = false;
 
   @override
   Widget build(BuildContext context) {
@@ -659,7 +658,6 @@ class _DukkanSayfasiState extends State<DukkanSayfasi> {
     final kutla = widget.kutla;
     final s = o.sube;
     final zincirler = o.zincirler;
-    final h = s.buAy;
     final olaylar = o.olaylar.where((x) => x.ilgili(s.meslek, s.plaka, o.aktif)).toList();
     return ListView(padding: sayfaBoslugu, children: [
       // Tek dükkanda zincir listesi ve "seçili şube" başlığı gereksiz.
