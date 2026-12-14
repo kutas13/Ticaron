@@ -45,6 +45,8 @@ dependencies:
   app_tracking_transparency: ^2.0.7
   flutter_local_notifications: ^23.0.4
   timezone: ^0.11.2
+  url_launcher: ^6.3.3
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +73,7 @@ flutter:
   assets:
     - assets/sounds/
     - assets/logo.png
+    - assets/simutra.png
 
   fonts:
     - family: Jakarta

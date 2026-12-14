@@ -11,6 +11,7 @@ import 'franchise.dart';
 import 'game.dart';
 import 'home.dart';
 import 'intro.dart';
+import 'simutra.dart';
 import 'market_sync.dart';
 import 'onboarding.dart';
 import 'ownership.dart';
@@ -78,10 +79,21 @@ class _Perdeli extends StatefulWidget {
 }
 
 class _PerdeliState extends State<_Perdeli> {
-  bool _acik = true;
+  // 0: Simutra logosu, 1: ipucu ekranı, 2: oyun.
+  int _adim = 0;
 
   @override
-  Widget build(BuildContext context) => _acik ? IpucuEkrani(onBitti: () => setState(() => _acik = false)) : widget.child;
+  Widget build(BuildContext context) => switch (_adim) {
+        0 => SimutraAcilisi(onBitti: () => setState(() => _adim = 1)),
+        1 => IpucuEkrani(onBitti: () {
+            setState(() => _adim = 2);
+            // Oyun açılınca yeni sürüm var mı diye bakılır.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) Guncelleme.sor(context);
+            });
+          }),
+        _ => widget.child,
+      };
 }
 
 enum _Ekran { yukleniyor, acilis, baglanti, kurulum, oyun }
