@@ -247,6 +247,17 @@ void main() {
     saglam(o);
   });
 
+  test('akaryakıt: otomatik sipariş stoğu bir tankerle yetinmez, %70\'e kadar doldurur', () {
+    final o = oyun('Akaryakıt istasyonu');
+    o.para = 1e9;
+    final s = o.sube;
+    o.mkOtoAyarla(s, true);
+    o.iseAl(s, calisanlar.firstWhere((c) => c.id == 'mudur'));
+    s.stok = 0;
+    gunGecir(o);
+    expect(s.stok, greaterThan(s.kapasite * 0.5), reason: 'tek tanker (${tankerBirim(s.meslekAdi)}) değil, kapasiteye göre sipariş');
+  });
+
   test('e-ticaret: online sipariş raftan düşer, komisyon ve iade yazılır; listesiz satış olmaz', () {
     final o = oyun('Butik');
     final s = o.sube;

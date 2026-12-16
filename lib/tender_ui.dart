@@ -425,7 +425,9 @@ class _SozlesmeKarti extends StatelessWidget {
         Text('${_sayi(c.ilerleme)} / ${_sayi(c.miktar)} ${i.birim} • tahsil ${tl(c.gelir)}', style: bilgiStili.copyWith(fontSize: 11.5)),
         if (i.tur == IhaleTuru.mal) ...[
           const SizedBox(height: 4),
-          Text('Teslime hazır stok: ${_sayi(stok)} ${i.birim}${c.oto ? ' • her dakika kendiliğinden teslim' : ''}', style: bilgiStili.copyWith(fontSize: 11.5)),
+          Text('Teslim edilecek ürün: ${malAdi(i.mal!)}${malMeslegi(i.mal!) == null ? '' : ' (${malMeslegi(i.mal!)} ürünü)'}', style: bilgiStili.copyWith(fontSize: 11.5)),
+          const SizedBox(height: 2),
+          Text('Teslime hazır stok: ${_sayi(stok)} ${i.birim} (fabrika, depo ve şube rafı)${c.oto ? ' • her dakika kendiliğinden teslim' : ''}', style: bilgiStili.copyWith(fontSize: 11.5)),
           const SizedBox(height: 8),
           OyunButonu(
             renk: yesil,

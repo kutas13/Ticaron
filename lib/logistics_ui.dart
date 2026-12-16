@@ -295,11 +295,22 @@ class _SevkFormuState extends State<SevkFormu> {
     final o = widget.o;
     final d = this.d, s = this.s;
     if (d == null || s == null) {
+      // Depoda mal var ama hiçbir dükkan onu satmıyorsa nedenini ve çıkış yollarını söyle.
+      final eldeki = [
+        for (final x in o.depolar)
+          for (final m in x.urunStok.keys)
+            if (x.adet(m) >= 1) m,
+      ].toSet();
+      final dukkansiz = [for (final m in eldeki) if (!o.subeler.any((x) => x.meslekAdi == m)) m];
       return Column(mainAxisSize: MainAxisSize.min, children: [
         const SayfaBasligi('Sevk et'),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 10, 20, 40),
-          child: Text('Depolarında bu dükkanların sattığı mal yok. Önce depoya sipariş ver.', style: bilgiStili),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 40),
+          child: Text(
+              dukkansiz.isNotEmpty
+                  ? 'Depodaki ${dukkansiz.join(', ')} ürünlerini satan bir dükkanın yok, o yüzden dükkana sevk edilemiyor.\n\nBu malı Depo sayfasından "İnternetten sat", "Diğer oyunculara sat" ya da "Depolar arası aktar" ile kullanabilir, ihale sözleşmesine teslim edebilirsin. Bu ürünü satan bir dükkan açarsan buradan sevk edebilirsin.'
+                  : 'Depolarında bu dükkanların sattığı mal yok. Önce depoya sipariş ver.',
+              style: bilgiStili),
         ),
       ]);
     }

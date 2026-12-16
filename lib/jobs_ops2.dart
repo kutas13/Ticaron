@@ -296,7 +296,12 @@ extension MeslekMekanigi2 on Oyun {
     final tatil = olaylar.any((o) => o.id == 'yilbasi' || o.id == 'ramazanBayrami' || o.id == 'kurban');
     final zam = olaylar.any((o) => o.id == 'akaryakit');
     d.yogunluk = ((haftaSonu ? 1.15 : 1.0) * (tatil ? 1.2 : 1.0) * (zam ? 0.92 : 1.0) * (0.93 + 0.14 * _mkR.nextDouble())).clamp(0.5, 1.6);
-    if (mkOtomatik(s) && s.stok + yoldaSube(s) < s.kapasite * 0.35) tankerAl(s, otomatik: true);
+    if (mkOtomatik(s)) {
+      // Satış günde tankerden çok fazlaysa tek tanker yetmez: stok %70'e dolana kadar tanker al.
+      for (var k = 0; k < 120 && s.stok + yoldaSube(s) < s.kapasite * 0.7; k++) {
+        if (!tankerAl(s, otomatik: true)) break;
+      }
+    }
   }
 
   // --- E-ticaret ---
