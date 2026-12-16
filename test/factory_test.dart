@@ -51,8 +51,8 @@ void tutarli(Oyun o) {
 void main() {
   setUp(() => Ses.etkin = false);
 
-  test('katalog: 12 tür, her reçetenin mal kimlikleri geçerli, farklı gider ve kapasite', () {
-    expect(fabrikaTurleri, hasLength(12));
+  test('katalog: 13 tür, her reçetenin mal kimlikleri geçerli, farklı gider ve kapasite', () {
+    expect(fabrikaTurleri, hasLength(13));
     for (final t in fabrikaTurleri) {
       expect(t.receteler, isNotEmpty, reason: t.id);
       for (final r in t.receteler) {
