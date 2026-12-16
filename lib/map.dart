@@ -137,7 +137,32 @@ class HaritaPainter extends CustomPainter {
 
   /// Oyuncunun açtığı iller (ayrı renkte).
   final Set<int> acikIller;
-  HaritaPainter({this.acikIller = const {}, this.secili, this.subeli = const {}, this.fabrikali = const {}, this.ekler = const [], this.firsat});
+
+  /// Yakınlaştırma durumu: işaretler ve yazılar ekranda hep aynı boyutta kalır.
+  final TransformationController? donusum;
+  HaritaPainter(
+      {this.acikIller = const {}, this.secili, this.subeli = const {}, this.fabrikali = const {}, this.ekler = const [], this.firsat, this.donusum})
+      : super(repaint: donusum);
+
+  double get _yakin => max(1.0, donusum?.value.getMaxScaleOnAxis() ?? 1.0);
+
+  /// [f]'yi [m] noktasında, yakınlaştırmadan etkilenmeyen boyutta çizer.
+  void _sabit(Canvas c, Offset m, void Function(Offset) f) {
+    c.save();
+    c.translate(m.dx, m.dy);
+    c.scale(1 / _yakin);
+    f(Offset.zero);
+    c.restore();
+  }
+
+  void _yaz(Canvas c, String metin, Offset orta, double boy, Color renk, {FontWeight agirlik = FontWeight.w700}) {
+    final tp = TextPainter(
+      text: TextSpan(text: metin, style: TextStyle(fontFamily: yaziTipi, color: renk, fontSize: boy, fontWeight: agirlik, shadows: const [Shadow(color: Colors.black54, blurRadius: 2)])),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(c, orta - Offset(tp.width / 2, tp.height / 2));
+    tp.dispose();
+  }
 
   static Offset konum(Il il, Size s) => _Olcek(s).uygula(_duz([il.boylam, il.enlem]));
 
@@ -159,12 +184,16 @@ class HaritaPainter extends CustomPainter {
       ..addPath(o.yol(_anadolu.map(_duz).toList()), Offset.zero)
       ..addPath(o.yol(_trakya.map(_duz).toList()), Offset.zero);
 
-    // Deniz dokusu: ince nokta ızgarası
-    final nokta = Paint()..color = Colors.white.withValues(alpha: 0.05);
-    for (var y = 6.0; y < s.height; y += 9) {
-      for (var x = (y ~/ 9).isEven ? 4.0 : 8.5; x < s.width; x += 9) {
-        c.drawCircle(Offset(x, y), 0.8, nokta);
-      }
+    // Deniz: ince enlem ve boylam ızgarası
+    final izgara = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.5 / _yakin
+      ..color = const Color(0xFF8FB2FF).withValues(alpha: 0.07);
+    for (var boylam = 26.0; boylam <= 45.0; boylam += 2) {
+      c.drawLine(o.uygula(_duz([boylam, _kuzey])), o.uygula(_duz([boylam, _guney])), izgara);
+    }
+    for (var enlem = 36.0; enlem <= 42.0; enlem += 1) {
+      c.drawLine(o.uygula(_duz([_bati, enlem])), o.uygula(_duz([_dogu, enlem])), izgara);
     }
 
     // Kıyı parıltısı ve gölge
@@ -239,36 +268,52 @@ class HaritaPainter extends CustomPainter {
           ..strokeWidth = 1.1
           ..color = const Color(0xFFA9C4FF).withValues(alpha: 0.5));
 
+    // İl adları: yakınlaştıkça önce plaka, sonra ad görünür
+    if (_yakin >= 2.2) {
+      for (final il in iller) {
+        final m = konum(il, s);
+        if (il.plaka == secili) continue;
+        _sabit(c, m, (_) => _yaz(c, _yakin >= 3.6 ? il.ad : '${il.plaka}', Offset.zero, _yakin >= 3.6 ? 9.5 : 9, Colors.white.withValues(alpha: 0.82)));
+      }
+    }
+
     // Fabrika işaretleri: testere dişi çatılı küçük bina
     for (final p in fabrikali) {
-      _fabrikaIsareti(c, konum(ilBul_(p), s) + (subeli.contains(p) ? const Offset(9, 2) : Offset.zero));
+      final m = konum(ilBul_(p), s);
+      _sabit(c, m + (subeli.contains(p) ? Offset(9 / _yakin, 2 / _yakin) : Offset.zero), (z) => _fabrikaIsareti(c, z));
     }
 
     // Ek katmanlar: depo, lojistik merkezi, rakipler
     for (final k in ekler) {
       for (final p in k.iller) {
         final a = k.sekil == 0 ? const Offset(-9, 5) : (k.sekil == 1 ? const Offset(9, 5) : const Offset(0, 10));
-        _kucukIsaret(c, konum(ilBul_(p), s) + a, k.renk, k.sekil);
+        _sabit(c, konum(ilBul_(p), s) + a / _yakin, (z) => _kucukIsaret(c, z, k.renk, k.sekil));
       }
     }
 
     // Şube iğneleri
     for (final p in subeli) {
       if (p == secili) continue;
-      _igne(c, konum(ilBul_(p), s), yesil);
+      _sabit(c, konum(ilBul_(p), s), (z) => _igne(c, z, yesil));
     }
 
     if (secili != null) {
       final il = ilBul_(secili!);
       final m = konum(il, s);
-      _igne(c, m, altin);
+      _sabit(c, m, (z) => _igne(c, z, altin));
       final tp = TextPainter(
         text: TextSpan(
             text: il.ad, style: const TextStyle(fontFamily: yaziTipi, color: yazi1, fontSize: 11, fontWeight: FontWeight.w800)),
         textDirection: TextDirection.ltr,
       )..layout();
-      final x = m.dx.clamp(tp.width / 2 + 10, s.width - tp.width / 2 - 10);
-      final y = m.dy < 44 ? m.dy + 16 : m.dy - 32;
+      // Kutu ekran ölçüsünde çizilir; yatayda haritanın dışına taşmaz.
+      final yarim = (tp.width / 2 + 10) / _yakin;
+      final x = (m.dx.clamp(yarim, max(yarim, s.width - yarim)) - m.dx) * _yakin;
+      final asagi = m.dy < 44 / _yakin;
+      c.save();
+      c.translate(m.dx, m.dy);
+      c.scale(1 / _yakin);
+      final y = asagi ? 16.0 : -32.0;
       final kutu = RRect.fromRectAndRadius(
           Rect.fromCenter(center: Offset(x, y), width: tp.width + 16, height: tp.height + 8), const Radius.circular(8));
       c.drawRRect(
@@ -278,6 +323,7 @@ class HaritaPainter extends CustomPainter {
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
       c.drawRRect(kutu, Paint()..color = Colors.white);
       tp.paint(c, Offset(x - tp.width / 2, y - tp.height / 2));
+      c.restore();
       tp.dispose();
     }
   }
@@ -368,6 +414,7 @@ class HaritaPainter extends CustomPainter {
       o.subeli.length != subeli.length ||
       o.fabrikali.length != fabrikali.length ||
       !identical(o.firsat, firsat) ||
+      !identical(o.donusum, donusum) ||
       o.acikIller.length != acikIller.length ||
       o.ekler.length != ekler.length ||
       [for (final k in o.ekler) k.iller.length].toString() != [for (final k in ekler) k.iller.length].toString();
@@ -454,7 +501,7 @@ class _TurkiyeHaritasiState extends State<TurkiyeHaritasi> {
                       onTapUp: (d) => widget.onSec(HaritaPainter.ilBul(d.localPosition, s)),
                       child: CustomPaint(
                           size: s,
-                          painter: HaritaPainter(acikIller: widget.acikIller, secili: widget.secili, subeli: widget.subeli, fabrikali: widget.fabrikali, ekler: widget.ekler, firsat: widget.firsat)),
+                          painter: HaritaPainter(donusum: _donusum, acikIller: widget.acikIller, secili: widget.secili, subeli: widget.subeli, fabrikali: widget.fabrikali, ekler: widget.ekler, firsat: widget.firsat)),
                     ),
                   ),
                 ),

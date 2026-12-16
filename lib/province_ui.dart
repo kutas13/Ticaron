@@ -1,4 +1,5 @@
 // G06: Harita sekmesinin ekonomi arayüzü: katmanlı harita, il ekonomi kartı, sektör fırsat listesi.
+import 'countries.dart';
 import 'package:flutter/material.dart';
 
 import 'data.dart';
@@ -152,6 +153,7 @@ class _HaritaKatmanliGorunumState extends State<HaritaKatmanliGorunum> {
         for (final k in haritaKatmanlari)
           if (acik.contains(k.id) && k.id != 'firsat') Text('${k.ad}: ${_simge(k)}', style: const TextStyle(color: soluk, fontSize: 10.5)),
       ]),
+      const AvrupaKarti(),
     ]);
   }
 
