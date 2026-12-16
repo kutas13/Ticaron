@@ -362,7 +362,7 @@ const fabrikaTurleri = <FabrikaTuru>[
       bakim: 80000000,
       kira: 60000000,
       sure: 120,
-      stokPalet: 6000,
+      stokPalet: 20000,
       iller: {72, 2, 56, 73, 47},
       cizim: FabrikaCizim.rafineri,
       renk: Color(0xFF111827),

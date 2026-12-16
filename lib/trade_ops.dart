@@ -13,7 +13,8 @@ part of 'game.dart';
 final Set<String> _ticaretMalSeti = {
   for (final a in araMallar) a.id,
   for (final t in fabrikaTurleri)
-    for (final r in t.receteler) ...[r.cikti, ...r.girdi.keys],
+    if (t.id != 'petrol') // akaryakıt sunucudaki ticaret_mal tablosunda yok
+      for (final r in t.receteler) ...[r.cikti, ...r.girdi.keys],
 };
 
 /// Ticarete açık mallar: ara mallar ve fabrika reçetelerinin girdi/çıktısı olan dükkân ürünleri.
