@@ -162,7 +162,8 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
       debugPrint('Kimlik eşitlenemedi: $e');
     }
     try {
-      final bulut = await Online.bulutKaydiniGetir().timeout(const Duration(seconds: 12));
+      var bulut = await Online.bulutKaydiniGetir().timeout(const Duration(seconds: 12));
+      if (bulut != null && Oyun.eskiSezon(bulut)) bulut = null;
       final p = await SharedPreferences.getInstance();
       if (!mounted) return;
       if (bulut != null) {
@@ -269,6 +270,13 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     final veri = p.getString(_anahtar);
     final sahibi = p.getString(_hesapAnahtari);
     final baskasinin = Online.girisYapildi && sahibi != null && sahibi != Online.kullanici?.id;
+    if (veri != null && Oyun.eskiSezon(veri)) {
+      // Yeni sezon: önceki sezonun şirketi telefondan silinir, oyuncu baştan başlar.
+      await p.remove(_anahtar);
+      await p.remove(_hesapAnahtari);
+      await p.remove(_gonderimAnahtari);
+      return false;
+    }
     if (veri == null || baskasinin || !mounted) return false;
     if (oyun != null) return true;
     try {
