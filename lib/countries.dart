@@ -79,7 +79,6 @@ class KurServisi extends ChangeNotifier {
   final Map<String, double> _kurlar = {};
   DateTime? zaman;
   bool _calisiyor = false;
-  Timer? _sayac;
 
   /// Veri gerçekten internetten (ya da önceki bir internet kaydından) mı geldi?
   bool get gercek => zaman != null;
@@ -93,9 +92,8 @@ class KurServisi extends ChangeNotifier {
     return k <= 0 ? 0 : tl / k;
   }
 
-  /// Kayıtlı kuru yükler, sonra yeniler; sonra düzenli yenilemeyi başlatır.
+  /// Kayıtlı kuru yükler; eskimişse yeniler.
   Future<void> baslat() async {
-    _sayac ??= Timer.periodic(yenilemeAraligi, (_) => yenile());
     if (_kurlar.isEmpty) await _kayittanOku();
     if (zaman == null || DateTime.now().difference(zaman!) > yenilemeAraligi) await yenile();
   }
@@ -141,11 +139,6 @@ class KurServisi extends ChangeNotifier {
     }
   }
 
-  @override
-  void dispose() {
-    _sayac?.cancel();
-    super.dispose();
-  }
 }
 
 String _kurYazi(double v) => v >= 10 ? v.toStringAsFixed(2).replaceAll('.', ',') : v.toStringAsFixed(v >= 1 ? 2 : 3).replaceAll('.', ',');
@@ -160,12 +153,15 @@ class AvrupaKarti extends StatefulWidget {
 
 class _AvrupaKartiState extends State<AvrupaKarti> {
   final _kur = KurServisi.ornek;
+  Timer? _sayac;
 
   @override
   void initState() {
     super.initState();
     _kur.addListener(_degisti);
     _kur.baslat();
+    // Kart ekrandayken yarım saatte bir yenilenir.
+    _sayac = Timer.periodic(KurServisi.yenilemeAraligi, (_) => _kur.yenile());
   }
 
   void _degisti() {
@@ -174,6 +170,7 @@ class _AvrupaKartiState extends State<AvrupaKarti> {
 
   @override
   void dispose() {
+    _sayac?.cancel();
     _kur.removeListener(_degisti);
     super.dispose();
   }

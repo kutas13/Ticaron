@@ -9,6 +9,7 @@ import 'charts.dart';
 import 'dashboard.dart';
 import 'player_news_ui.dart';
 import 'overview.dart';
+import 'countries.dart';
 import 'data.dart';
 import 'factory_ui.dart';
 import 'finance_ui.dart';
@@ -1577,6 +1578,7 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
             ),
           ),
         ),
+      const AvrupaKarti(),
     ]);
   }
 }
