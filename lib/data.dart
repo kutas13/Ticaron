@@ -243,6 +243,7 @@ String sade(String s) {
 String tl(double v) {
   if (v < 0) return '-${tl(-v)}';
   String ondalik(double x) => x.toStringAsFixed(x >= 100 ? 0 : (x >= 10 ? 1 : 2)).replaceAll('.', ',');
+  if (v >= 1e12) return '₺${ondalik(v / 1e12)} Tr';
   if (v >= 1e9) return '₺${ondalik(v / 1e9)} Mr';
   if (v >= 1e6) return '₺${ondalik(v / 1e6)} Mn';
   final s = v.floor().toString();
