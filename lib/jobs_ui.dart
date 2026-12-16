@@ -735,7 +735,7 @@ class _MeslekSayfasiState extends State<MeslekSayfasi> {
       _Kalem('Stok ${s.stok.floor()} / ${s.kapasite} birim', alt: 'Bir birim ${_say(litreBirim(s.meslekAdi))} ${tup ? 'kg' : 'litre'}',
           ara: Ilerleme(s.kapasite <= 0 ? 0 : s.stok / s.kapasite, renk: s.stok < s.kapasite * 0.3 ? kirmizi : mavi)),
       _Kalem(tup ? 'Dolum tesisinden araç' : 'Rafineriden tanker',
-          alt: '${_say(tankerBirim(s.meslekAdi))} birim • toptancıdan %5 ucuz • ${tl(o.tankerMaliyeti(s))} + KDV', dugmeler: [
+          alt: '${_say(tankerBirim(s.meslekAdi))} birim • ${tl(o.tankerMaliyeti(s))}', dugmeler: [
         _Dugme('SİPARİŞ', () => _sonuc(o.tankerAl(s), 'Tank doldu.', 'Tankta yer ya da para yok.'), renk: yesil),
       ]),
       _etiket('Kapasite'),

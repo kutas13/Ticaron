@@ -43,6 +43,7 @@ const araMallar = <AraMal>[
   AraMal('kum', 'Kum ve kireçtaşı', 'ton', 150, 60, 0.20, 'Enerji ve maden', {41, 54, 26}),
   AraMal('cip', 'Elektronik kart', 'koli', 2500, 50, 0.20, 'Teknoloji', {34, 41}),
   AraMal('celik', 'Çelik sac', 'ton', 9000, 2, 0.20, 'Enerji ve maden', {41, 80, 78, 67}),
+  AraMal('sondaj', 'Sondaj ekipmanı', 'set', 20000, 10, 0.20, 'Enerji ve maden', {72, 2, 56, 73, 47}),
 ];
 
 final _araMalOnbellegi = {for (final a in araMallar) a.id: a};
@@ -353,6 +354,24 @@ const fabrikaTurleri = <FabrikaTuru>[
         Recete('Otomobil', 'Oto galerici:3', 14200, {'celik': 444, 'cip': 747, 'plastik': 3050}),
         Recete('Motosiklet', 'Oto galerici:4', 14200, {'celik': 444, 'cip': 533, 'plastik': 3050}),
         Recete('Lastik', 'Lastikçi:3', 14200, {'plastik': 17100}),
+      ]),
+  FabrikaTuru('petrol', 'Petrol sondaj sahası', 'Kuyu açıp ham petrolü işler; benzin, motorin ve LPG üretir. Çok pahalı bir yatırım.',
+      gerekenDeger: 10000000000,
+      kurulum: 7500000000,
+      isci: 600,
+      elektrik: 120000000,
+      bakim: 80000000,
+      kira: 60000000,
+      sure: 120,
+      stokPalet: 6000,
+      iller: {72, 2, 56, 73, 47},
+      cizim: FabrikaCizim.rafineri,
+      renk: Color(0xFF111827),
+      ileriTeknoloji: true,
+      receteler: [
+        Recete('Benzin', 'Akaryakıt istasyonu:0', 90000, {'sondaj': 60}),
+        Recete('Motorin', 'Akaryakıt istasyonu:1', 90000, {'sondaj': 60}),
+        Recete('LPG', 'Akaryakıt istasyonu:2', 90000, {'sondaj': 45}),
       ]),
 ];
 
