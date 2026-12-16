@@ -1473,6 +1473,12 @@ class Oyun extends ChangeNotifier {
     final u = yukseltmeUcreti(s);
     if (!_ode(u)) return false;
     s.yatirim += u;
+    if (sadeMod) {
+      // Sade modda yükseltme zaman alır; bitince seviye artar.
+      s.yukseltmeKalan = yukseltmeSuresi(s);
+      notifyListeners();
+      return true;
+    }
     s.seviye++;
     notifyListeners();
     return true;
@@ -1923,8 +1929,7 @@ class Oyun extends ChangeNotifier {
       final s = subeler[i];
       if ((s.urunStok.toplam - s.stok).abs() > 1e-6) _stokEsitle(s);
       if (s.yukseltmeKalan > 0) {
-        // Sade modda yükseltme beklemez; devam eden de hemen biter.
-        s.yukseltmeKalan = sadeMod ? 0 : s.yukseltmeKalan - sn;
+        s.yukseltmeKalan -= sn;
         if (s.yukseltmeKalan <= 0) {
           s.yukseltmeKalan = 0;
           s.seviye++;
