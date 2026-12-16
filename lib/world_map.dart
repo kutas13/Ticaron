@@ -3,8 +3,12 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'bayrak.dart';
 import 'countries.dart';
+import 'game.dart' show UlkeOps;
 import 'theme.dart';
+import 'ulke.dart';
+import 'ulke_ui.dart';
 import 'world_data.dart';
 
 /// Oyundaki Avrupa ülkelerinin ISO sayısal kodu → ISO harf kodu.
@@ -30,10 +34,20 @@ const _turkceAd = {
   '554': 'Yeni Zelanda', '304': 'Grönland', '442': 'Lüksemburg', '729': 'Sudan', '231': 'Etiyopya', '404': 'Kenya',
 };
 
-enum UlkeDurumu { acik, yakinda, kapali }
+enum UlkeDurumu { acik, acilabilir, yakinda, kapali }
 
-UlkeDurumu ulkeDurumu(DunyaUlkesi u) =>
-    u.iso == turkiyeIso ? UlkeDurumu.acik : (_avrupaIso.containsKey(u.iso) ? UlkeDurumu.yakinda : UlkeDurumu.kapali);
+/// Oyunda açılabilen pazarlar (ISO numarası → ülke kodu).
+const _pazarIso = {'792': 'TR', '276': 'DE'};
+
+/// [acik]: oyuncunun şirket kurduğu ülkeler.
+UlkeDurumu ulkeDurumu(DunyaUlkesi u, [Set<String> acik = const {'TR'}]) {
+  final p = _pazarIso[u.iso];
+  if (p != null) return acik.contains(p) ? UlkeDurumu.acik : UlkeDurumu.acilabilir;
+  return _avrupaIso.containsKey(u.iso) ? UlkeDurumu.yakinda : UlkeDurumu.kapali;
+}
+
+/// Dünya ülkesinin oyundaki pazar kodu ('TR', 'DE'); yoksa null.
+String? pazarKodu(DunyaUlkesi u) => _pazarIso[u.iso];
 
 Ulke? oyunUlkesi(DunyaUlkesi u) {
   final k = _avrupaIso[u.iso];
@@ -81,7 +95,8 @@ class _Izdusum {
 class DunyaPainter extends CustomPainter {
   final DunyaUlkesi? secili;
   final TransformationController donusum;
-  DunyaPainter({this.secili, required this.donusum}) : super(repaint: donusum);
+  final Set<String> acik;
+  DunyaPainter({this.secili, required this.donusum, this.acik = const {'TR'}}) : super(repaint: donusum);
 
   double get _yakin => max(1.0, donusum.value.getMaxScaleOnAxis());
 
@@ -125,10 +140,11 @@ class DunyaPainter extends CustomPainter {
       c.drawPath(y.yol.shift(Offset(0, 0.6)), golge);
     }
     for (final y in _yollar) {
-      final d = ulkeDurumu(y.ulke);
+      final d = ulkeDurumu(y.ulke, acik);
       final sec = identical(y.ulke, secili);
       final renk = switch (d) {
         UlkeDurumu.acik => const Color(0xFF2E86D1),
+        UlkeDurumu.acilabilir => const Color(0xFF1E9C72),
         UlkeDurumu.yakinda => const Color(0xFF7A6430),
         UlkeDurumu.kapali => const Color(0xFF253262),
       };
@@ -146,7 +162,7 @@ class DunyaPainter extends CustomPainter {
 
     // Etiketler: ekranda yeterince büyük görünen açık / yakında ülkeler, her yakınlıkta aynı boyutta.
     for (final y in _yollar) {
-      final d = ulkeDurumu(y.ulke);
+      final d = ulkeDurumu(y.ulke, acik);
       if (d == UlkeDurumu.kapali && z < 5) continue;
       final genislik = y.kutu.width * iz.k * z;
       if (genislik < (d == UlkeDurumu.acik ? 18 : 34)) continue;
@@ -191,6 +207,8 @@ class _DunyaHaritasiState extends State<DunyaHaritasi> {
   bool _ilk = true;
 
   double get _olcek => _donusum.value.getMaxScaleOnAxis();
+
+  Set<String> get _acik => {...?UlkeKapsami.of(context)?.ana.acikUlkeler};
 
   @override
   void initState() {
@@ -263,7 +281,7 @@ class _DunyaHaritasiState extends State<DunyaHaritasi> {
                         final u = DunyaPainter.ulkeBul(d.localPosition, s);
                         if (u != null) setState(() => _secili = u);
                       },
-                      child: CustomPaint(size: s, painter: DunyaPainter(secili: _secili, donusum: _donusum)),
+                      child: CustomPaint(size: s, painter: DunyaPainter(secili: _secili, donusum: _donusum, acik: _acik)),
                     ),
                   ),
                 ),
@@ -282,11 +300,12 @@ class _DunyaHaritasiState extends State<DunyaHaritasi> {
       ),
       const SizedBox(height: 8),
       const Wrap(spacing: 12, runSpacing: 4, children: [
-        _Renk(Color(0xFF2E86D1), 'Açık'),
+        _Renk(Color(0xFF2E86D1), 'Şirketin var'),
+        _Renk(Color(0xFF1E9C72), 'Açılabilir'),
         _Renk(Color(0xFF7A6430), 'Yakında'),
         _Renk(Color(0xFF253262), 'Henüz yok'),
       ]),
-      if (_secili != null) ...[const SizedBox(height: 10), _UlkeKarti(_secili!)],
+      if (_secili != null) ...[const SizedBox(height: 10), _UlkeKarti(_secili!, _acik)],
     ]);
   }
 }
@@ -306,14 +325,18 @@ class _Renk extends StatelessWidget {
 
 class _UlkeKarti extends StatelessWidget {
   final DunyaUlkesi u;
-  const _UlkeKarti(this.u);
+  final Set<String> acik;
+  const _UlkeKarti(this.u, this.acik);
 
   @override
   Widget build(BuildContext context) {
-    final d = ulkeDurumu(u);
+    final d = ulkeDurumu(u, acik);
+    final pk = pazarKodu(u);
+    final kapsam = UlkeKapsami.of(context);
     final ou = oyunUlkesi(u);
     final (yazi, renk) = switch (d) {
-      UlkeDurumu.acik => ('AÇIK', yesil),
+      UlkeDurumu.acik => ('ŞİRKETİN VAR', yesil),
+      UlkeDurumu.acilabilir => ('AÇILABİLİR', yesil),
       UlkeDurumu.yakinda => ('YAKINDA', altin),
       UlkeDurumu.kapali => ('HENÜZ YOK', soluk),
     };
@@ -323,7 +346,7 @@ class _UlkeKarti extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: const Color(0xFF111A3A), borderRadius: BorderRadius.circular(16), border: Border.all(color: cizgi)),
         child: Row(children: [
-          Text(d == UlkeDurumu.acik ? '🇹🇷' : (ou?.bayrak ?? '🌍'), style: const TextStyle(fontSize: 30)),
+          if (pk != null) Bayrak(pk, en: 40) else Text(ou?.bayrak ?? '🌍', style: const TextStyle(fontSize: 30)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -331,7 +354,8 @@ class _UlkeKarti extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 switch (d) {
-                  UlkeDurumu.acik => 'Şu an oynadığın ülke. 81 il açılmayı bekliyor.',
+                  UlkeDurumu.acik => pk == 'TR' ? 'Ana şirketin burada. 81 il açılmayı bekliyor.' : 'Şirketin burada. Üstteki bayrak düğmesinden geçebilirsin.',
+                  UlkeDurumu.acilabilir => 'Şirket kurabilirsin: vergi %${(pazarUlkesi(pk!).vergi * 100).round()}, işlemler euro ile.',
                   UlkeDurumu.yakinda =>
                     '${ou!.nufusMilyon.toStringAsFixed(ou.nufusMilyon < 20 ? 1 : 0).replaceAll('.', ',')} milyon nüfus • 1 ${ou.para} = ₺${KurServisi.ornek.kur(ou.para).toStringAsFixed(2).replaceAll('.', ',')}',
                   UlkeDurumu.kapali => 'Bu pazar ileride açılabilir.',
@@ -340,11 +364,18 @@ class _UlkeKarti extends StatelessWidget {
               ),
             ]),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(color: renk.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(8)),
-            child: Text(yazi, style: TextStyle(color: renk, fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
-          ),
+          if (pk != null && kapsam != null && pk != kapsam.secili)
+            FilledButton(
+              key: ValueKey('dunyaUlke_$pk'),
+              onPressed: () => d == UlkeDurumu.acik ? kapsam.sec(pk) : ulkelerSayfasi(context, kapsam),
+              child: Text(d == UlkeDurumu.acik ? 'GEÇ' : 'AÇ'),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(color: renk.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(8)),
+              child: Text(yazi, style: TextStyle(color: renk, fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
+            ),
         ]),
       ),
     );

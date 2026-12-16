@@ -12,6 +12,7 @@ import 'game.dart';
 import 'home.dart';
 import 'countries.dart';
 import 'intro.dart';
+import 'ulke_ui.dart';
 import 'simutra.dart';
 import 'market_sync.dart';
 import 'onboarding.dart';
@@ -473,7 +474,7 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
           _Ekran.internetYok => _internetYok(),
           _Ekran.kurulum => KurulumEkrani(onBitti: _baslat, onGeri: Online.cikis),
           // Anahtar: buluttan başka bir oyun yüklenince ekran baştan kurulur.
-          _Ekran.oyun => AnaEkran(key: ObjectKey(oyun), oyun: oyun!, onSifirla: _sifirla, onYeniSehir: _yeniSehir),
+          _Ekran.oyun => UlkeKabugu(key: ObjectKey(oyun), ana: oyun!, onSifirla: _sifirla, onYeniSehir: _yeniSehir),
         },
       ));
 }

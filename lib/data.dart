@@ -1,7 +1,9 @@
 // Oyunun sabit verileri: iller, sektörler, meslekler, çalışanlar, aşamalar.
 import 'dart:ui';
 
+import 'economy.dart';
 import 'provinces.dart';
+import 'ulke.dart';
 
 class Il {
   final int plaka;
@@ -10,7 +12,7 @@ class Il {
   const Il(this.plaka, this.ad, this.enlem, this.boylam);
 
   /// Bu ilin ekonomi tablosu satırı (lib/provinces.dart).
-  IlVerisi get veri => ilVerileri[plaka - 1];
+  IlVerisi get veri => plaka > 100 ? almanyaVerileri[plaka - 101] : ilVerileri[plaka - 1];
 
   /// Müşteri çarpanı (lib/provinces.dart tablosundan).
   double get talep => veri.musteri;
@@ -21,7 +23,7 @@ class Il {
   /// 2: büyükşehir (4 milyon+), 1: orta (800 bin+), 0: küçük il.
   int get buyukluk => veri.nufusBin >= 4000 ? 2 : (veri.nufusBin >= 800 ? 1 : 0);
 
-  String get bolge => bolgeler.entries.firstWhere((e) => e.value.contains(plaka)).key;
+  String get bolge => plaka > 100 ? 'Almanya' : bolgeler.entries.firstWhere((e) => e.value.contains(plaka)).key;
 
   String get ozet => this.uzmanlik.isEmpty ? (buyukluk == 0 ? 'Ucuz kira, sakin rekabet' : 'Dengeli müşteri ve kira') : this.uzmanlik.join(' • ');
 }
@@ -37,7 +39,8 @@ const bolgeler = <String, Set<int>>{
   'Güneydoğu Anadolu': {2, 21, 27, 47, 56, 63, 72, 73, 79},
 };
 
-const iller = <Il>[
+/// Türkiye'nin 81 ili, plaka sırasıyla.
+const turkiyeIlleri = <Il>[
   Il(1, 'Adana', 37.0, 35.3), Il(2, 'Adıyaman', 37.8, 38.3), Il(3, 'Afyonkarahisar', 38.8, 30.5),
   Il(4, 'Ağrı', 39.7, 43.1), Il(5, 'Amasya', 40.7, 35.8), Il(6, 'Ankara', 39.9, 32.9),
   Il(7, 'Antalya', 36.9, 30.7), Il(8, 'Artvin', 41.2, 41.8), Il(9, 'Aydın', 37.8, 27.8),
@@ -67,7 +70,11 @@ const iller = <Il>[
   Il(79, 'Kilis', 36.7, 37.1), Il(80, 'Osmaniye', 37.1, 36.25), Il(81, 'Düzce', 40.85, 31.15),
 ];
 
-Il ilBul(int plaka) => iller[plaka - 1];
+/// İşlenen ülkenin illeri (Türkiye: 81 il, Almanya: 27 şehir). Bkz. [ulkeBaglami].
+List<Il> get iller => ulkeBaglami == 'DE' ? almanyaIlleri : turkiyeIlleri;
+
+/// Plakadan il; 101 ve üstü Almanya şehirleri.
+Il ilBul(int plaka) => plaka > 100 ? almanyaIlleri[(plaka - 101).clamp(0, almanyaIlleri.length - 1)] : turkiyeIlleri[plaka - 1];
 
 class Sektor {
   final String ad, ikon, urun;
@@ -227,7 +234,7 @@ class Asama {
 }
 
 const asamalar = <Asama>[
-  Asama('Esnaf', '🏪', 1, 1, 0),
+  Asama('Tek dükkan', '🏪', 1, 1, 0),
   Asama('Zincir işletme', '🏬', 3, 1, 3000000),
   Asama('Toptancı', '🚚', 10, 1, 50000000),
   Asama('Üretici', '🏭', 10, 3, 300000000),
@@ -240,17 +247,32 @@ String sade(String s) {
   return s.split('').map((c) => harita[c] ?? c.toLowerCase()).join();
 }
 
+/// Ekrandaki para birimi: Almanya şirketinde euro, diğer her yerde TL. Oyun içi hesaplar hep TL karşılığıdır.
+String get paraSimgesi => ulkeBaglami == 'DE' ? '€' : '₺';
+
+/// 1 € kaç TL (internetten alınan gerçek kur; yoksa yaklaşık değer).
+double get avroKuru => gercekKurlar['EUR'] ?? 49.0;
+
+/// TL karşılığını ekrandaki para birimine çevirir.
+double ekranTutari(double tlTutar) => ulkeBaglami == 'DE' ? tlTutar / avroKuru : tlTutar;
+
+/// Ekrandaki para birimindeki tutarı TL karşılığına çevirir (kullanıcının yazdığı tutarlar için).
+double tlKarsiligi(double ekran) => ulkeBaglami == 'DE' ? ekran * avroKuru : ekran;
+
 String tl(double v) {
   if (v < 0) return '-${tl(-v)}';
+  final sim = paraSimgesi;
+  v = ekranTutari(v);
   String ondalik(double x) => x.toStringAsFixed(x >= 100 ? 0 : (x >= 10 ? 1 : 2)).replaceAll('.', ',');
-  if (v >= 1e12) return '₺${ondalik(v / 1e12)} Tr';
-  if (v >= 1e9) return '₺${ondalik(v / 1e9)} Mr';
-  if (v >= 1e6) return '₺${ondalik(v / 1e6)} Mn';
+  if (v >= 1e12) return '$sim${ondalik(v / 1e12)} Tr';
+  if (v >= 1e9) return '$sim${ondalik(v / 1e9)} Mr';
+  if (v >= 1e6) return '$sim${ondalik(v / 1e6)} Mn';
+  if (sim == '€' && v < 100) return '€${v.toStringAsFixed(2).replaceAll('.', ',')}';
   final s = v.floor().toString();
   final b = StringBuffer();
   for (var i = 0; i < s.length; i++) {
     if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
     b.write(s[i]);
   }
-  return '₺$b';
+  return '$sim$b';
 }

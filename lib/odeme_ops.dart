@@ -25,6 +25,8 @@ const sadeGiderCarpani = 0.9;
 const sadeYatirimCarpani = 4.0;
 
 extension OdemeOps on Oyun {
+  /// Kâr vergisi oranı: ülkeye göre (Türkiye %20, Almanya %30).
+  double get vergiOrani => ulke == 'TR' ? sadeVergiOrani : pazarUlkesi(ulke).vergi;
   double get sadeYatirim => sadeMod ? sadeYatirimCarpani : 1.0;
 
   /// Sade modda toptan mal alışı daha uygundur (kâr ve mal ödemesi buna göre).
@@ -55,7 +57,7 @@ extension OdemeOps on Oyun {
   double get tahminiVergi {
     if (!sadeMod) return 0;
     final h = buAyToplam;
-    return max(0.0, (h.net - zararDevri * ayGunu / 30) * 30 / max(1, ayGunu) * sadeVergiOrani).roundToDouble();
+    return max(0.0, (h.net - zararDevri * ayGunu / 30) * 30 / max(1, ayGunu) * vergiOrani).roundToDouble();
   }
 
   /// Peşin sipariş sade modda tedarikçi hesabına yazılır; limit dolduysa kasadan ödenir.
@@ -151,7 +153,7 @@ extension OdemeOps on Oyun {
       YaklasanOdeme('Kiralar', kira, gunSonra(kiraOdemeGunu, kiraAyi == ay)),
       for (final e in hesap.entries) YaklasanOdeme(e.key.$1, e.value, max(0, e.key.$2 - bugun)),
       YaklasanOdeme(sadeMod ? 'Gelecek faturalar' : 'Gelecek faturalar (+ vergi)', fatura, faturaGunu),
-      if (sadeMod) YaklasanOdeme('Gelecek vergi (kârın %${(sadeVergiOrani * 100).round()}\'i)', tahminiVergi, faturaGunu),
+      if (sadeMod) YaklasanOdeme('Gelecek vergi (kârın %${(vergiOrani * 100).round()}\'i)', tahminiVergi, faturaGunu),
       YaklasanOdeme('Gelecek kredi taksiti', taksit, faturaGunu),
     ].where((x) => x.tutar >= 1).toList()
       ..sort((a, b) => a.kalan.compareTo(b.kalan));

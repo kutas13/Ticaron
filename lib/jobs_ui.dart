@@ -145,7 +145,7 @@ List<(String, String)> meslekOzeti(Oyun o, Sube s) => switch (o.mekanik(s)) {
       _ => const [],
     };
 
-String tlKurusu(double v) => '₺${v.toStringAsFixed(2).replaceAll('.', ',')}';
+String tlKurusu(double v) => '$paraSimgesi${ekranTutari(v).toStringAsFixed(2).replaceAll('.', ',')}';
 
 const _etiketStili = TextStyle(color: soluk, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1);
 Widget _etiket(String y) => Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: Text(y.toUpperCase(), style: _etiketStili));

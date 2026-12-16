@@ -50,6 +50,8 @@ const nakitKalemleri = <NakitKalemi>[
   NakitKalemi('ticaret', 'Oyuncu ticaret hesabı', NakitBolumu.yatirim),
   NakitKalemi('kredi', 'Kredi kullanımı ve anapara', NakitBolumu.finansman),
   NakitKalemi('kart', 'Ticari kredi kartı', NakitBolumu.finansman),
+  NakitKalemi('ulke', 'Ülkeler arası transfer', NakitBolumu.yatirim),
+  NakitKalemi('servet', 'Kişisel servet', NakitBolumu.diger),
   NakitKalemi('odul', 'Ödül ve hediyeler', NakitBolumu.diger),
   NakitKalemi('diger', 'Diğer', NakitBolumu.diger),
 ];

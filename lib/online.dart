@@ -26,7 +26,13 @@ class Skor {
   final int logo;
   final double deger;
   final bool ben;
-  const Skor(this.ad, this.logo, this.deger, this.ben);
+
+  /// Saniyelik büyüme (TL): liste açıkken değer bununla canlı ilerler.
+  final double hiz;
+  const Skor(this.ad, this.logo, this.deger, this.ben, {this.hiz = 0});
+
+  /// [alindi]'dan bu yana geçen süreye göre canlı değer.
+  double simdi(DateTime alindi) => deger + hiz * DateTime.now().difference(alindi).inMilliseconds / 1000;
 }
 
 /// Oyuncu haberi: sunucu "X şirketi yeni dükkan açtı" gibi metinleri kurar ve herkese gösterir.
@@ -271,14 +277,25 @@ class Online {
     try {
       final simdi = DateTime.now().toUtc().toIso8601String();
       await _db.from('saves').upsert({'user_id': u.id, 'data': o.kaydet(DateTime.now()), 'updated_at': simdi});
-      await _db.from('companies').upsert({
+      final temel = {
         'user_id': u.id,
         'name': o.sirketAdi,
         'logo': o.logo,
         'province': o.subeler.first.plaka,
-        'value': o.deger.round(),
+        'value': o.toplamServet.round(),
         'updated_at': simdi,
-      });
+      };
+      try {
+        // Canlı sıralama alanları (supabase/siralama.sql). Sunucu henüz güncellenmediyse eski biçimle gönderilir.
+        await _db.from('companies').upsert({
+          ...temel,
+          'rate': o.saniyelikKazanc,
+          'countries': o.acikUlkeler,
+          'country_values': {for (final k in o.acikUlkeler) k: o.ulkeSirketi(k)!.deger.round()},
+        });
+      } catch (_) {
+        await _db.from('companies').upsert(temel);
+      }
     } catch (e) {
       debugPrint('Buluta kaydedilemedi: $e');
     }
@@ -308,14 +325,24 @@ class Online {
     return r is Map ? Map<String, dynamic>.from(r) : null;
   }
 
-  /// En değerli 50 şirket. plaka verilirse yalnızca o il.
-  static Future<List<Skor>> siralama({int? plaka}) async {
-    var sorgu = _db.from('companies').select('user_id, name, logo, value');
-    if (plaka != null) sorgu = sorgu.eq('province', plaka);
-    final satirlar = await sorgu.order('value', ascending: false).limit(50);
-    return [
-      for (final s in satirlar)
-        Skor(s['name'], s['logo'], (s['value'] as num).toDouble(), s['user_id'] == kullanici?.id),
-    ];
+  /// En değerli 50 şirket, canlı. kapsam: 'dunya', 'ulke' ([ulke] ülkesi), 'il' ([plaka] ili).
+  static Future<List<Skor>> siralama({String kapsam = 'dunya', int? plaka, String ulke = 'TR'}) async {
+    try {
+      final satirlar = await _db.rpc('siralama_canli', params: {'p_kapsam': kapsam, 'p_il': plaka, 'p_ulke': ulke}) as List;
+      return [
+        for (final s in satirlar)
+          Skor(s['name'], s['logo'], (s['value'] as num).toDouble(), s['user_id'] == kullanici?.id, hiz: (s['rate'] as num?)?.toDouble() ?? 0),
+      ];
+    } catch (e) {
+      // Sunucuda canlı sıralama henüz yoksa eski liste.
+      debugPrint('Canlı sıralama alınamadı: $e');
+      var sorgu = _db.from('companies').select('user_id, name, logo, value');
+      if (kapsam == 'il' && plaka != null) sorgu = sorgu.eq('province', plaka);
+      final satirlar = await sorgu.order('value', ascending: false).limit(50);
+      return [
+        for (final s in satirlar)
+          Skor(s['name'], s['logo'], (s['value'] as num).toDouble(), s['user_id'] == kullanici?.id),
+      ];
+    }
   }
 }

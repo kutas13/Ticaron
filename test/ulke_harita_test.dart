@@ -34,7 +34,9 @@ void main() {
     final tr = dunyaUlkeleri.firstWhere((u) => u.iso == turkiyeIso);
     expect(ulkeDurumu(tr), UlkeDurumu.acik);
     expect(ulkeAdi(tr), 'Türkiye');
-    expect(dunyaUlkeleri.where((u) => ulkeDurumu(u) == UlkeDurumu.yakinda).length, avrupaUlkeleri.length);
+    expect(dunyaUlkeleri.where((u) => ulkeDurumu(u) == UlkeDurumu.yakinda).length, avrupaUlkeleri.length - 1);
+    expect(ulkeDurumu(dunyaUlkeleri.firstWhere((u) => u.iso == '276')), UlkeDurumu.acilabilir);
+    expect(ulkeDurumu(dunyaUlkeleri.firstWhere((u) => u.iso == '276'), {'TR', 'DE'}), UlkeDurumu.acik);
     const s = Size(360, 248);
     // Ankara (32.8, 39.9) ekranda: x = (32.8+180)/360*w, y = y0 + (84-39.9)*k
     final k = s.width / 360, y0 = (s.height - 142 * k) / 2;

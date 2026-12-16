@@ -26,8 +26,10 @@ import 'sound.dart';
 import 'staff.dart';
 import 'stock.dart';
 import 'suppliers.dart';
+import 'servet.dart';
 import 'tender.dart';
 import 'trade_intl.dart';
+import 'ulke.dart';
 
 export 'accounting.dart';
 export 'board.dart';
@@ -71,6 +73,8 @@ part 'stock_ops.dart';
 part 'tender_ops.dart';
 part 'trade_ops.dart';
 part 'trade_intl_ops.dart';
+part 'servet_ops.dart';
+part 'ulke_ops.dart';
 
 /// Bir dükkanın (ya da merkezin) bir aylık gelir tablosu. Tutarlar KDV hariç.
 /// G14: amortisman (filo gibi duran varlıkların eskimesi) ve finans (gerçekleşen yatırım kâr/zararı: hisse, fon,
@@ -821,6 +825,15 @@ class Oyun extends ChangeNotifier {
 
   /// Sade modda şube açılabilen iller; yenileri parayla açılır ([ilAc]).
   final Set<int> acikIller = {};
+
+  /// Bu şirketin ülkesi: 'TR' ana şirket, 'DE' Almanya şirketi.
+  String ulke = 'TR';
+
+  /// Yabancı ülkelerdeki şirketler (ülke kodu → şirket). Yalnız ana şirkette dolu; ana şirketle birlikte işler ve kaydedilir.
+  final Map<String, Oyun> yanSirketler = {};
+
+  /// Kişisel servet: patronun kendi aldığı ev, araba, yat. Yalnız ana şirkette tutulur.
+  final List<ServetVarligi> servet = [];
 
   /// Açılmakta olan iller: plaka → kalan süre (oyun saniyesi).
   final Map<int, double> ilAciliyor = {};
@@ -1738,7 +1751,9 @@ class Oyun extends ChangeNotifier {
   double get yatirimToplami => subeler.fold(0.0, (t, s) => t + s.yatirim) + depolar.fold(0.0, (t, d) => t + d.yatirim) + fabrikaYatirimi;
 
   /// Net varlık: nakit, mevduat, yatırımlar, stok, dükkan, fabrika ve mülkler eksi borçlar.
-  double get deger =>
+  double get deger => ulke == ulkeBaglami ? _degerHam : ulkedeCalis(ulke, () => _degerHam);
+
+  double get _degerHam =>
       para +
       banka.mevduat +
       borsa.toplam +
@@ -1746,6 +1761,7 @@ class Oyun extends ChangeNotifier {
       mulkToplami +
       yatirimToplami +
       fabrikaYariMamul +
+      yanSirketDegeri +
       mekanikDegeri +
       ticaretDegeri +
       disTicaretDegeri +
@@ -1908,13 +1924,26 @@ class Oyun extends ChangeNotifier {
       sn -= d;
     }
     notifyListeners();
+    for (final y in yanSirketler.values) {
+      y.notifyListeners();
+    }
   }
 
+  /// Bir adım: şirket kendi ülkesinin bağlamında işler (ekranda başka ülke açık olsa bile).
   void _adim(double sn) {
-    _yazKipi = true;
-    _adimIslet(sn);
-    _yazKipi = false;
-    _hesabiIsle();
+    final onceki = ulkeBaglami;
+    ulkeBaglami = ulke;
+    try {
+      _yazKipi = true;
+      _adimIslet(sn);
+      _yazKipi = false;
+      _hesabiIsle();
+    } finally {
+      ulkeBaglami = onceki;
+    }
+    for (final e in yanSirketler.entries) {
+      ulkedeCalis(e.key, () => e.value._adim(sn));
+    }
   }
 
   void _adimIslet(double sn) {
@@ -2217,7 +2246,7 @@ class Oyun extends ChangeNotifier {
     final kar = subeler.fold(0.0, (t, s) => t + s.buAy.net) + merkez.last.net - merkez.last.finans;
     final matrah = kar - zararDevri;
     if (matrah > 0) {
-      final vergi = sadeMod ? (matrah * sadeVergiOrani).roundToDouble() : (karVergisi(matrah, kurumsal: muhasebe.kurumsal, endeks: endeks, muhasebeOrani: _muhasebeliler().length / subeler.length) * vergiKatsayisi).roundToDouble();
+      final vergi = sadeMod ? (matrah * vergiOrani).roundToDouble() : (karVergisi(matrah, kurumsal: muhasebe.kurumsal, endeks: endeks, muhasebeOrani: _muhasebeliler().length / subeler.length) * vergiKatsayisi).roundToDouble();
       _nakit('vergi', -vergi);
       merkez.last.vergi += vergi;
       o.vergi = vergi;
@@ -2314,7 +2343,9 @@ class Oyun extends ChangeNotifier {
 
   static const surum = 3;
 
-  String kaydet(DateTime simdi) => jsonEncode({
+  String kaydet(DateTime simdi) => ulkedeCalis(ulke, () => _kaydet(simdi));
+
+  String _kaydet(DateTime simdi) => jsonEncode({
         'surum': surum,
         'ad': sirketAdi,
         'logo': logo,
@@ -2346,6 +2377,9 @@ class Oyun extends ChangeNotifier {
         if (yildiz > 0) 'yz': yildiz,
         if (kaliciXp > 0) 'kx': kaliciXp,
         'ai': acikIller.toList(),
+        if (ulke != 'TR') 'ulke': ulke,
+        if (yanSirketler.isNotEmpty) 'yan': {for (final e in yanSirketler.entries) e.key: ulkedeCalis(e.key, () => e.value.kaydet(simdi))},
+        if (servet.isNotEmpty) 'servet': [for (final v in servet) v.toJson()],
         if (ilAciliyor.isNotEmpty) 'ia': {for (final e in ilAciliyor.entries) '${e.key}': e.value},
         'ce': canliEtkinlik,
         'ses': sesAcik,
@@ -2541,6 +2575,16 @@ class Oyun extends ChangeNotifier {
     // Seviye ödülü olmayan eski kayıtta geçmiş seviyeler toplu ödenmez.
     o.odenenSeviye = j['odenenSv'] ?? o.patronSeviyesi;
     o.sadeMod = j['sm'] ?? true;
+    o.ulke = j['ulke'] ?? 'TR';
+    for (final e in ((j['yan'] ?? {}) as Map).entries) {
+      try {
+        o.yanSirketler['${e.key}'] = ulkedeCalis('${e.key}', () => Oyun.yukle(e.value as String).$1..ulke = '${e.key}');
+      } catch (_) {}
+    }
+    for (final v in (j['servet'] ?? const []) as List) {
+      final x = ServetVarligi.fromJson(v);
+      if (x != null) o.servet.add(x);
+    }
     o.yildiz = j['yz'] ?? 0;
     o.kaliciXp = j['kx'] ?? 0;
     o.canliEtkinlik = j['ce'] ?? true;

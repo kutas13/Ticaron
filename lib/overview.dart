@@ -294,7 +294,7 @@ class _IsletmeSatiri extends StatelessWidget {
   }
 }
 
-String _kisa(double v) => v >= 1e6 ? '₺${(v / 1e6).toStringAsFixed(1).replaceAll('.', ',')} Mn' : '₺${(v / 1000).round()} bin';
+String _kisa(double v) => tl(v);
 
 /// Yaklaşan ödemeler: kapalıyken tek satır (sıradaki ödeme), dokununca ayrıntı.
 class _OdemeKarti extends StatefulWidget {

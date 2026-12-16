@@ -231,6 +231,4 @@ extension GunlukSistem on Oyun {
   }
 }
 
-String _kisaPara(double v) => v >= 1e6
-    ? '₺${(v / 1e6).toStringAsFixed(1).replaceAll('.', ',')} Mn'
-    : '₺${(v / 1000).round()} bin';
+String _kisaPara(double v) => tl(v);

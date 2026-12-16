@@ -7,6 +7,8 @@ import 'map.dart';
 import 'parts.dart';
 import 'realestate_ui.dart';
 import 'theme.dart';
+import 'bayrak.dart';
+import 'ulke.dart';
 import 'world_map.dart';
 
 /// Haritada açılıp kapanabilen katman. Yeni katman (ör. G07 rakipler) [haritaKatmanlari]na eklenir:
@@ -71,9 +73,9 @@ class _HaritaKatmanliGorunumState extends State<HaritaKatmanliGorunum> {
   Widget get _secici => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, icon: Text('🇹🇷'), label: Text('Türkiye')),
-            ButtonSegment(value: true, icon: Icon(Icons.public_rounded, size: 18), label: Text('Dünya')),
+          segments: [
+            ButtonSegment(value: false, icon: Bayrak(widget.o.ulke, en: 22), label: Text(pazarUlkesi(widget.o.ulke).ad)),
+            const ButtonSegment(value: true, icon: Icon(Icons.public_rounded, size: 18), label: Text('Dünya')),
           ],
           selected: {_dunya},
           showSelectedIcon: false,

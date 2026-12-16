@@ -264,9 +264,9 @@ const _etiket = TextStyle(color: soluk, fontSize: 11, fontWeight: FontWeight.w80
 
 /// Küçük tutarlar için kuruşlu yazım.
 String tlKurus(double v) {
-  if (v.abs() >= 1000) return tl(v);
-  final s = v.abs().toStringAsFixed(2).replaceAll('.', ',');
-  return '${v < 0 ? '-' : ''}₺$s';
+  if (ekranTutari(v.abs()) >= 1000) return tl(v);
+  final s = ekranTutari(v.abs()).toStringAsFixed(2).replaceAll('.', ',');
+  return '${v < 0 ? '-' : ''}$paraSimgesi$s';
 }
 
 /// Depodan dükkana mal gönderme formu.

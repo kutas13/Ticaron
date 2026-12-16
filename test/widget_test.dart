@@ -589,8 +589,8 @@ void main() {
     // Sıralama Merkez sayfasından açılır.
     await sekmeAc('Merkez');
     await basaDon();
-    await bulVeBas(find.text('Türkiye ve il sıralamasında yerini gör'));
-    expect(find.text('Şirket değerine göre en büyükler'), findsOneWidget);
+    await bulVeBas(find.text('İl, ülke ve dünya sıralamasında yerini gör'));
+    expect(find.text('İl, ülke ve dünya sıralaması'), findsOneWidget);
     expect(t.takeException(), isNull, reason: 'sıralama');
 
     // Hesabı sıfırlayınca yeni ID verilir ve şirket kurma ekranı gelir.

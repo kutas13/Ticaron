@@ -74,6 +74,7 @@ flutter:
     - assets/sounds/
     - assets/logo.png
     - assets/simutra.png
+    - assets/servet/
 
   fonts:
     - family: Jakarta

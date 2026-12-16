@@ -4,6 +4,7 @@
 import 'dart:math';
 
 import 'data.dart';
+import 'ulke.dart';
 
 /// Bir ilin sabit ekonomik profili.
 class IlVerisi {
@@ -161,9 +162,9 @@ const _agirlik = <List<double>>[
 const _merkez = [.3, .45, .45, .4, .5, .45];
 
 /// Her il ve sektör için talep çarpanı. Sektör başına ülke ortalaması yaklaşık 1'dir.
-final List<List<double>> _sektorTablosu = () {
+List<List<double>> _tabloKur(List<IlVerisi> veriler) {
   final t = <List<double>>[];
-  for (final v in ilVerileri) {
+  for (final v in veriler) {
     final f = [v.turizm / 100, v.sanayi / 100, v.tarim / 100, min(1.0, sqrt(v.nufusBin / 6000)), v.alimGucu / 100, v.lojistik / 100];
     t.add([
       for (final w in _agirlik)
@@ -174,17 +175,21 @@ final List<List<double>> _sektorTablosu = () {
     final ort = t.fold(0.0, (a, r) => a + r[s]) / t.length;
     for (var i = 0; i < t.length; i++) {
       var c = t[i][s] / ort;
-      for (final o in ilVerileri[i].ozel.split(' ')) {
+      for (final o in veriler[i].ozel.split(' ')) {
         if (o.length > 2 && o.startsWith(_sektorKodlari[s])) c *= double.tryParse(o.substring(2)) ?? 1.0;
       }
       t[i][s] = c.clamp(0.5, 2.4).toDouble();
     }
   }
   return t;
-}();
+}
+
+final List<List<double>> _sektorTablosu = _tabloKur(ilVerileri);
+final List<List<double>> _almanyaTablosu = _tabloKur(almanyaVerileri);
 
 double _ort(double Function(IlVerisi) f) => ilVerileri.fold(0.0, (a, v) => a + f(v)) / ilVerileri.length;
 
+// Ortalamalar Türkiye'ye göredir: Almanya'nın pahalı kirası ve yoğun rekabeti bu yüzden oyunda zorluk olarak hissedilir.
 final double _ortKira = _ort((v) => v.kira);
 final double _ortRekabet = _ort((v) => v.rekabet.toDouble());
 final double _ortArsa = _ort((v) => v.arsa.toDouble());
@@ -206,7 +211,7 @@ String firsatEtiketi(double skor) => skor >= 62 ? 'Kârlı' : (skor <= 44 ? 'Zay
 
 extension IlEkonomisi on Il {
   /// Bu ilde sektörün talep çarpanı (ülke ortalaması 1).
-  double sektorTalebi(Sektor s) => _sektorTablosu[plaka - 1][sektorNo(s)];
+  double sektorTalebi(Sektor s) => plaka > 100 ? _almanyaTablosu[plaka - 101][sektorNo(s)] : _sektorTablosu[plaka - 1][sektorNo(s)];
 
   /// Çok rakip varsa talep paylaşılır: kalabalık ilde ~0,9, sakin ilde ~1,05.
   double get rekabetCarpani => 1 + 0.2 * (_ortRekabet - veri.rekabet) / 100;

@@ -15,7 +15,10 @@ import 'rivals_ui.dart';
 import 'staff_ui.dart';
 import 'store_ui.dart';
 import 'tender_ui.dart';
+import 'servet_ui.dart';
 import 'theme.dart';
+import 'ulke.dart';
+import 'ulke_ui.dart';
 import 'trade_intl_ui.dart';
 import 'trade_ui.dart';
 
@@ -42,9 +45,11 @@ enum Sekme {
 }
 
 extension SekmeAcilisi on Oyun {
-  bool get uretimSekmesiAcik => fabrikalar.isNotEmpty || enYuksekDeger >= 750000;
-  bool get merkezSekmesiAcik => kilitSeviyesi(3) == null;
-  bool get ticaretSekmesiAcik => kilitSeviyesi(4) == null || ticaretAcik || ihaleAcik || disTicaretAcik || eticaretAcik;
+  /// Yabancı ülke şirketinde yalnız işletmeler ve profil var (üretim, merkez ve ticaret Türkiye'de).
+  bool get _yabanci => ulke != 'TR';
+  bool get uretimSekmesiAcik => !_yabanci && (fabrikalar.isNotEmpty || enYuksekDeger >= 750000);
+  bool get merkezSekmesiAcik => !_yabanci && kilitSeviyesi(3) == null;
+  bool get ticaretSekmesiAcik => !_yabanci && (kilitSeviyesi(4) == null || ticaretAcik || ihaleAcik || disTicaretAcik || eticaretAcik);
 
   /// Şu an görünen sekmeler. Kilitli olanlar hiç gösterilmez.
   List<Sekme> get gorunenSekmeler => [
@@ -66,6 +71,7 @@ extension SekmeAcilisi on Oyun {
 
   /// Sıradaki açılacak sekme için kısa ipucu (yoksa null).
   String? get siradakiSekmeIpucu {
+    if (_yabanci) return null;
     if (!merkezSekmesiAcik) return 'Seviye 3: Merkez (banka, depo, personel)';
     if (!uretimSekmesiAcik) return 'Şirket değeri ₺750.000: Üretim';
     if (!ticaretSekmesiAcik) return 'Seviye 4: Ticaret';
@@ -244,7 +250,12 @@ class ProfilKisayollari extends StatelessWidget {
   const ProfilKisayollari(this.o, {super.key});
 
   @override
-  Widget build(BuildContext context) => Column(children: [
+  Widget build(BuildContext context) {
+    // Yabancı ülke ekranında da sohbet, mağaza ve servet ana şirketle çalışır.
+    final o = UlkeKapsami.of(context)?.ana ?? this.o;
+    return Column(children: [
+        GitSatiri(Icons.diamond_outlined, 'Kişisel servet', o.servet.isEmpty ? 'Ev, araba, yat ve uçak al.' : '${o.servet.length} varlık • ${ulkedeCalis('TR', () => tl(o.servetDegeri))}',
+            () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ServetSayfasi(o)))),
         ValueListenableBuilder<int>(
           valueListenable: SohbetBildirimi.okunmamis,
           builder: (_, sayi, _) {
@@ -258,4 +269,5 @@ class ProfilKisayollari extends StatelessWidget {
         GitSatiri(Icons.shopping_bag_outlined, 'Mağaza', 'Reklamsız paket ve nakit paketleri.', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MagazaSayfasi(o)))),
         GitSatiri(Icons.play_circle_outline_rounded, 'Sponsor', 'Reklam izle, nakit kazan.', () => paraReklami(context, o)),
       ]);
+  }
 }

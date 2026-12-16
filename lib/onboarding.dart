@@ -8,6 +8,7 @@ import 'game.dart';
 import 'map.dart';
 import 'online.dart';
 import 'theme.dart';
+import 'ulke.dart';
 
 class AcilisEkrani extends StatefulWidget {
   const AcilisEkrani({super.key});
@@ -628,6 +629,7 @@ class _IlSeciciState extends State<IlSecici> {
   }
 }
 
+
 class Plaka extends StatelessWidget {
   final int no;
   const Plaka(this.no, {super.key});
@@ -651,12 +653,15 @@ class Plaka extends StatelessWidget {
             ),
             alignment: Alignment.bottomCenter,
             padding: const EdgeInsets.only(bottom: 3),
-            child: const Text('TR', style: TextStyle(fontSize: 6.5, fontWeight: FontWeight.w800, color: Colors.white)),
+            child: Text(no > 100 ? 'D' : 'TR', style: const TextStyle(fontSize: 6.5, fontWeight: FontWeight.w800, color: Colors.white)),
           ),
           Expanded(
             child: Center(
-              child: Text(no.toString().padLeft(2, '0'),
-                  style: const TextStyle(color: Color(0xFF0F1222), fontWeight: FontWeight.w800, fontSize: 16, fontFeatures: rakam)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(no > 100 ? almanyaPlakaKodlari[(no - 101).clamp(0, almanyaPlakaKodlari.length - 1)] : no.toString().padLeft(2, '0'),
+                    style: const TextStyle(color: Color(0xFF0F1222), fontWeight: FontWeight.w800, fontSize: 16, fontFeatures: rakam)),
+              ),
             ),
           ),
         ]),

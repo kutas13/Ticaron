@@ -28,7 +28,10 @@ import 'sound.dart';
 import 'staff_ui.dart';
 import 'stock_ui.dart';
 import 'store_ui.dart';
+import 'bayrak.dart';
 import 'theme.dart';
+import 'ulke.dart';
+import 'ulke_ui.dart';
 
 /// Konfeti ve büyük yazıyla kutlama yapar.
 typedef Kutla = void Function(String yazi);
@@ -275,10 +278,14 @@ class _UstBar extends StatelessWidget {
                   Text(onGeri == null ? o.sirketAdi : baslik,
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
                   if (onGeri == null)
-                    Text(o.unvan, style: const TextStyle(color: Color(0xFF9FB0CC), fontSize: 11.5, fontWeight: FontWeight.w600)),
+                    Text(o.ulke == 'TR' ? (UlkeKapsami.of(context)?.ana ?? o).unvan : '${pazarUlkesi(o.ulke).ad} şirketi',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFF9FB0CC), fontSize: 11.5, fontWeight: FontWeight.w600)),
                 ]),
               ),
               const SizedBox(width: 8),
+              if (onGeri == null) ...[const UlkeDugmesi(), const SizedBox(width: 10)],
               Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                 const Text('NAKİT', style: TextStyle(color: Color(0xFF9FB0CC), fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
                 SayanYazi(o.para, bicim: tl, stil: TextStyle(color: o.para < 0 ? const Color(0xFFFF9AA8) : altinAcik, fontWeight: FontWeight.w800, fontSize: 17)),
@@ -1467,11 +1474,13 @@ class _HaritaSayfasiState extends State<HaritaSayfasi> {
       Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Türkiye', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-            Text('${o.ilSayisi} ilde ${o.subeler.length} şube • ${o.depolar.length} depo • ${o.fabrikalar.length} fabrika', style: bilgiStili),
+            Text(pazarUlkesi(o.ulke).ad, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+            Text(o.ulke == 'TR'
+                ? '${o.ilSayisi} ilde ${o.subeler.length} şube • ${o.depolar.length} depo • ${o.fabrikalar.length} fabrika'
+                : '${o.ilSayisi} şehirde ${o.subeler.length} işletme', style: bilgiStili),
           ]),
         ),
-        Cip(o.sadeMod ? '${o.acikIller.length} / 81 il açık' : '${81 - o.ilSayisi} il seni bekliyor', renk: ana, ikon: Icons.explore_rounded),
+        Cip(o.sadeMod ? '${o.acikIller.length} / ${iller.length} ${o.ulke == 'TR' ? 'il' : 'şehir'} açık' : '${81 - o.ilSayisi} il seni bekliyor', renk: ana, ikon: Icons.explore_rounded),
       ]),
       const SizedBox(height: 12),
       HaritaKatmanliGorunum(o, secili: secili, onSec: (x) => setState(() => secili = x.plaka)),
@@ -1706,29 +1715,60 @@ class SiralamaSayfasi extends StatefulWidget {
 }
 
 class _SiralamaSayfasiState extends State<SiralamaSayfasi> {
-  bool ilBazli = false;
+  /// 'il', 'ulke' ya da 'dunya'.
+  String kapsam = 'dunya';
+  String ulke = 'TR';
   Future<List<Skor>>? _gercek;
+  DateTime _alindi = DateTime.now();
+  Timer? _yenile, _saniye;
+
+  Oyun get _ana => widget.o;
 
   @override
   void initState() {
     super.initState();
-    _getir();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _getir(gonder: true));
+      // Liste kendini yeniler; aradaki her saniye değerler sunucudan gelen büyüme hızıyla canlı ilerler.
+      _yenile = Timer.periodic(const Duration(seconds: 30), (_) => setState(_getir));
+      _saniye = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+    });
   }
 
-  void _getir() {
-    if (!Online.girisYapildi) return;
-    final plaka = ilBazli ? widget.o.subeler.first.plaka : null;
-    _gercek = Online.gonder(widget.o).then((_) => Online.siralama(plaka: plaka));
+  @override
+  void dispose() {
+    _yenile?.cancel();
+    _saniye?.cancel();
+    super.dispose();
   }
+
+  void _getir({bool gonder = false}) {
+    if (!Online.girisYapildi) return;
+    final ana = _ana;
+    final plaka = ana.subeler.first.plaka;
+    Future<List<Skor>> al() => Online.siralama(kapsam: kapsam, plaka: plaka, ulke: ulke).then((l) {
+          _alindi = DateTime.now();
+          return l;
+        });
+    _gercek = gonder ? Online.gonder(ana).then((_) => al()) : al();
+  }
+
+  /// Listedeki tutarların para birimi: Almanya sıralamasında euro.
+  String _para(double v) => ulkedeCalis(kapsam == 'ulke' ? ulke : 'TR', () => tl(v));
 
   /// Çevrimdışı/misafir: yalnızca oyuncunun kendisi (G07: sahte rakip gösterilmez).
-  List<Skor> _yalnizSen() => [Skor(widget.o.sirketAdi, widget.o.logo, widget.o.deger, true)];
+  List<Skor> _yalnizSen() {
+    final a = _ana;
+    final v = kapsam == 'ulke' ? (a.ulkeSirketi(ulke)?.deger ?? 0) : a.toplamServet;
+    return [Skor(a.sirketAdi, a.logo, v, true)];
+  }
 
   Widget _liste(List<Skor> l) {
     final ben = l.indexWhere((s) => s.ben);
     final kursu = l.length >= 3;
     return Column(children: [
-      if (kursu) _Kursu(l.take(3).toList()),
+      if (kursu) _Kursu(l.take(3).toList(), (x) => _para(x.simdi(_alindi))),
       if (ben >= 3) Padding(padding: const EdgeInsets.only(bottom: 10), child: Cip('Sen ${ben + 1}. sıradasın', renk: ana, ikon: Icons.person_pin_circle_rounded)),
       for (final (i, s) in l.indexed)
         if (!kursu || i >= 3) _satir(i, s),
@@ -1749,14 +1789,15 @@ class _SiralamaSayfasiState extends State<SiralamaSayfasi> {
             Amblem(s.logo, boyut: 34),
             const SizedBox(width: 10),
             Expanded(child: Text(s.ben ? '${s.ad} (sen)' : s.ad, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
-            Text(tl(s.deger), style: const TextStyle(color: altin, fontWeight: FontWeight.w800, fontFeatures: rakam)),
+            Text(_para(s.simdi(_alindi)), style: const TextStyle(color: altin, fontWeight: FontWeight.w800, fontFeatures: rakam)),
           ]),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
-    final il = widget.o.subeler.first.il;
+    final ana = _ana;
+    final il = ana.subeler.first.il;
     return Scaffold(
       backgroundColor: zemin,
       body: Arkaplan(
@@ -1768,23 +1809,57 @@ class _SiralamaSayfasiState extends State<SiralamaSayfasi> {
               const Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Sıralama', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-                  Text('Şirket değerine göre en büyükler', style: bilgiStili),
+                  Text('İl, ülke ve dünya sıralaması', style: bilgiStili),
                 ]),
               ),
             ]),
             const SizedBox(height: 12),
-            SegmentedButton<bool>(
+            SegmentedButton<String>(
               showSelectedIcon: false,
               segments: [
-                const ButtonSegment(value: false, label: Text('Türkiye'), icon: Icon(Icons.public_rounded)),
-                ButtonSegment(value: true, label: Text(il.ad), icon: const Icon(Icons.place_rounded)),
+                ButtonSegment(value: 'il', label: Text(il.ad, maxLines: 1, overflow: TextOverflow.ellipsis), icon: const Icon(Icons.place_rounded)),
+                const ButtonSegment(value: 'ulke', label: Text('Ülke'), icon: Icon(Icons.flag_rounded)),
+                const ButtonSegment(value: 'dunya', label: Text('Dünya'), icon: Icon(Icons.public_rounded)),
               ],
-              selected: {ilBazli},
+              selected: {kapsam},
               onSelectionChanged: (v) => setState(() {
-                ilBazli = v.first;
+                kapsam = v.first;
                 _getir();
               }),
             ),
+            if (kapsam == 'ulke') ...[
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, children: [
+                for (final u in pazarUlkeleri)
+                  ChoiceChip(
+                    key: ValueKey('siralamaUlke_${u.kod}'),
+                    avatar: Bayrak(u.kod, en: 20),
+                    label: Text(u.ad),
+                    selected: ulke == u.kod,
+                    onSelected: (_) => setState(() {
+                      ulke = u.kod;
+                      _getir();
+                    }),
+                  ),
+              ]),
+            ],
+            const SizedBox(height: 6),
+            Text(
+                switch (kapsam) {
+                  'il' => '${il.ad}\'daki şirketler, toplam servete göre',
+                  'ulke' => '${pazarUlkesi(ulke).ad}\'da iş yapan şirketler, oradaki şirket değerine göre',
+                  _ => 'Bütün oyuncular: şirketler ve kişisel servet toplamı',
+                },
+                style: bilgiStili.copyWith(fontSize: 11.5)),
+            if (Online.girisYapildi)
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Row(children: [
+                  Icon(Icons.circle, color: yesil, size: 8),
+                  SizedBox(width: 6),
+                  Text('Canlı: oyuncular oyunda olmasa da değerler sürekli güncellenir', style: TextStyle(color: yesil, fontSize: 11, fontWeight: FontWeight.w700)),
+                ]),
+              ),
             const SizedBox(height: 10),
             GestureDetector(
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PazarSayfasi(widget.o))),
@@ -1830,7 +1905,7 @@ class _SiralamaSayfasiState extends State<SiralamaSayfasi> {
                   if (a.hasError) {
                     return Column(children: [
                       const Padding(padding: EdgeInsets.all(16), child: Text('Sıralama alınamadı. İnternetini kontrol et.')),
-                      OyunButonu(onTap: () => setState(_getir), child: const Text('TEKRAR DENE')),
+                      OyunButonu(onTap: () => setState(() => _getir()), child: const Text('TEKRAR DENE')),
                     ]);
                   }
                   if (!a.hasData) return const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()));
@@ -1847,7 +1922,8 @@ class _SiralamaSayfasiState extends State<SiralamaSayfasi> {
 /// İlk üç için kürsü.
 class _Kursu extends StatelessWidget {
   final List<Skor> ilk;
-  const _Kursu(this.ilk);
+  final String Function(Skor) bicim;
+  const _Kursu(this.ilk, this.bicim);
 
   static const _renkler = [Color(0xFFFFD25E), Color(0xFFCFD8E8), Color(0xFFE0A170)];
 
@@ -1872,7 +1948,7 @@ class _Kursu extends StatelessWidget {
           child: Text(s.ben ? 'Sen' : s.ad,
               maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
         ),
-        FittedBox(child: Text(tl(s.deger), style: const TextStyle(color: altin, fontWeight: FontWeight.w800, fontSize: 12.5, fontFeatures: rakam))),
+        FittedBox(child: Text(bicim(s), style: const TextStyle(color: altin, fontWeight: FontWeight.w800, fontSize: 12.5, fontFeatures: rakam))),
         const SizedBox(height: 8),
         Container(
           height: yukseklik,
@@ -1943,7 +2019,10 @@ class HoldingSayfasi extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(o.sirketAdi, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
                 const SizedBox(height: 4),
-                Cip(asamalar[a].ad, renk: altin),
+                Wrap(spacing: 6, runSpacing: 4, children: [
+                  Cip('${o.unvan} • Seviye ${o.patronSeviyesi}', renk: altin),
+                  Cip('${asamalar[a].ikon} ${asamalar[a].ad}', renk: mavi),
+                ]),
               ]),
             ),
           ]),
@@ -1982,7 +2061,7 @@ class HoldingSayfasi extends StatelessWidget {
       const SizedBox(height: 12),
       ProfilKisayollari(o),
       GestureDetector(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SiralamaSayfasi(o))),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SiralamaSayfasi(UlkeKapsami.of(context)?.ana ?? o))),
         child: Kutu(
           kenar: altin,
           padding: const EdgeInsets.all(14),
@@ -1992,7 +2071,7 @@ class HoldingSayfasi extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Sıralama', style: baslikStili),
-                Text('Türkiye ve il sıralamasında yerini gör', style: bilgiStili),
+                Text('İl, ülke ve dünya sıralamasında yerini gör', style: bilgiStili),
               ]),
             ),
             Icon(Icons.chevron_right_rounded, color: soluk),
