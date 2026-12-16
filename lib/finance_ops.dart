@@ -70,8 +70,10 @@ extension FinansOps on Oyun {
     if (t.teminatli) {
       final mevcut = banka.krediler.where((x) => x.tur == t).fold(0.0, (u, x) => u + x.kalan);
       limit = max(0.0, teminatDegeri(t) * t.bilgi.ltv - mevcut);
+      // Toplam borç şirket değerinin %40'ını geçemez: kredi çekip hızla büyümeyi sınırlar.
+      limit = min(limit, max(0.0, deger * 0.4 - banka.toplamBorc));
     } else {
-      final tavan = banka.krediTavani(deger, aylikKar) * (t == KrediTuru.yatirim ? 1.2 : 1);
+      final tavan = min(banka.krediTavani(deger, aylikKar), max(0.0, deger * 0.4 - banka.toplamBorc + banka.teminatsizBorc));
       final bankada = banka.krediler.where((x) => x.banka == bankaNo && !x.tur.teminatli).fold(0.0, (u, x) => u + x.kalan);
       limit = min(max(0.0, tavan - banka.teminatsizBorc), max(0.0, tavan * k.limitPayi - bankada));
     }

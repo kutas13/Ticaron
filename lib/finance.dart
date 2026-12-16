@@ -243,7 +243,7 @@ class Banka {
                   : 'Çok riskli';
 
   /// Teminatsız (işletme ve yatırım) kredilerin toplam tavanı; teminatlı krediler kendi teminatına bağlıdır.
-  double krediTavani(double sirketDegeri, double aylikKar) => max(0.0, sirketDegeri * 0.35 + max(0.0, aylikKar) * 6) * (krediNotu / 1900);
+  double krediTavani(double sirketDegeri, double aylikKar) => max(0.0, sirketDegeri * 0.15 + max(0.0, aylikKar) * 3) * (krediNotu / 1900);
 
   /// Çekilebilecek en yüksek teminatsız kredi.
   double krediLimiti(double sirketDegeri, double aylikKar) => max(0.0, krediTavani(sirketDegeri, aylikKar) - teminatsizBorc).floorToDouble();
