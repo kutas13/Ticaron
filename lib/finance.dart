@@ -59,10 +59,10 @@ class BankaKurumu {
 const bankaKurumlari = <BankaKurumu>[
   BankaKurumu('Ticaron Ticaret Bankası', 'TTB', 'Ana banka. Her türde standart fiyat.', 0, {}, 0, 1.0, 0),
   BankaKurumu('Anadolu Kalkınma Bankası', 'AKB', 'Yatırım ve fabrika kredisinde ucuz; işletme kredisinde pahalı.', 0.01,
-      {KrediTuru.yatirim: -0.03, KrediTuru.fabrika: -0.03, KrediTuru.leasing: -0.015, KrediTuru.isletme: 0.01}, 900, 0.7, 0.002),
-  BankaKurumu('Ege Katılım Bankası', 'EKB', 'Gayrimenkul ve araçta uygun kâr payı.', 0.005, {KrediTuru.gayrimenkul: -0.025, KrediTuru.arac: -0.02}, 700, 0.6, 0.004),
+      {KrediTuru.yatirim: -0.03, KrediTuru.fabrika: -0.03, KrediTuru.leasing: -0.015, KrediTuru.isletme: 0.03}, 900, 0.7, 0.002),
+  BankaKurumu('Ege Katılım Bankası', 'EKB', 'Gayrimenkul ve araçta uygun kâr payı.', 0.005, {KrediTuru.isletme: 0.01}, 700, 0.6, 0.004),
   BankaKurumu('Karadeniz Esnaf Bankası', 'KEB', 'Notu düşük küçük işletmelere de kredi verir; faizi yüksek.', 0.04, {}, 300, 0.5, 0.008),
-  BankaKurumu('Başkent Yatırım Bankası', 'BYB', 'Yalnız notu yüksek şirketlere; en düşük faiz.', -0.015, {KrediTuru.isletme: -0.005}, 1450, 0.8, 0.006),
+  BankaKurumu('Başkent Yatırım Bankası', 'BYB', 'Yalnız notu yüksek şirketlere; en düşük faiz.', -0.015, {KrediTuru.isletme: -0.02}, 1450, 0.8, 0.006),
 ];
 
 class Kredi {

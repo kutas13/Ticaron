@@ -25,7 +25,7 @@ class KrediFormu extends StatefulWidget {
 class _KrediFormuState extends State<KrediFormu> {
   double? tutar;
   late KrediTuru tur = widget.tur;
-  late int banka = widget.banka ?? (widget.o.bankalarAcik ? widget.o.enIyiTeklif(widget.tur).banka : 0);
+  late int banka = widget.banka ?? widget.o.enIyiTeklif(widget.tur).banka;
   int? vade;
 
   @override
@@ -39,25 +39,12 @@ class _KrediFormuState extends State<KrediFormu> {
     final taksit = Kredi.taksitHesapla(max(1, t), teklif.faiz, v);
     final toplam = taksit * v;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      SayfaBasligi(o.bankalarAcik ? tur.bilgi.ad : 'Kredi çek',
+      SayfaBasligi('Kredi çek',
           alt: '${bankaKurumlari[banka].kisa} • yıllık ${yuzde(teklif.faiz)} • limit ${tl(limit)}', sol: const Simge(Icons.request_quote_rounded, renk: mor, boyut: 44)),
       Flexible(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-          if (o.bankalarAcik) ...[
-            const Text('TÜR', style: TextStyle(color: soluk, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-            const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final x in KrediTuru.values)
-                if (o.enYuksekDeger >= x.bilgi.acilis)
-                  SecimCipi(x.bilgi.ad, secili: x == tur, renk: mor, onTap: () => setState(() {
-                        tur = x;
-                        banka = o.enIyiTeklif(x).banka;
-                        tutar = null;
-                      })),
-            ]),
-            const SizedBox(height: 6),
+          ...[
             Text(tur.bilgi.aciklama, style: bilgiStili.copyWith(fontSize: 11.5)),
-            if (tur.teminatli) Text('Teminat değeri ${tl(o.teminatDegeri(tur))}', style: bilgiStili.copyWith(fontSize: 11.5)),
             const SizedBox(height: 10),
             const Text('BANKA', style: TextStyle(color: soluk, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
             const SizedBox(height: 6),
@@ -182,7 +169,7 @@ class GelismisBankaKarti extends StatelessWidget {
           ],
           if (o.kartAcilabilir) ..._kart(context),
           if (o.bankalarAcik)
-            _Giris(Icons.account_balance_rounded, 'Bankalar ve kredi türleri', '${bankaKurumlari.length} banka • ${KrediTuru.values.length} kredi türü • yapılandırma',
+            _Giris(Icons.account_balance_rounded, 'Bankalar ve faiz oranları', '${bankaKurumlari.length} banka • farklı faizler • yapılandırma',
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BankalarSayfasi(o)))),
           if (o.yatirimAraclariAcik)
             _Giris(Icons.savings_rounded, 'Vadeli mevduat, döviz, altın, tahvil', o.finansVarliklari > 0 ? 'Toplam ${tl(o.finansVarliklari)}' : 'Paranı farklı araçlarda değerlendir',
@@ -314,7 +301,7 @@ class BankalarSayfasi extends StatelessWidget {
         return [
           if (b.takipte(o.ay))
             Kutu(kenar: kirmizi, child: Text('Kredin takipte: ${b.takipBitis - o.ay} ay yeni kredi ve kart kullanımı yok.', style: const TextStyle(color: kirmizi))),
-          for (final t in KrediTuru.values)
+          for (final t in const [KrediTuru.isletme])
             if (o.enYuksekDeger >= t.bilgi.acilis) ...[
               Bolum(t.bilgi.ad, alt: t.bilgi.aciklama),
               Kutu(

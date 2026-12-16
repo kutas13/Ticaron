@@ -114,7 +114,7 @@ class FinansSayfasi extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Kalan ${tl(k.kalan)}', style: baslikStili),
-                  Text('${o.bankalarAcik ? '${k.kurum.kisa} ${k.tur.bilgi.ad} • ' : ''}${k.kalanAy}/${k.vade} taksit kaldı • ${tl(k.taksit)} • ${yuzde(k.faiz)}',
+                  Text('${k.kurum.kisa} • ${k.kalanAy}/${k.vade} taksit kaldı • ${tl(k.taksit)} • ${yuzde(k.faiz)}',
                       style: bilgiStili.copyWith(fontSize: 11.5)),
                   if (k.gecikme > 0) Text('${k.gecikme} taksit gecikti', style: bilgiStili.copyWith(fontSize: 11.5, color: kirmizi)),
                   const SizedBox(height: 6),
