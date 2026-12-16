@@ -355,8 +355,34 @@ void main() {
     expect(o.subeUcreti(ilBul(34), meslekBul('Bakkal')), closeTo(ikinci / ikinciSubeIndirimi * subeZamKatsayisi, 2000));
   });
 
+  testWidgets('internet yokken oyuna girilmez, gelince giriş ekranı açılır', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    var baglanti = false;
+    Online.erisimTesti = () async => baglanti;
+    addTearDown(() => Online.erisimTesti = null);
+    await t.pumpWidget(const Ticaron());
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('İnternet bağlantısı gerekli'), findsOneWidget);
+    expect(find.text('Google ile devam et'), findsNothing);
+    baglanti = true;
+    await t.tap(find.byKey(const ValueKey('internetTekrar')));
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Google ile devam et'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('giriş yapmadan oyuna girilemez', (t) async {
     SharedPreferences.setMockInitialValues({});
+    Online.erisimTesti = () async => true;
+    addTearDown(() => Online.erisimTesti = null);
     t.view.physicalSize = const Size(360, 740);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);

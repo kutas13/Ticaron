@@ -546,9 +546,9 @@ class _SirketDetayiState extends State<_SirketDetayi> {
           Expanded(child: Text(s.ad, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
           if (s.gecmis.length > 1) MiniGrafik(s.gecmis, genislik: 90, yukseklik: 32),
         ]),
-        Text('${ilBul(s.il.clamp(1, 81)).ad} • ${s.sube} şube • ${s.sektor} sektör • ${s.yasGun.toStringAsFixed(0)} gündür sunucuda', style: bilgiStili),
+        Text('${ilBul(s.il.clamp(1, 81)).ad} • ${s.sube} şube • ${s.sektor} sektör • ${s.yasGun.floor()} gündür sunucuda', style: bilgiStili),
         const SizedBox(height: 8),
-        Satir('Doğrulanmış değer', tl(s.deger)),
+        Satir('Doğrulanmış değer', tl(s.deger), alt: 'Sunucu, oyundaki değeri günde en çok %25 artırarak kabul eder'),
         Satir('Aylık ciro / kâr', '${tl(s.ciro)} / ${tl(s.kar)}'),
         Satir('Borç', tl(s.borc)),
         Satir('Değerleme', tl(s.bilesik), alt: 'Net değer + min(kâr x 24, değer x 1,5) + payları'),
@@ -560,7 +560,17 @@ class _SirketDetayiState extends State<_SirketDetayi> {
         const SizedBox(height: 6),
         const Text('Ortaklar', style: baslikStili),
         for (final p in s.ortaklar.take(6)) Satir(p.ad, _yuzde(p.adet / s.toplamAdet)),
-        if (!s.uygun) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Bu şirket henüz alım için uygun değil (en az 3 günlük ve 5 Mn değer).', style: TextStyle(color: kirmizi, fontSize: 12))),
+        if (!s.uygun)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+                [
+                  'Bu şirket henüz alım için uygun değil:',
+                  if (s.yasGun < 3) 'sunucuda 3 gün dolmadı (${((3 - s.yasGun) * 24).ceil()} saat kaldı)',
+                  if (s.deger < 5000000) 'doğrulanmış değer ₺5 Mn altında',
+                ].join(' '),
+                style: const TextStyle(color: kirmizi, fontSize: 12)),
+          ),
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
           if (s.uygun && digerleri.isNotEmpty) SecimCipi('Pay teklifi', secili: islem == 1, renk: altin, onTap: () => setState(() => islem = 1)),

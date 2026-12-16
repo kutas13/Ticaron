@@ -41,7 +41,8 @@ extension MeslekMekanigi4 on Oyun {
 
   // --- Sipariş atölyesi ve ihracat ---
 
-  double dolarKuru() => kiymetliTaban('Döviz bürosu') * borsa.fon('doviz').fiyat;
+  /// Dolar kuru: internetten alınan gerçek kur; alınamadıysa oyunun kendi kuru.
+  double dolarKuru() => gercekKurlar['USD'] ?? kiymetliTaban('Döviz bürosu') * borsa.fon('doviz').fiyat;
 
   /// Ham maddenin piyasa fiyatı (KDV hariç) ve KDV oranı.
   double hmFiyati(Sube s) {

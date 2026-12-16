@@ -1466,7 +1466,7 @@ class Oyun extends ChangeNotifier {
   double _bin(double v) => (v / 1000).roundToDouble() * 1000;
 
   double yukseltmeUcreti(Sube s) =>
-      _bin(temelBuyutme * meslekFiyatCarpani(s.meslek) * s.boy.fiyat * s.meslek.kademeBilgisi.maliyet * pow(1.8, s.seviye - 1) * endeks * (firsatTuru(saatKaynagi()) == 1 ? 0.7 : 1.0));
+      _bin(temelBuyutme * meslekFiyatCarpani(s.meslek) * s.boy.fiyat * s.meslek.kademeBilgisi.maliyet * pow(1.8, s.seviye - 1) * endeks * sadeYatirim * (firsatTuru(saatKaynagi()) == 1 ? 0.7 : 1.0));
 
   bool yukselt(Sube s) => _kalemle('yatirim', () {
     if (s.yukseltmeKalan > 0) return false;
@@ -1610,7 +1610,7 @@ class Oyun extends ChangeNotifier {
 
   /// İkinci şube indirimlidir: ilk büyüme anı ilk saat içinde gelsin.
   double subeUcreti(Il il, Meslek m, [int boyut = 0]) {
-    final tam = _tamSubeUcreti(il, m) * meslekFiyatCarpani(m) * dukkanBoylari[boyut].fiyat;
+    final tam = _tamSubeUcreti(il, m) * meslekFiyatCarpani(m) * dukkanBoylari[boyut].fiyat * sadeYatirim;
     return _bin(subeler.length == 1 ? tam * ikinciSubeIndirimi : tam);
   }
 
@@ -2255,33 +2255,59 @@ class Oyun extends ChangeNotifier {
   static const cevrimdisiSiniriSn = 4 * 3600;
 
   CevrimdisiRapor cevrimdisi(Duration gecen) {
+    final h = _cevrimdisiBasla(gecen);
+    if (h == null) return const CevrimdisiRapor(0, 0, 0, 0, 0, 0);
+    while (h.kalan > 0) {
+      final x = min(1.0, h.kalan);
+      _adim(x);
+      h.kalan -= x;
+    }
+    return _cevrimdisiBitir(h);
+  }
+
+  /// [cevrimdisi] ile aynı hesap, ama parça parça: arada ekran donmaz (telefon "yanıt vermiyor" demez).
+  Future<CevrimdisiRapor> cevrimdisiParcali(Duration gecen) async {
+    final h = _cevrimdisiBasla(gecen);
+    if (h == null) return const CevrimdisiRapor(0, 0, 0, 0, 0, 0);
+    final sw = Stopwatch()..start();
+    while (h.kalan > 0) {
+      final x = min(1.0, h.kalan);
+      _adim(x);
+      h.kalan -= x;
+      if (sw.elapsedMilliseconds > 30) {
+        await Future<void>.delayed(Duration.zero);
+        sw.reset();
+      }
+    }
+    return _cevrimdisiBitir(h);
+  }
+
+  _CevrimdisiHesap? _cevrimdisiBasla(Duration gecen) {
     final sinir = sadeMod ? cevrimdisiSiniriSn : 3600;
     final sn = min(gecen.inSeconds, sinir).toDouble();
-    if (sn <= 0) return const CevrimdisiRapor(0, 0, 0, 0, 0, 0);
-    final (ciro, p, d, a, s) = (toplamSatis, para, deger, ay, siparisSayisi);
-    final (b1, b2, b3, b4) = (satisOldu, ayBitti, olayBasladi, basarimKazanildi);
+    if (sn <= 0) return null;
+    final h = _CevrimdisiHesap(sn, gecen.inSeconds > sinir, toplamSatis, para, deger, ay, siparisSayisi,
+        (satisOldu, ayBitti, olayBasladi, basarimKazanildi));
     satisOldu = null;
     ayBitti = null;
     olayBasladi = null;
     basarimKazanildi = null;
-    var kalan = sn;
-    final hareket = NakitDefteri();
-    _izlenen = hareket;
-    while (kalan > 0) {
-      final x = min(1.0, kalan);
-      _adim(x);
-      kalan -= x;
-    }
+    _izlenen = h.hareket;
+    return h;
+  }
+
+  CevrimdisiRapor _cevrimdisiBitir(_CevrimdisiHesap h) {
     // Güvence (sade mod): oyuncu yokken şirket değeri düşmez; açık kalan fark kasaya eklenir.
-    if (sadeMod && deger < d) _nakit('diger', d - deger);
+    if (sadeMod && deger < h.deger) _nakit('diger', h.deger - deger);
     _izlenen = null;
-    satisOldu = b1;
-    ayBitti = b2;
-    olayBasladi = b3;
-    basarimKazanildi = b4;
+    final (a, b, c, d) = h.dinleyiciler;
+    satisOldu = a;
+    ayBitti = b;
+    olayBasladi = c;
+    basarimKazanildi = d;
     notifyListeners();
-    return CevrimdisiRapor(sn / gunSuresi, toplamSatis - ciro, para - p, deger - d, ay - a, siparisSayisi - s,
-        sinirlandi: sadeMod && gecen.inSeconds > sinir, nakit: hareket);
+    return CevrimdisiRapor(h.sn / gunSuresi, toplamSatis - h.ciro, para - h.para, deger - h.deger, ay - h.ay, siparisSayisi - h.siparis,
+        sinirlandi: sadeMod && h.asti, nakit: h.hareket);
   }
 
   // --- Kayıt ---
@@ -2527,4 +2553,16 @@ class Oyun extends ChangeNotifier {
       ..addAll(o.depolar.map((d) => d.plaka));
     return (o, DateTime.fromMillisecondsSinceEpoch(j['zaman']));
   }
+}
+
+/// Süren bir çevrimdışı hesabın başlangıç durumu.
+class _CevrimdisiHesap {
+  final double sn;
+  final bool asti;
+  final double ciro, para, deger;
+  final int ay, siparis;
+  final (void Function(double)?, void Function(AySonu)?, void Function(Olay)?, void Function(Basarim)?) dinleyiciler;
+  final hareket = NakitDefteri();
+  double kalan;
+  _CevrimdisiHesap(this.sn, this.asti, this.ciro, this.para, this.deger, this.ay, this.siparis, this.dinleyiciler) : kalan = sn;
 }

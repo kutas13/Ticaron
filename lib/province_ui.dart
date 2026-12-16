@@ -165,10 +165,11 @@ class _HaritaKatmanliGorunumState extends State<HaritaKatmanliGorunum> {
           _Renk(acikIlRengi, 'Açık il'),
           _Renk(Color(0xFF32407A), 'Kilitli'),
         ]),
-      Wrap(spacing: 10, runSpacing: 2, children: [
-        for (final k in haritaKatmanlari)
-          if (acik.contains(k.id) && k.id != 'firsat') Text('${k.ad}: ${_simge(k)}', style: const TextStyle(color: soluk, fontSize: 10.5)),
-      ]),
+      if (!o.sadeMod)
+        Wrap(spacing: 10, runSpacing: 2, children: [
+          for (final k in haritaKatmanlari)
+            if (acik.contains(k.id) && k.id != 'firsat') Text('${k.ad}: ${_simge(k)}', style: const TextStyle(color: soluk, fontSize: 10.5)),
+        ]),
     ]);
   }
 

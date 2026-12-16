@@ -44,6 +44,9 @@ const temelSubeAcilis = 300000.0;
 const ikinciSubeIndirimi = 0.7;
 
 /// Depo, fabrika, borsa gibi ileri ekranlar ikinci şubeyle ya da bu değerde görünür.
+/// İnternetten alınan gerçek kurlar: 1 birim kaç TL ('USD', 'EUR'). Boşsa oyun kendi kurunu kullanır.
+final Map<String, double> gercekKurlar = {};
+
 const ileriEkranDegeri = 1500000.0;
 
 /// Her yeni şube bir öncekinden bu kat pahalıdır; arka arkaya şube açılamasın.

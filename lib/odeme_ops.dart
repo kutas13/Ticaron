@@ -10,18 +10,23 @@ class YaklasanOdeme {
 }
 
 /// Sade modda vergi: yalnız kârdan bu oran; KDV yok.
-const sadeVergiOrani = 0.08;
+const sadeVergiOrani = 0.2;
 
-/// Sade modda toptan alış fiyatları bu kata düşer (%18 indirim).
-const sadeAlisIndirimi = 0.82;
+/// Sade modda toptan alış fiyatları (zorluk ayarı: neredeyse gerçek fiyat).
+const sadeAlisIndirimi = 0.95;
 
-/// Sade modda maaşlar bu kata düşer (%30 indirim).
-const sadeMaasIndirimi = 0.35;
+/// Sade modda maaşlar bu kata düşer.
+const sadeMaasIndirimi = 0.85;
 
-/// Sade modda kira, fatura, elektrik, bakım ve nakliye yarıya iner.
-const sadeGiderCarpani = 0.5;
+/// Sade modda kira, fatura, elektrik, bakım ve nakliye çarpanı.
+const sadeGiderCarpani = 0.9;
+
+/// Sade modda yeni yatırımlar (şube, yükseltme, il) bu kat pahalıdır: kazanç hızlı geri dönmesin.
+const sadeYatirimCarpani = 4.0;
 
 extension OdemeOps on Oyun {
+  double get sadeYatirim => sadeMod ? sadeYatirimCarpani : 1.0;
+
   /// Sade modda toptan mal alışı daha uygundur (kâr ve mal ödemesi buna göre).
   /// Sade modda kira, fatura, bakım ve nakliye yarı fiyattır.
   double get sadeGider => sadeMod ? sadeGiderCarpani : 1.0;
@@ -146,7 +151,7 @@ extension OdemeOps on Oyun {
       YaklasanOdeme('Kiralar', kira, gunSonra(kiraOdemeGunu, kiraAyi == ay)),
       for (final e in hesap.entries) YaklasanOdeme(e.key.$1, e.value, max(0, e.key.$2 - bugun)),
       YaklasanOdeme(sadeMod ? 'Gelecek faturalar' : 'Gelecek faturalar (+ vergi)', fatura, faturaGunu),
-      if (sadeMod) YaklasanOdeme('Gelecek vergi (kârın %8\'i)', tahminiVergi, faturaGunu),
+      if (sadeMod) YaklasanOdeme('Gelecek vergi (kârın %${(sadeVergiOrani * 100).round()}\'i)', tahminiVergi, faturaGunu),
       YaklasanOdeme('Gelecek kredi taksiti', taksit, faturaGunu),
     ].where((x) => x.tutar >= 1).toList()
       ..sort((a, b) => a.kalan.compareTo(b.kalan));

@@ -339,7 +339,6 @@ class IsletmeOzeti extends StatelessWidget {
             : oran < 0.25
                 ? ('Stok azalıyor', const Color(0xFFF3C969))
                 : ('Satış devam ediyor', const Color(0xFF6FE0AE));
-    final kar = o.subeAylikKar(s);
     Widget bilgi(String ad, String deger) => Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(ad, style: const TextStyle(color: Color(0xFF9FB0CC), fontSize: 11, fontWeight: FontWeight.w600)),
@@ -377,8 +376,8 @@ class IsletmeOzeti extends StatelessWidget {
         ]),
         const SizedBox(height: 16),
         Row(children: [
-          bilgi('Ciro (30 dk)', tl(s.buAy.gelir)),
-          bilgi('Net kâr (30 dk)', _isaretli(kar)),
+          bilgi('Ciro (bu ay)', tl(s.buAy.gelir)),
+          bilgi('Brüt kâr (bu ay)', _isaretli(s.buAy.brutKar)),
           bilgi('Stok', '%${(oran * 100).clamp(0, 100).round()}'),
         ]),
       ]),

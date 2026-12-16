@@ -9,8 +9,8 @@ import 'world_data.dart';
 
 /// Oyundaki Avrupa ülkelerinin ISO sayısal kodu → ISO harf kodu.
 const _avrupaIso = {
-  '276': 'DE', '826': 'GB', '250': 'FR', '380': 'IT', '724': 'ES', '528': 'NL', '056': 'BE', '756': 'CH', //
-  '040': 'AT', '752': 'SE', '578': 'NO', '616': 'PL', '203': 'CZ', '348': 'HU', '642': 'RO', '300': 'GR',
+  '276': 'DE', '250': 'FR', '380': 'IT', '724': 'ES', '528': 'NL', '056': 'BE', '040': 'AT', '620': 'PT', '372': 'IE', //
+  '246': 'FI', '300': 'GR', '703': 'SK', '705': 'SI', '191': 'HR', '440': 'LT', '428': 'LV', '233': 'EE', '442': 'LU',
 };
 const turkiyeIso = '792';
 

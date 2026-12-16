@@ -60,7 +60,7 @@ class FinansSayfasi extends StatelessWidget {
           Satir('Mevduat', tl(b.mevduat)),
           Satir('Borsa ve fonlar', tl(bo.toplam)),
           Satir('Kredi borcu', '-${tl(b.toplamBorc)}', renk: b.toplamBorc > 0 ? kirmizi : soluk),
-          Satir('Dolar • gram altın', '${tlKurus(o.dovizKuru(0))} • ${tl(o.altinGramFiyati)}', alt: 'Kur haberleri ve enflasyonla değişir'),
+          Satir('Dolar • gram altın', '${tlKurus(o.dovizKuru(0))} • ${tl(o.altinGramFiyati)}', alt: gercekKurlar.containsKey('USD') ? 'Gerçek piyasa kuru' : 'Kur haberleri ve enflasyonla değişir'),
         ]),
       ),
       const SizedBox(height: 12),

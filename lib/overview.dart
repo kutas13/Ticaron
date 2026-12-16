@@ -40,10 +40,6 @@ class Panel extends StatelessWidget {
       if (!o.sadeMod) ...[_KasaKarti(o, kutla), const SizedBox(height: 12)],
       _OdemeKarti(o),
       _HedefKarti(o, () => onGit(Sayfa.harita)),
-      if (onYeniSehir != null && o.yildizHakki >= 1) ...[
-        const SizedBox(height: 12),
-        _YildizKarti(o, onYeniSehir!),
-      ],
       FirsatKarti(o),
       BildirimKarti(o),
       const SizedBox(height: 12),
@@ -126,7 +122,6 @@ class _DegerKarti extends StatelessWidget {
           _gosterge('Kâr (30 dk)', isaretli(kar, tl), kar >= 0 ? const Color(0xFF6FE0AE) : const Color(0xFFFF9AA8)),
           _gosterge('İşletme', '${o.subeler.length}'),
           _gosterge('İl', '${o.ilSayisi}'),
-          if (o.yildiz > 0) _gosterge('Yıldız', '★ ${o.yildiz}', altinAcik),
         ]),
         const SizedBox(height: 14),
         Row(children: [
@@ -301,28 +296,53 @@ class _IsletmeSatiri extends StatelessWidget {
 
 String _kisa(double v) => v >= 1e6 ? '₺${(v / 1e6).toStringAsFixed(1).replaceAll('.', ',')} Mn' : '₺${(v / 1000).round()} bin';
 
-/// Yaklaşan ödemeler: ne, ne kadar, kaç dakika sonra.
-class _OdemeKarti extends StatelessWidget {
+/// Yaklaşan ödemeler: kapalıyken tek satır (sıradaki ödeme), dokununca ayrıntı.
+class _OdemeKarti extends StatefulWidget {
   final Oyun o;
   const _OdemeKarti(this.o);
 
   @override
+  State<_OdemeKarti> createState() => _OdemeKartiState();
+}
+
+class _OdemeKartiState extends State<_OdemeKarti> {
+  bool _acik = false;
+
+  @override
   Widget build(BuildContext context) {
+    final o = widget.o;
     final l = o.yaklasanOdemeler();
     if (l.isEmpty) return const SizedBox.shrink();
+    final ilk = l.first.kalan;
+    final sirada = l.where((x) => x.kalan <= ilk).fold(0.0, (t, x) => t + x.tutar);
+    final yetmez = o.para < sirada;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Kutu(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Baslik(Icons.event_rounded, 'Yaklaşan ödemeler', renk: turuncu),
-          const SizedBox(height: 4),
-          for (final x in l)
-            Satir(x.ad, tl(x.tutar), alt: x.kalan <= 0 ? 'Para gelince ödenecek' : '${x.kalan} dk sonra'),
-          if (o.sadeMod) ...[
-            const Divider(),
-            Satir('Ayın $malGunu\'inde toplam', tl(l.where((x) => x.kalan <= l.first.kalan).fold(0.0, (t, x) => t + x.tutar))),
-          ],
-        ]),
+      child: GestureDetector(
+        onTap: () => setState(() => _acik = !_acik),
+        child: Kutu(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          kenar: yetmez ? kirmizi : null,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Icon(Icons.event_rounded, color: yetmez ? kirmizi : turuncu, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Sıradaki ödeme', style: baslikStili.copyWith(fontSize: 14)),
+                  Text(ilk <= 0 ? 'Para gelince ödenecek' : '$ilk dk sonra${yetmez ? ' • kasada yetmiyor' : ''}',
+                      style: bilgiStili.copyWith(fontSize: 11.5, color: yetmez ? kirmizi : null)),
+                ]),
+              ),
+              Text(tl(sirada), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, fontFeatures: rakam)),
+              Icon(_acik ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: soluk),
+            ]),
+            if (_acik) ...[
+              const Divider(height: 18),
+              for (final x in l) Satir(x.ad, tl(x.tutar), alt: x.kalan <= 0 ? 'Para gelince ödenecek' : '${x.kalan} dk sonra'),
+            ],
+          ]),
+        ),
       ),
     );
   }
@@ -361,71 +381,6 @@ class _HedefKarti extends StatelessWidget {
   }
 }
 
-/// Franchise yıldızı: sıfırdan başlayıp kalıcı gelir bonusu kazan.
-class _YildizKarti extends StatelessWidget {
-  final Oyun o;
-  final ValueChanged<Il> onYeni;
-  const _YildizKarti(this.o, this.onYeni);
-
-  Future<void> _sor(BuildContext context) async {
-    final n = o.yildizHakki;
-    var plaka = o.subeler.first.plaka;
-    final toplam = o.yildiz + n;
-    final il = await showDialog<Il>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
-          title: Text('Yeni şehirde başla (+$n yıldız)'),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('KAYBOLANLAR', style: TextStyle(color: kirmizi, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
-              const Text('Paran, bütün işletmelerin, depolar, fabrikalar, krediler ve açtığın iller sıfırlanır.', style: TextStyle(height: 1.4)),
-              const SizedBox(height: 12),
-              const Text('KALANLAR', style: TextStyle(color: yesil, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
-              Text('Seviyen ve açılmış bölümler, şirket adın ve amblemin, sıralamadaki hesabın.\n'
-                  'Yıldızların: toplam $toplam ★, her satışa %${toplam * 15} bonus.', style: const TextStyle(height: 1.4)),
-              const SizedBox(height: 12),
-              const Text('YENİ BAŞLANGIÇ', style: TextStyle(color: altin, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
-              Text('Yıldız başına bonus para: başlangıç kasana +${tl(GunlukSistem.yildizBasiPara * toplam * o.endeks)} eklenir.', style: const TextStyle(height: 1.4)),
-              const SizedBox(height: 10),
-              const Text('Başlayacağın il', style: TextStyle(color: soluk, fontSize: 12)),
-              DropdownButton<int>(
-                isExpanded: true,
-                value: plaka,
-                items: [for (final x in iller) DropdownMenuItem(value: x.plaka, child: Text('${x.plaka} ${x.ad}'))],
-                onChanged: (v) => set(() => plaka = v ?? plaka),
-              ),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Vazgeç')),
-            TextButton(onPressed: () => Navigator.pop(c, ilBul(plaka)), child: const Text('Başla', style: TextStyle(color: kirmizi))),
-          ],
-        ),
-      ),
-    );
-    if (il != null) onYeni(il);
-  }
-
-  @override
-  Widget build(BuildContext context) => Kutu(
-        kenar: altin,
-        child: Row(children: [
-          const Simge(Icons.star_rounded, renk: altin, boyut: 44),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('+${o.yildizHakki} franchise yıldızı hazır', style: baslikStili.copyWith(fontSize: 14.5)),
-              Text('Yeni şehirde baştan başla, kalıcı gelir bonusu kazan.', style: bilgiStili.copyWith(fontSize: 11.5)),
-            ]),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(width: 84, child: OyunButonu(yukseklik: 38, renk: altin, onTap: () => _sor(context), child: const Text('BAŞLA'))),
-        ]),
-      );
-}
-
-/// Süreli fırsat: açıksa geri sayım, değilse sıradaki pencere.
 class FirsatKarti extends StatelessWidget {
   final Oyun o;
   const FirsatKarti(this.o, {super.key});
@@ -438,6 +393,8 @@ class FirsatKarti extends StatelessWidget {
     final simdi = o.saatKaynagi();
     final (tur, bas, bit) = o.siradakiFirsat(simdi);
     final acik = o.firsatTuru(simdi) != 0;
+    // Ana ekran kalabalık olmasın: fırsat ya açıkken ya da başlamasına bir saatten az kala görünür.
+    if (!acik && bas.difference(simdi) > const Duration(hours: 1)) return const SizedBox.shrink();
     final ad = tur == 1 ? 'Yükseltmeler %30 indirimli' : 'İl açmak %30 indirimli';
     final kalan = bit.difference(simdi);
     return Padding(

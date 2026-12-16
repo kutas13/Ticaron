@@ -3,10 +3,12 @@
 // Publishable key uygulamanın içine konmak için tasarlanmıştır; verileri
 // veritabanındaki satır güvenliği korur. Secret key asla buraya yazılmaz.
 // Başka bir sunucu için: --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_KEY=...
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
@@ -113,12 +115,37 @@ class Online {
   static bool get girisYapildi => kullanici != null;
 
   static Future<void> baslat() async {
-    if (_url.isEmpty || _anahtar.isEmpty) return;
+    if (_url.isEmpty || _anahtar.isEmpty || _hazir) return;
     try {
-      await Supabase.initialize(url: _url, publishableKey: _anahtar);
+      // Yavaş ağda açılış takılmasın: oturum kurtarma uzun sürerse beklemeden devam edilir.
+      await Supabase.initialize(url: _url, publishableKey: _anahtar).timeout(const Duration(seconds: 8));
       _hazir = true;
+    } on TimeoutException {
+      // initialize arka planda bitebilir; istemci oluştuysa hazır sayılır.
+      try {
+        Supabase.instance.client;
+        _hazir = true;
+      } catch (_) {}
+      debugPrint('Sunucu yavaş yanıt verdi.');
     } catch (e) {
       debugPrint('Sunucuya bağlanılamadı: $e');
+    }
+  }
+
+  /// Sunucuya gerçekten ulaşılabiliyor mu (internet var mı)? En çok birkaç saniye bekler.
+  /// Testler ağ olmadan çalışır; bunu değiştirerek bağlantı varmış ya da yokmuş gibi yaparlar.
+  static Future<bool> Function()? erisimTesti;
+
+  static Future<bool> erisimVar() async {
+    if (erisimTesti != null) return erisimTesti!();
+    if (_url.isEmpty) return false;
+    try {
+      final r = await http.get(Uri.parse('$_url/auth/v1/health'), headers: {'apikey': _anahtar}).timeout(const Duration(seconds: 6));
+      if (r.statusCode >= 500) return false;
+      if (!_hazir) await baslat();
+      return _hazir;
+    } catch (_) {
+      return false;
     }
   }
 

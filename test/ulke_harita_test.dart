@@ -8,8 +8,9 @@ import 'package:ticaron/world_data.dart';
 import 'package:ticaron/world_map.dart';
 
 void main() {
-  test('Avrupa ülkeleri kilitli, bayrak ve yaklaşık kur var', () {
+  test('Avrupa ülkeleri kilitli, yalnız euro, bayrak ve yaklaşık kur var', () {
     expect(avrupaUlkeleri.length, greaterThan(10));
+    expect(avrupaUlkeleri.every((u) => u.para == 'EUR'), isTrue);
     expect(avrupaUlkeleri.any((u) => u.acik), isFalse);
     expect(avrupaUlkeleri.first.bayrak, '🇩🇪');
     for (final u in avrupaUlkeleri) {

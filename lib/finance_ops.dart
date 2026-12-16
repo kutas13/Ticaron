@@ -229,7 +229,8 @@ extension FinansOps on Oyun {
   // --- Döviz ve altın ---
 
   /// 0: dolar, 1: euro. Dolar döviz fonundan (G08 kur olayı), euro dolardan yavaş dalgayla.
-  double dovizKuru(int i) => i == 0 ? dolarKuru() : dolarKuru() * 1.08 * (1 + 0.03 * sin(bugun / 37));
+  /// 0: dolar, 1: euro. İnternetten gerçek kur alındıysa o kullanılır.
+  double dovizKuru(int i) => i == 0 ? dolarKuru() : (gercekKurlar['EUR'] ?? dolarKuru() * 1.08 * (1 + 0.03 * sin(bugun / 37)));
   double get altinGramFiyati => kiymetliTaban('Kuyumcu') * borsa.fon('altin').fiyat;
   double get dovizDegeri => banka.doviz[0] * dovizKuru(0) + banka.doviz[1] * dovizKuru(1);
   double get altinDegeri => banka.altinGram * altinGramFiyati;

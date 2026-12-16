@@ -7,18 +7,16 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 
 const ipuclari = [
-  'Kasan sen yokken de dolar. 8 saatte bir uğrayıp topla.',
-  'Raf boşalırsa satış durur. "DOLDUR" ile tek dokunuşta mal al.',
+  'Raf boşalırsa satış durur. "Ürün al" ile tek dokunuşta mal al.',
+  'Satış stratejisi: hızlı satış çabuk döner, yüksek kâr az ama kârlı satar.',
   'Her gün gel: günlük ödül 7. güne kadar büyür.',
-  'Günün 3 görevini bitirince sandık açılır.',
-  'Dükkanını büyütmek hem satışı hem kasa kazancını artırır.',
-  'İkinci dükkan indirimli. İlk büyük hedefin o olsun.',
-  'Müdür tutarsan siparişleri sen yokken de verir.',
+  'Günlük görevleri bitirince sandık açılır.',
+  'Dükkanını yükseltmek kapasiteyi ve müşteriyi artırır.',
+  'Yeni bir ile açılmak zaman alır; erken başlat.',
+  'Sen yokken şirket en fazla 4 saat çalışır. Sık uğra.',
   'Fiyatı çok yükseltirsen müşteri azalır, mal rafta kalır.',
-  'Seviye atladıkça para ödülü kazanırsın.',
-  'Mevsimi gelen ürünü rafa koy, daha çok satar.',
-  'Tırla toplu alım birim maliyeti düşürür.',
-  'Boşta duran parayı Banka bölümünden mevduata koy.',
+  'Kredi taksitini Banka bölümünden erken ödeyebilirsin.',
+  'Dolar ve euro gerçek piyasa kuruyla işlem görür.',
 ];
 
 class IpucuEkrani extends StatefulWidget {

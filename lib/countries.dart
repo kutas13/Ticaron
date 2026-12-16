@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'economy.dart';
 import 'theme.dart';
 
 /// Oyunda yer alacak bir ülke.
@@ -32,39 +33,35 @@ class Ulke {
   String get bayrak => String.fromCharCodes([for (final c in kod.codeUnits) 0x1F1E6 + c - 0x41]);
 }
 
+/// Avrupa'da yalnız euro kullanan ülkeler yer alır; işlemler euro ile yapılır.
 const avrupaUlkeleri = <Ulke>[
   Ulke('DE', 'Almanya', 'EUR', 84, 52),
-  Ulke('GB', 'Birleşik Krallık', 'GBP', 68, 52),
   Ulke('FR', 'Fransa', 'EUR', 68, 45),
   Ulke('IT', 'İtalya', 'EUR', 59, 38),
   Ulke('ES', 'İspanya', 'EUR', 48, 34),
   Ulke('NL', 'Hollanda', 'EUR', 18, 62),
   Ulke('BE', 'Belçika', 'EUR', 12, 55),
-  Ulke('CH', 'İsviçre', 'CHF', 9, 100),
   Ulke('AT', 'Avusturya', 'EUR', 9, 57),
-  Ulke('SE', 'İsveç', 'SEK', 10.5, 56),
-  Ulke('NO', 'Norveç', 'NOK', 5.5, 90),
-  Ulke('PL', 'Polonya', 'PLN', 37, 24),
-  Ulke('CZ', 'Çekya', 'CZK', 11, 31),
-  Ulke('HU', 'Macaristan', 'HUF', 9.6, 22),
-  Ulke('RO', 'Romanya', 'RON', 19, 17),
+  Ulke('PT', 'Portekiz', 'EUR', 10.4, 27),
+  Ulke('IE', 'İrlanda', 'EUR', 5.3, 100),
+  Ulke('FI', 'Finlandiya', 'EUR', 5.6, 53),
   Ulke('GR', 'Yunanistan', 'EUR', 10.4, 22),
+  Ulke('SK', 'Slovakya', 'EUR', 5.4, 24),
+  Ulke('SI', 'Slovenya', 'EUR', 2.1, 32),
+  Ulke('HR', 'Hırvatistan', 'EUR', 3.9, 21),
+  Ulke('LT', 'Litvanya', 'EUR', 2.9, 27),
+  Ulke('LV', 'Letonya', 'EUR', 1.9, 22),
+  Ulke('EE', 'Estonya', 'EUR', 1.4, 30),
+  Ulke('LU', 'Lüksemburg', 'EUR', 0.7, 128),
 ];
 
 /// Kur çekilen para birimleri.
-final _paralar = {for (final u in avrupaUlkeleri) u.para};
+final _paralar = {'USD', for (final u in avrupaUlkeleri) u.para};
 
 /// İnternet ve kayıt yoksa kullanılan yaklaşık değerler (1 birim kaç TL). Gerçek kur gelince ezilir.
 const _yaklasikKur = <String, double>{
-  'EUR': 38.0,
-  'GBP': 45.0,
-  'CHF': 41.0,
-  'SEK': 3.4,
-  'NOK': 3.3,
-  'PLN': 8.9,
-  'CZK': 1.5,
-  'HUF': 0.095,
-  'RON': 7.6,
+  'EUR': 49.0,
+  'USD': 42.0,
 };
 
 /// Güncel kur servisi: açıkken yarım saatte bir yeniler.
@@ -106,6 +103,7 @@ class KurServisi extends ChangeNotifier {
       _kurlar
         ..clear()
         ..addAll((jsonDecode(s) as Map).map((k, v) => MapEntry('$k', (v as num).toDouble())));
+      gercekKurlar.addAll(_kurlar);
       final z = p.getInt(_zamanAnahtari);
       zaman = z == null ? null : DateTime.fromMillisecondsSinceEpoch(z);
       notifyListeners();
@@ -123,6 +121,7 @@ class KurServisi extends ChangeNotifier {
       final yeni = <String, double>{for (final e in tl.entries) if (e.value > 0) e.key: 1 / e.value};
       if (yeni.isEmpty) return false;
       _kurlar.addAll(yeni);
+      gercekKurlar.addAll(yeni);
       zaman = DateTime.now();
       try {
         final p = await SharedPreferences.getInstance();
@@ -154,6 +153,7 @@ class AvrupaKarti extends StatefulWidget {
 class _AvrupaKartiState extends State<AvrupaKarti> {
   final _kur = KurServisi.ornek;
   Timer? _sayac;
+  bool _acik = false;
 
   @override
   void initState() {
@@ -183,42 +183,45 @@ class _AvrupaKartiState extends State<AvrupaKarti> {
         : 'Güncel kur, ${z.hour.toString().padLeft(2, '0')}:${z.minute.toString().padLeft(2, '0')} itibarıyla';
     return Container(
       margin: const EdgeInsets.only(top: 14),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       decoration: BoxDecoration(color: kart, borderRadius: BorderRadius.circular(18), border: Border.all(color: cizgi)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          const Icon(Icons.public_rounded, color: mavi, size: 22),
-          const SizedBox(width: 8),
-          const Expanded(child: Text('Avrupa pazarları', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: altin.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(8)),
-            child: const Text('YAKINDA', style: TextStyle(color: altin, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
-          ),
-        ]),
-        const SizedBox(height: 4),
-        Text('Türkiye\'de büyüyünce Avrupa\'ya açılacaksın. $alt.', style: const TextStyle(color: soluk, fontSize: 11.5)),
-        const SizedBox(height: 8),
-        for (final u in avrupaUlkeleri)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
-              Text(u.bayrak, style: const TextStyle(fontSize: 24)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(u.ad, style: TextStyle(fontWeight: FontWeight.w700, color: u.acik ? null : soluk)),
-                  Text('${_nufus(u.nufusMilyon)} kişi • kişi başı ~${u.kisiBasiGelirBin.round()} bin \$', style: const TextStyle(color: soluk, fontSize: 10.5)),
-                ]),
-              ),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('1 ${u.para}', style: const TextStyle(fontSize: 11, color: soluk)),
-                Text('₺${_kurYazi(_kur.kur(u.para))}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+        InkWell(
+          onTap: () => setState(() => _acik = !_acik),
+          child: Row(children: [
+            const Icon(Icons.euro_rounded, color: mavi, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Avrupa pazarları', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text('${avrupaUlkeleri.length} euro ülkesi • 1 € = ₺${_kurYazi(_kur.kur('EUR'))}', style: const TextStyle(color: soluk, fontSize: 11.5)),
               ]),
-              const SizedBox(width: 8),
-              Icon(u.acik ? Icons.lock_open_rounded : Icons.lock_outline_rounded, size: 18, color: soluk),
-            ]),
-          ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: altin.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(8)),
+              child: const Text('YAKINDA', style: TextStyle(color: altin, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+            ),
+            Icon(_acik ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: soluk),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 4, runSpacing: 2, children: [for (final u in avrupaUlkeleri) Text(u.bayrak, style: const TextStyle(fontSize: 20))]),
+        if (_acik) ...[
+          const SizedBox(height: 6),
+          Text('Türkiye\'de büyüyünce Avrupa\'ya açılacaksın; işlemler euro ile yapılır. $alt.', style: const TextStyle(color: soluk, fontSize: 11.5)),
+          const SizedBox(height: 4),
+          for (final u in avrupaUlkeleri)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(children: [
+                Text(u.bayrak, style: const TextStyle(fontSize: 20)),
+                const SizedBox(width: 10),
+                Expanded(child: Text(u.ad, style: const TextStyle(fontWeight: FontWeight.w700))),
+                Text('${_nufus(u.nufusMilyon)} kişi', style: const TextStyle(color: soluk, fontSize: 11)),
+              ]),
+            ),
+        ],
       ]),
     );
   }

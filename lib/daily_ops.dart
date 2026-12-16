@@ -92,7 +92,7 @@ extension GunlukSistem on Oyun {
   /// Deneyim puanı yapılan işlerden hesaplanır; ayrıca saklanmaz.
   int get xp {
     final ham = _hamXp, baz = hizBazi;
-    return hiz == 1 || baz == null ? ham : ham + ((ham - baz) * (hiz - 1)).floor();
+    return hiz == 1 || baz == null ? ham : ham + (max(0, ham - baz) * (hiz - 1)).floor();
   }
 
   /// Oyuncuya özel hız (sunucudaki profiles.hiz). Yalnız bundan sonra kazanılan puan çarpılır.
@@ -109,17 +109,18 @@ extension GunlukSistem on Oyun {
       sandikSayisi * 100 +
       subeler.fold<int>(0, (t, s) => t + (s.seviye - 1) * 60) +
       (subeler.length - 1) * 200 +
-      toplamSatis ~/ 10000;
+      // Satış puanı ciroyla birlikte yavaşlar (karekök): büyük şirket seviyeleri uçurmasın.
+      (sqrt(max(0.0, toplamSatis)) / 8).floor();
 
   /// n. seviyeye gereken toplam puan.
-  static int seviyeEsigi(int n) => 50 * n * (n - 1);
+  static int seviyeEsigi(int n) => 80 * n * (n - 1);
 
   /// Sade modda yalnızca açılmış illerde şube açılır; diğer modlarda her il açıktır.
   bool ilAcik(Il il) => !sadeMod || acikIller.contains(il.plaka);
 
   /// Yeni bir ilin açılış bedeli; açılan il sayısıyla artar, büyük ve pahalı iller daha pahalıdır.
   double ilAcmaUcreti(Il il) =>
-      _bin(80000 * (0.6 + 0.4 * il.kira) * pow(1.3, max(0, acikIller.length - 1)) * endeks * (firsatTuru(saatKaynagi()) == 2 ? 0.7 : 1.0));
+      _bin(80000 * (0.6 + 0.4 * il.kira) * pow(1.3, max(0, acikIller.length - 1)) * endeks * sadeYatirim * (firsatTuru(saatKaynagi()) == 2 ? 0.7 : 1.0));
 
   /// İl açma süresi (saniye): ilk il 5 dakika, her yeni il iki katı, en çok 3 saat.
   double ilAcmaSuresi() => min(10800.0, 300.0 * pow(2, max(0, acikIller.length - 1) + ilAciliyor.length));

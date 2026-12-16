@@ -175,7 +175,7 @@ extension MeslekMekanigi3 on Oyun {
   // --- Kuyumcu ve döviz bürosu ---
 
   /// Gram altının (doların) piyasa fiyatı (TL).
-  double kiymetliFiyati(Meslek m) => kiymetliTaban(m.ad) * borsa.fon(m.ad == 'Döviz bürosu' ? 'doviz' : 'altin').fiyat;
+  double kiymetliFiyati(Meslek m) => m.ad == 'Döviz bürosu' ? dolarKuru() : kiymetliTaban(m.ad) * borsa.fon('altin').fiyat;
   double kiymetliAlisFiyati(Meslek m) => kiymetliFiyati(m) * (1 + kiymetliMakas);
   double kiymetliSatisFiyati(Meslek m) => kiymetliFiyati(m) * (1 - kiymetliMakas);
 

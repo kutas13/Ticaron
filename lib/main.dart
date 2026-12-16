@@ -10,6 +10,7 @@ import 'summary_ui.dart';
 import 'franchise.dart';
 import 'game.dart';
 import 'home.dart';
+import 'countries.dart';
 import 'intro.dart';
 import 'simutra.dart';
 import 'market_sync.dart';
@@ -33,7 +34,7 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await Online.baslat();
   try {
-    await Kimlik.yukle();
+    await Kimlik.yukle().timeout(const Duration(seconds: 5));
   } catch (e) {
     // Kayıt okunamasa da uygulama beyaz ekranda kalmasın.
     debugPrint('Oyuncu ID okunamadı: $e');
@@ -44,6 +45,8 @@ Future<void> main() async {
     ReklamServisi.baslat();
     Magaza.baslat();
     Bildirim.baslat();
+    // Gerçek dolar ve euro kuru (kayıtlıysa hemen, değilse internetten).
+    KurServisi.ornek.baslat();
   });
 }
 
@@ -96,7 +99,7 @@ class _PerdeliState extends State<_Perdeli> {
       };
 }
 
-enum _Ekran { yukleniyor, acilis, baglanti, kurulum, oyun }
+enum _Ekran { yukleniyor, internetYok, acilis, baglanti, kurulum, oyun }
 
 class Kok extends StatefulWidget {
   final bool girisGerekli;
@@ -113,7 +116,10 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
   DateTime _son = DateTime.now();
   int _sayac = 0;
   StreamSubscription<bool>? _giris;
-  bool _esitlendi = false;
+  bool _esitlendi = false, _esitleniyor = false, _arkaHesap = false;
+
+  /// Açılış takılırsa (ağ yanıt vermezse) oyuncu bekletilmez, bağlantı ekranı gelir.
+  Timer? _bekci;
 
   @override
   void initState() {
@@ -147,9 +153,15 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
 
   /// Giriş yapılınca buluttaki kayıtla bu cihazdakini uzlaştırır.
   Future<void> _esitle() async {
-    await Kimlik.esitle();
+    if (_esitleniyor) return;
+    _esitleniyor = true;
     try {
-      final bulut = await Online.bulutKaydiniGetir();
+      await Kimlik.esitle().timeout(const Duration(seconds: 8));
+    } catch (e) {
+      debugPrint('Kimlik eşitlenemedi: $e');
+    }
+    try {
+      final bulut = await Online.bulutKaydiniGetir().timeout(const Duration(seconds: 12));
       final p = await SharedPreferences.getInstance();
       if (!mounted) return;
       if (bulut != null) {
@@ -170,6 +182,8 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
       debugPrint('Bulut kaydı alınamadı: $e');
       // Cihazda kayıt yokken yeni oyun açtırmak buluttakini ezebilir.
       if (mounted && oyun == null && !await _yereliAc()) setState(() => ekran = _Ekran.baglanti);
+    } finally {
+      _esitleniyor = false;
     }
   }
 
@@ -214,22 +228,42 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
   @override
   void dispose() {
     _saat?.cancel();
+    _bekci?.cancel();
     _giris?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   Future<void> _yukle() async {
-    if (widget.girisGerekli && !Online.girisYapildi) {
-      setState(() => ekran = _Ekran.acilis);
-      return;
+    if (widget.girisGerekli) {
+      // Oyuna internetsiz girilmez.
+      if (!await Online.erisimVar()) {
+        if (mounted) setState(() => ekran = _Ekran.internetYok);
+        return;
+      }
+      if (!mounted) return;
+      if (!Online.girisYapildi) {
+        setState(() => ekran = _Ekran.acilis);
+        return;
+      }
+      _bekci?.cancel();
+      _bekci = Timer(const Duration(seconds: 20), () {
+        if (mounted && ekran == _Ekran.yukleniyor) setState(() => ekran = _Ekran.baglanti);
+      });
+      // Oturum olayını beklemeden bulut kaydına bakılır.
+      if (!_esitlendi) unawaited(_esitle());
     }
     // Cihazda kayıt yoksa buluttaki beklenir (_esitle).
     if (!await _yereliAc() && !widget.girisGerekli) setState(() => ekran = _Ekran.kurulum);
   }
 
   /// Cihazdaki kaydı açar. Kayıt yoksa ya da başka hesabınsa false.
-  Future<bool> _yereliAc() async {
+  Future<bool>? _acilis;
+
+  /// Aynı anda iki yerden çağrılırsa kayıt bir kez açılır.
+  Future<bool> _yereliAc() => _acilis ??= _yereliAcIc().whenComplete(() => _acilis = null);
+
+  Future<bool> _yereliAcIc() async {
     final p = await SharedPreferences.getInstance();
     final veri = p.getString(_anahtar);
     final sahibi = p.getString(_hesapAnahtari);
@@ -240,7 +274,9 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
       final (o, zaman) = Oyun.yukle(veri);
       final gecen = DateTime.now().difference(zaman);
       o.hizAyarla(Kimlik.hiz);
-      final rapor = o.cevrimdisi(o.cevrimdisiSuresi(gecen));
+      // Parça parça hesaplanır: açılışta ekran donmaz.
+      final rapor = await o.cevrimdisiParcali(o.cevrimdisiSuresi(gecen));
+      if (!mounted) return false;
       _baslat(o);
       if (gecen.inMinutes >= 1) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _hosGeldin(rapor));
@@ -291,14 +327,20 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     Ses.acik = o.sesAcik;
     o.haberVer = Online.haberYaz;
     _saat = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (_arkaHesap) return;
       final simdi = DateTime.now();
       final gecen = simdi.difference(_son);
       _son = simdi;
       o.hizAyarla(Kimlik.hiz);
-      // Uygulama uyuduysa aradaki süre çevrimdışı kazanç olarak işlenir.
+      // Uygulama uyuduysa aradaki süre çevrimdışı kazanç olarak işlenir (parça parça, ekran donmadan).
       if (gecen.inSeconds > 5) {
-        final rapor = o.cevrimdisi(o.cevrimdisiSuresi(gecen));
-        if (gecen.inMinutes >= 5) _hosGeldin(rapor);
+        _arkaHesap = true;
+        o.cevrimdisiParcali(o.cevrimdisiSuresi(gecen)).then((rapor) {
+          _arkaHesap = false;
+          _son = DateTime.now();
+          if (gecen.inMinutes >= 5) _hosGeldin(rapor);
+        });
+        return;
       } else {
         o.ilerle(gecen.inMicroseconds / 1e6);
         ReklamServisi.sureEkle(gecen.inMicroseconds / 1e6);
@@ -360,6 +402,30 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
     if (mounted) setState(() => ekran = _Ekran.kurulum);
   }
 
+  Widget _internetYok() => Arkaplan(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.wifi_off_rounded, size: 56, color: soluk),
+              const SizedBox(height: 16),
+              const Text('İnternet bağlantısı gerekli', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Ticaron çevrimiçi bir oyun. Bağlanınca tekrar dene.', textAlign: TextAlign.center, style: TextStyle(color: soluk)),
+              const SizedBox(height: 20),
+              OyunButonu(
+                key: const ValueKey('internetTekrar'),
+                onTap: () {
+                  setState(() => ekran = _Ekran.yukleniyor);
+                  _yukle();
+                },
+                child: const Text('TEKRAR DENE'),
+              ),
+            ]),
+          ),
+        ),
+      );
+
   Widget _baglantiYok() => Arkaplan(
         child: Center(
           child: Padding(
@@ -372,7 +438,7 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
               OyunButonu(
                 onTap: () {
                   setState(() => ekran = _Ekran.yukleniyor);
-                  _esitle();
+                  _yukle();
                 },
                 child: const Text('TEKRAR DENE'),
               ),
@@ -404,6 +470,7 @@ class _KokState extends State<Kok> with WidgetsBindingObserver {
           _Ekran.yukleniyor => const Arkaplan(child: Center(child: TicaronLogo(boyut: 84))),
           _Ekran.acilis => const AcilisEkrani(),
           _Ekran.baglanti => _baglantiYok(),
+          _Ekran.internetYok => _internetYok(),
           _Ekran.kurulum => KurulumEkrani(onBitti: _baslat, onGeri: Online.cikis),
           // Anahtar: buluttan başka bir oyun yüklenince ekran baştan kurulur.
           _Ekran.oyun => AnaEkran(key: ObjectKey(oyun), oyun: oyun!, onSifirla: _sifirla, onYeniSehir: _yeniSehir),
