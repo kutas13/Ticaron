@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import 'data.dart';
 import 'theme.dart';
+import 'world_data.dart';
 
 // (boylam, enlem) noktaları.
 const _anadolu = <List<double>>[
@@ -99,6 +100,25 @@ final Map<int, List<List<Offset>>> _bolgeler = () {
   }
   return sonuc;
 }();
+
+/// Türkiye çerçevesine giren komşu ülkelerin kara parçaları (Türkiye hariç).
+final List<List<Offset>> _komsular = [
+  for (final u in dunyaUlkeleri)
+    if (u.iso != '792')
+      for (final h in u.halkalar)
+        if (() {
+          var a = false;
+          for (var i = 0; i + 1 < h.length; i += 2) {
+            if (h[i] > _bati - 3 && h[i] < _dogu + 3 && h[i + 1] > _guney - 3 && h[i + 1] < _kuzey + 3) a = true;
+          }
+          return a;
+        }())
+          [for (var i = 0; i + 1 < h.length; i += 2) _duz([h[i], h[i + 1]])],
+];
+
+/// Deniz ve komşu ülke adları (boylam, enlem).
+const _denizler = [('KARADENİZ', 33.0, 41.85), ('AKDENİZ', 31.2, 35.95), ('EGE', 26.15, 37.6)];
+const _komsuAdlari = [('SURİYE', 38.6, 36.05), ('IRAK', 43.6, 36.5), ('GÜRCİSTAN', 42.9, 41.95)];
 
 class _Olcek {
   final double k, x0, y0;
@@ -194,6 +214,24 @@ class HaritaPainter extends CustomPainter {
     }
     for (var enlem = 36.0; enlem <= 42.0; enlem += 1) {
       c.drawLine(o.uygula(_duz([_bati, enlem])), o.uygula(_duz([_dogu, enlem])), izgara);
+    }
+
+    // Komşu ülkeler: soluk kara, Türkiye öne çıksın
+    final komsuDolgu = Paint()..color = const Color(0xFF18214A);
+    final komsuSinir = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.6 / _yakin
+      ..color = const Color(0xFF2C3870);
+    for (final k in _komsular) {
+      final y = o.yol(k);
+      c.drawPath(y, komsuDolgu);
+      c.drawPath(y, komsuSinir);
+    }
+    for (final (ad, b, e) in _denizler) {
+      _sabit(c, o.uygula(_duz([b, e])), (m) => _yaz(c, ad, m, 9, const Color(0x668FB2FF), agirlik: FontWeight.w600));
+    }
+    for (final (ad, b, e) in _komsuAdlari) {
+      _sabit(c, o.uygula(_duz([b, e])), (m) => _yaz(c, ad, m, 7.5, const Color(0x55FFFFFF), agirlik: FontWeight.w700));
     }
 
     // Kıyı parıltısı ve gölge

@@ -7,6 +7,7 @@ import 'map.dart';
 import 'parts.dart';
 import 'realestate_ui.dart';
 import 'theme.dart';
+import 'world_map.dart';
 
 /// Haritada açılıp kapanabilen katman. Yeni katman (ör. G07 rakipler) [haritaKatmanlari]na eklenir:
 /// [isaret] verilirse o illerde küçük işaret çizilir ve katman düğmesi otomatik çıkar.
@@ -65,6 +66,20 @@ class _HaritaKatmanliGorunumState extends State<HaritaKatmanliGorunum> {
   late int sektor = sektorNo(widget.o.sube.meslek.sektor);
   Map<int, double>? _firsat;
   String _anahtar = '';
+  bool _dunya = false;
+
+  Widget get _secici => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, icon: Text('🇹🇷'), label: Text('Türkiye')),
+            ButtonSegment(value: true, icon: Icon(Icons.public_rounded, size: 18), label: Text('Dünya')),
+          ],
+          selected: {_dunya},
+          showSelectedIcon: false,
+          onSelectionChanged: (v) => setState(() => _dunya = v.first),
+        ),
+      );
 
   Map<int, double> _firsatHaritasi() {
     final o = widget.o;
@@ -84,7 +99,9 @@ class _HaritaKatmanliGorunumState extends State<HaritaKatmanliGorunum> {
       for (final k in haritaKatmanlari)
         if (acik.contains(k.id) && k.isaret != null) ?k.isaret!(o),
     ];
+    if (_dunya) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_secici, const DunyaHaritasi()]);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _secici,
       if (!o.sadeMod) Wrap(spacing: 6, runSpacing: 6, children: [
         for (final k in haritaKatmanlari)
           FilterChip(
