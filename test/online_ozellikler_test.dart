@@ -7,7 +7,6 @@ import 'package:ticaron/data.dart';
 import 'package:ticaron/game.dart';
 import 'package:ticaron/online.dart';
 import 'package:ticaron/sound.dart';
-import 'package:ticaron/store.dart';
 import 'package:ticaron/store_ui.dart';
 import 'package:ticaron/theme.dart';
 
