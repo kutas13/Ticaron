@@ -19,7 +19,7 @@ jobs:
           flutter analyze --no-fatal-infos > analiz.txt 2>&1
           kod=$?
           cat analiz.txt
-          grep -E "^\s+(error|warning) •" analiz.txt | head -40 | while IFS= read -r satir; do echo "::error::${satir}"; done
+          grep -E "^\s*(error|warning) [•-]" analiz.txt | head -40 | while IFS= read -r satir; do echo "::error::${satir}"; done
           exit $kod
       - name: Test
         run: |
