@@ -7,7 +7,7 @@ Ticaron
 Şirket kur, 81 ilde büyüt
 
 ## Tanıtım metni (en fazla 170 karakter)
-Bir bakkalla başla, holding kur. Stok al, fiyatını belirle, 81 ilde şube aç, Türkiye sıralamasında yüksel. Kasan sen yokken de dolar.
+Bir bakkalla başla, holding kur. 81 ilde şube aç, Almanya'ya açıl, yat ve villa al, dünya sıralamasında yüksel. Kasan sen yokken de dolar.
 
 ## Açıklama
 Ticaron'da bir ilde küçük bir işletmeyle başlar, onu Türkiye'nin dört bir yanına yayılan bir holdinge dönüştürürsün.
@@ -22,9 +22,17 @@ TÜRKİYE'YE YAYIL
 • Depo kur, lojistik ağını yönet
 • Fabrika kur, kendi ürününü üret
 
+AVRUPA'YA AÇIL
+• Büyüyünce Almanya'da ikinci şirketini kur: Berlin, Münih, Frankfurt ve 27 şehir
+• Ülkeler arasında para transferi yap; Avrupa'da vergi ve rekabet daha sert
+
 PARANI YÖNET
 • Kredi çek, mevduat aç, borsada yatırım yap
 • İhalelere gir, dış ticaret yap, gayrimenkul al
+
+KİŞİSEL SERVET
+• Kazandığınla ev, araba, yat ve özel jet al
+• Evler değer kazanır, arabalar değer kaybeder
 
 HER GÜN GERİ DÖN
 • Kasan sen yokken de dolar
@@ -32,7 +40,7 @@ HER GÜN GERİ DÖN
 • Seviye atla, ödülünü al
 
 DİĞER PATRONLARLA
-• Şirket değerine göre Türkiye ve il sıralaması
+• İl, ülke ve dünya sıralaması, sen oyunda değilken de canlı güncellenir
 • Türkiye ve il sohbet odaları
 
 Oyun reklam içerir, uygulama içi satın alma yoktur. Oynamak için internet bağlantısı ve Apple ya da Google hesabıyla giriş gerekir.
@@ -40,7 +48,7 @@ Oyun reklam içerir, uygulama içi satın alma yoktur. Oynamak için internet ba
 Oyundaki şirketler, hisseler ve paralar tamamen hayalidir.
 
 ## Anahtar kelimeler (en fazla 100 karakter)
-ticaret,şirket,patron,işletme,dükkan,market,ekonomi,borsa,holding,tycoon,iş,para,simülasyon,esnaf
+ticaret,şirket,patron,işletme,dükkan,market,ekonomi,borsa,holding,tycoon,simülasyon,servet
 
 ## Destek adresi
 https://github.com/kutas13/Ticaron/blob/main/docs/destek.md
