@@ -18,8 +18,8 @@ Aynı Apple ya da Google hesabıyla giriş yap. Kaydın buluttan gelir.
 **Rahatsız eden bir mesaj gördüm.**
 Mesaja basılı tut: şikayet edebilir ya da oyuncuyu engelleyebilirsin.
 
-**Satın aldığım ürün gelmedi.**
-İnternet bağlantınla oyunu yeniden aç. Gelmezse oyuncu ID'n ve satın alma tarihiyle bize yaz.
+**Reklam izledim ama ödül gelmedi.**
+İnternet bağlantını kontrol edip oyunu yeniden aç. Gelmezse oyuncu ID'n ve saatle bize yaz.
 
 **Hesabımı nasıl silerim?**
 **Merkez → Hesabı sil.**

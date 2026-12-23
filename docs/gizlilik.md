@@ -1,6 +1,6 @@
 # Ticaron Gizlilik Politikası
 
-Son güncelleme: 11 Aralık 2026
+Son güncelleme: 23 Aralık 2026
 
 Ticaron bir ticaret ve şirket yönetimi oyunudur. Bu sayfa, oyunu oynarken hangi bilgilerin işlendiğini ve bunları nasıl sildirebileceğini anlatır.
 
@@ -8,7 +8,7 @@ Ticaron bir ticaret ve şirket yönetimi oyunudur. Bu sayfa, oyunu oynarken hang
 
 **Hesap bilgileri.** Oyuna Apple ya da Google hesabınla girersin. Bu girişten e-posta adresin ve hesabını tanıyan bir kimlik numarası alınır. Apple ile girişte e-postanı gizlemeyi seçebilirsin. Şifreni görmeyiz.
 
-**Oyun bilgileri.** Oyun kaydın, oyuncu ID'n, şirketinin adı, amblemi, ili ve değeri sunucuda saklanır. Şirket adın, amblemin, ilin, değerin ve oyun içi pazar bilgilerin sıralamada ve oyunun çevrimiçi bölümlerinde diğer oyunculara görünür.
+**Oyun bilgileri.** Oyun kaydın, oyuncu ID'n, şirketinin adı, amblemi, ili ve değeri sunucuda saklanır. Şirket adın, amblemin, ilin, değerin ve oyun içi pazar ve ticaret bilgilerin (ilan, teklif, ortaklık) sıralamada ve oyunun çevrimiçi bölümlerinde diğer oyunculara görünür.
 
 **Sohbet.** Gönderdiğin mesajlar şirket adın ve oyuncu ID'nle birlikte saklanır ve diğer oyunculara görünür. Uygunsuz ifadeler engellenir. Bir mesajı şikayet edebilir, bir oyuncuyu engelleyebilirsin.
 
@@ -16,12 +16,12 @@ Ticaron bir ticaret ve şirket yönetimi oyunudur. Bu sayfa, oyunu oynarken hang
 
 **Bildirimler.** İzin verirsen yükseltmen bitince, fırsatlar başlayınca ve günlük ödülün hazır olunca hatırlatma gösteririz. Bu bildirimler telefonunda oluşturulur, bunun için sunucuya ya da reklam şirketine veri gitmez. Merkez bölümünden ya da telefonun ayarlarından istediğin zaman kapatabilirsin.
 
-**Satın almalar.** Ödemeler Apple ya da Google üzerinden yapılır. Kart bilgilerin bize ulaşmaz.
+**Satın almalar.** Oyunda gerçek parayla satın alma yoktur; kart ya da ödeme bilgisi toplamayız. Oyundaki para tamamen hayalidir ve gerçek paraya çevrilemez.
 
 ## Bilgileri ne için kullanıyoruz
 
 - Oyununu bulutta saklamak ve cihaz değiştirdiğinde geri getirmek
-- Sıralama, sohbet ve oyuncular arası bölümleri çalıştırmak
+- Sıralama, sohbet ve oyuncular arası ticaret, franchise ve ortaklık bölümlerini çalıştırmak
 - Kuralları bozan oyuncuları engellemek
 - Reklam göstermek
 
@@ -31,7 +31,7 @@ Bilgilerini satmayız.
 
 - **Supabase:** hesap ve oyun verilerinin tutulduğu sunucu hizmeti
 - **Google AdMob:** reklam hizmeti
-- **Apple / Google:** giriş ve ödeme
+- **Apple / Google:** giriş
 
 Yasal bir zorunluluk olursa yetkili makamlarla paylaşılabilir.
 

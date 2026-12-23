@@ -35,7 +35,7 @@ DİĞER PATRONLARLA
 • Şirket değerine göre Türkiye ve il sıralaması
 • Türkiye ve il sohbet odaları
 
-Oyun reklam içerir ve isteğe bağlı uygulama içi satın almalar sunar. Oynamak için internet bağlantısı ve Apple ya da Google hesabıyla giriş gerekir.
+Oyun reklam içerir, uygulama içi satın alma yoktur. Oynamak için internet bağlantısı ve Apple ya da Google hesabıyla giriş gerekir.
 
 Oyundaki şirketler, hisseler ve paralar tamamen hayalidir.
 
@@ -76,7 +76,6 @@ Apple'ın hesapladığı sonucu kabul et. 13 altı çıkarsa **13+** seçeneğin
 | Kullanıcı kimliği | Uygulama işlevi | Evet | Hayır |
 | Oyun içeriği | Uygulama işlevi | Evet | Hayır |
 | Diğer kullanıcı içeriği (sohbet) | Uygulama işlevi | Evet | Hayır |
-| Satın alma geçmişi | Uygulama işlevi | Evet | Hayır |
 | Cihaz kimliği | Üçüncü taraf reklamcılığı | Evet | Evet |
 | Reklam verisi | Üçüncü taraf reklamcılığı | Evet | Evet |
 | Yaklaşık konum | Üçüncü taraf reklamcılığı | Evet | Evet |
@@ -99,4 +98,4 @@ All companies, stocks and money in the game are fictional. In-game money cannot 
 - [ ] Yaş derecelendirmesi ve Uygulama Gizliliği dolduruldu
 - [ ] Fiyat: **Ücretsiz**, ülke seçimi yapıldı
 - [ ] TestFlight'taki son build seçildi
-- [ ] Satın almalar: Ücretli Uygulamalar sözleşmesi aktifse 4 ürün oluşturulup sürüme eklendi (kodlar `APPLE_YAYIN.md` içinde). Aktif değilse satın alma düğmeleri koddan gizlenmeli.
+- [ ] Satın alma ürünü yok: App Store Connect'te In-App Purchase oluşturma
