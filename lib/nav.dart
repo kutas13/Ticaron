@@ -266,7 +266,7 @@ class ProfilKisayollari extends StatelessWidget {
           },
         ),
         GitSatiri(Icons.newspaper_outlined, 'Oyuncu haberleri', 'Kim ne açtı, kim büyüdü.', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HaberSayfasi()))),
-        GitSatiri(Icons.shopping_bag_outlined, 'Mağaza', 'Reklamsız paket ve nakit paketleri.', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MagazaSayfasi(o)))),
+        GitSatiri(Icons.shopping_bag_outlined, 'Ödüller', 'Reklam izleyip ücretsiz sermaye kazan.', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MagazaSayfasi(o)))),
         GitSatiri(Icons.play_circle_outline_rounded, 'Sponsor', 'Reklam izle, nakit kazan.', () => paraReklami(context, o)),
       ]);
   }

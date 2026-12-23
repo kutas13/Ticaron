@@ -13,23 +13,13 @@ Birini sohbetten engellemek için: `update public.profiles set banned = true whe
 ## 2. Apple Developer üyeliği (yıllık 99 USD)
 
 1. https://developer.apple.com/programs → üye ol.
-2. **Identifiers** → App ID: `com.ticaron.ticaron`. Özelliklerden **Sign in with Apple** ve **In-App Purchase** açık olsun.
+2. **Identifiers** → App ID: `com.ticaron.ticaron`. Özelliklerden **Sign in with Apple** açık olsun.
 3. Supabase → **Authentication → Providers → Apple** → aç, **Client IDs** alanına `com.ticaron.ticaron` yaz.
 
 ## 3. App Store Connect
 
 1. https://appstoreconnect.apple.com → **My Apps** → yeni uygulama (Ticaron, `com.ticaron.ticaron`).
-2. **Agreements, Tax, and Banking** bölümünde ücretli uygulama sözleşmesini tamamla (yoksa satın alma çalışmaz).
-3. **In-App Purchases** altında şu ürünleri **aynı kodlarla** oluştur ve fiyat ver:
-
-| Ürün kodu | Tür | Oyunda verdiği |
-|---|---|---|
-| `ticaron_reklamsiz` | Non-Consumable | Reklamları kaldırır — **₺149,99** |
-| `ticaron_para_1` | Consumable | Oyunda ₺100.000 — **₺39,99** |
-| `ticaron_para_2` | Consumable | Oyunda ₺350.000 — **₺99,99** |
-| `ticaron_para_3` | Consumable | Oyunda ₺1.000.000 — **₺229,99** |
-
-Fiyatı App Store Connect'te her ürünün **Price** bölümünden, ülke Türkiye seçiliyken bu tutara en yakın basamağa ayarla.
+3. Oyunda gerçek parayla satın alma yok; gelir yalnızca reklamdan gelir. In-App Purchase ürünü oluşturma, ücretsiz uygulama olarak yayınla.
 
 ## 4. Reklam (AdMob) — kimlikler koda eklendi
 
@@ -70,7 +60,7 @@ Derleme hata verirse Codemagic'teki kırmızı adımın çıktısını kopyalay�
 ## 6. İncelemeye göndermeden önce
 
 - [ ] Gizlilik politikasını bir web adresinde yayınla ve App Store Connect'e o adresi gir (oyun içindeki "Gizlilik" metni taslak olarak kullanılabilir).
-- [ ] **App Privacy** formunda e-posta, kullanıcı içeriği (sohbet), cihaz kimliği (reklam) ve satın alma bilgisini işaretle.
+- [ ] **App Privacy** formunda e-posta, kullanıcı içeriği (sohbet), cihaz kimliği (reklam) ve (satın alma yok).
 - [ ] Yaş derecelendirmesinde sohbet (kullanıcı içeriği) ve reklam olduğunu belirt.
 - [ ] Ekran görüntüleri (6,9" iPhone) ve bir destek adresi ekle.
 - [ ] Oyun girişsiz açılmıyor. Apple "girişe gerek olmayan özellikler için hesap zorunlu tutulmasın" diyerek reddedebilir (kural 5.1.1). Notta oyunun bulut kaydı, sıralama ve sohbet üzerine kurulu olduğunu yaz.

@@ -63,14 +63,14 @@ class MagazaSayfasi extends StatelessWidget {
         body: Arkaplan(
           child: SafeArea(
             child: ListenableBuilder(
-              listenable: Listenable.merge([o, Magaza.fiyatlar, Magaza.mesaj, ReklamServisi.kaldirildi]),
+              listenable: Listenable.merge([o, Magaza.mesaj]),
               builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
                 Row(children: [
                   IconButton(tooltip: 'Geri', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back_rounded)),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Mağaza', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                      const Text('Ödüller', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                       Text('Kasada ${tl(o.para)}', style: bilgiStili),
                     ]),
                   ),
@@ -103,59 +103,11 @@ class MagazaSayfasi extends StatelessWidget {
                     ),
                   ]),
                 ),
-                const Bolum('Paketler'),
-                for (final u in urunler) _UrunKarti(u),
-                if (!Magaza.destekli)
-                  const Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Text('Satın alma yalnızca telefon uygulamasında çalışır.', textAlign: TextAlign.center, style: bilgiStili),
-                  )
-                else
-                  TextButton(onPressed: Magaza.geriYukle, child: const Text('Satın almaları geri yükle')),
               ]),
             ),
           ),
         ),
       );
-}
-
-class _UrunKarti extends StatelessWidget {
-  final Urun u;
-  const _UrunKarti(this.u);
-
-  @override
-  Widget build(BuildContext context) {
-    final fiyat = Magaza.fiyatlar.value[u.id]?.price;
-    final alindi = u.kalici && ReklamServisi.kaldirildi.value;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Kutu(
-        padding: const EdgeInsets.all(14),
-        child: Row(children: [
-          Text(u.ikon, style: const TextStyle(fontSize: 30)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(u.ad, style: baslikStili),
-              Text(u.aciklama, style: bilgiStili.copyWith(fontSize: 12)),
-            ]),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 96,
-            child: alindi
-                ? const Center(child: Icon(Icons.check_circle_rounded, color: yesil))
-                : OyunButonu(
-                    yukseklik: 40,
-                    renk: yesil,
-                    onTap: fiyat == null ? null : () => Magaza.satinAl(u),
-                    child: FittedBox(child: Text(fiyat ?? 'Yakında')),
-                  ),
-          ),
-        ]),
-      ),
-    );
-  }
 }
 
 /// Holding sayfasındaki oyuncu ID'si, gizlilik ve hesap silme.
@@ -194,7 +146,7 @@ class HesapKarti extends StatelessWidget {
             child: Text(
               'Giriş yaparsan e-posta adresin, oyun kaydın, şirket adın, değerin, ilin ve sohbet mesajların sunucuda saklanır.\n\n'
               'Reklamlar Google AdMob tarafından gösterilir; izin verirsen cihaz reklam kimliğin kullanılır.\n\n'
-              'Ödemeler Apple ya da Google üzerinden yapılır; kart bilgin bize gelmez.\n\n'
+              'Oyunda gerçek parayla satın alma yoktur.\n\n'
               'Hesabını ve verilerini bu sayfadaki "Hesabı sil" ile istediğin zaman silebilirsin.',
               style: TextStyle(color: soluk, height: 1.45),
             ),

@@ -28,25 +28,6 @@ void main() {
     expect(Kimlik.kod.value, ilk);
   });
 
-  test('satın alınan para bir kez verilir; oyun açık değilse bekletilir', () async {
-    Magaza.oyun = () => null;
-    expect(await Magaza.teslimEt('ticaron_para_1', 'odeme-1'), isFalse);
-    final o = yeni();
-    Magaza.oyun = () => o;
-    final once = o.para;
-    expect(await Magaza.teslimEt('ticaron_para_1', 'odeme-1'), isTrue);
-    expect(await Magaza.teslimEt('ticaron_para_1', 'odeme-1'), isTrue);
-    expect(o.para, once + 100000);
-  });
-
-  test('reklamsız paketi geçiş reklamını kalıcı kapatır', () async {
-    await Magaza.teslimEt('ticaron_reklamsiz', 'odeme-2');
-    expect(ReklamServisi.kaldirildi.value, isTrue);
-    final p = await SharedPreferences.getInstance();
-    expect(p.getBool('ticaron_reklamsiz'), isTrue);
-    ReklamServisi.kaldirildi.value = false;
-  });
-
   test('ödüllü reklam günde sınırlı sayıda para verir', () async {
     expect(await ReklamServisi.kalanOdul(), ReklamServisi.gunlukOdulSiniri);
     for (var i = 0; i < ReklamServisi.gunlukOdulSiniri; i++) {
@@ -70,7 +51,7 @@ void main() {
     final o = yeni();
     await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: MagazaSayfasi(o)));
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Reklamsız Ticaron'), findsOneWidget);
+    expect(find.text('Ücretsiz sermaye'), findsOneWidget);
     expect(t.takeException(), isNull);
     await t.pumpWidget(MaterialApp(theme: ticaronTemasi(), home: SohbetSayfasi(o)));
     await t.pump(const Duration(seconds: 1));
