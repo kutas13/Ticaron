@@ -9,7 +9,6 @@ import 'data.dart';
 import 'summary_ui.dart';
 import 'franchise.dart';
 import 'game.dart';
-import 'home.dart';
 import 'countries.dart';
 import 'intro.dart';
 import 'ulke_ui.dart';
