@@ -1,12 +1,12 @@
 # Ticaron Gizlilik Politikası
 
-Son güncelleme: 23 Aralık 2026
+Son güncelleme: 25 Aralık 2026
 
 Ticaron bir ticaret ve şirket yönetimi oyunudur. Bu sayfa, oyunu oynarken hangi bilgilerin işlendiğini ve bunları nasıl sildirebileceğini anlatır.
 
 ## Hangi bilgileri topluyoruz
 
-**Hesap bilgileri.** Oyuna Apple ya da Google hesabınla girersin. Bu girişten e-posta adresin ve hesabını tanıyan bir kimlik numarası alınır. Apple ile girişte e-postanı gizlemeyi seçebilirsin. Şifreni görmeyiz.
+**Hesap bilgileri.** Oyuna Apple ya da Google hesabınla girersin. Bu girişten e-posta adresin ve hesabını tanıyan bir kimlik numarası alınır. Apple ile girişte e-postanı gizlemeyi seçebilirsin. Google ile girişte hesabındaki adın ve profil resmin de giriş kaydında tutulabilir; bunlar diğer oyunculara gösterilmez. Şifreni görmeyiz.
 
 **Oyun bilgileri.** Oyun kaydın, oyuncu ID'n, şirketinin adı, amblemi, ili ve değeri sunucuda saklanır. Şirket adın, amblemin, ilin, değerin ve oyun içi pazar ve ticaret bilgilerin (ilan, teklif, ortaklık) sıralamada ve oyunun çevrimiçi bölümlerinde diğer oyunculara görünür.
 
